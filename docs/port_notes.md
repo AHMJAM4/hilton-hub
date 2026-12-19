@@ -1,0 +1,104 @@
+# Port notes: Capitanesverse to Hilton Hub
+
+Ported 2026-12-19 from `nilehoops/capitanesverse` at commit `45d13ea` ("1219 daily").
+
+## What was copied
+
+- The 13 pages in `site/` and their scripts and stylesheets (`site/js/`, `site/css/`).
+- `mex_schema.json`, renamed `site/data/stats_schema.json`. It only defines stat groups and formulas.
+
+## What was left behind
+
+- `data/` (all G League and Capitanes data), `pipeline/`, the fetch scripts, `api/proxy.js`,
+  the GitHub Actions workflows and `Team_Trait_Comp_Database.xlsx`.
+- Root-level duplicates of files that also live in `js/` and `css/`, and `player_compare.js`,
+  which no page loads.
+
+## What changed in the pages
+
+**Names.** Capitanesverse is Hilton Hub. Capitanes and Mexico City are Cyclones and Iowa State.
+The team code `MXC` is `ISU` everywhere, including script variable names and element ids.
+The NBA team id is replaced by `SITE.team.id` (ESPN id 66).
+
+**League wording.** League baselines say D-I. Talent tiers say All-Big 12+, Big 12 Starter,
+Big 12 Rotation and Sub Big 12. These are relabels only. Staff still need to define the tiers.
+
+**Data file names.** `mex_data_*` is `team_data_*`. `gleague_roster_*`, `gleague_player_index`
+and `gleague_game_extremes` are `league_roster_*`, `league_player_index` and `league_game_extremes`.
+
+**Colours.** Capitanes blue did three jobs and is now three variables in `site/css/theme.css`:
+
+| Variable | Colour | Used for |
+|---|---|---|
+| `--primary` | Cardinal `#C8102E` | Buttons, tabs, borders, large headings |
+| `--accent` | Gold `#F1BE48` | Highlights and secondary buttons |
+| `--ink` | Dark blue-grey `#1F3A5F` | Emphasised text and data values |
+
+Data values use ink, not cardinal, because these pages already use red for negatives and
+below-average numbers. A cardinal number next to a red one would read as bad.
+The shot-zone heat scale keeps its original colours. It encodes data, not brand.
+
+**Config.** `site/js/site-config.js` holds the team, seasons, repo and feature switches.
+Page text such as "ISU" and "Cyclones" is written into the pages directly.
+
+## Source bugs fixed on the way
+
+- Nine pages linked fonts from `https://googleapis.com`, so Oswald and Lora never loaded. They now use the real Google Fonts address.
+- `transactions.html` loaded a script from `https://cloudflare.com`, which is not a script. Removed.
+- `team.html` pointed at `inseason.css` in the root. It now points at `css/inseason.css`.
+- `player.html` had `const [m, a] = pObj.zones[z] ||;`, a syntax error that stopped its shot chart script. The fallback is restored as `[0, 0]`.
+- `index.html` built a blob URL as `https://github.com{REPO_OWNER}/...`. Fixed to the GitHub API address.
+- `report.html` built a headshot URL as `https://nba.com{id}.png`. Removed.
+
+## Switched off
+
+| Feature | Why | Switch |
+|---|---|---|
+| Saving from the browser | It asked for a GitHub token in a prompt and wrote to the Capitanes repo | `SITE.requestEditToken()` returns nothing |
+| Giscus staff notes and player requests | Giscus needs a public repo | `SITE.staffNotes.giscus` |
+| Live stats.nba.com pulls | No college equivalent | `nbaFetch()` in `js/app.js` rejects |
+| Blind-rank email draft | It addressed the Capitanes site owner | `SITE.contactEmail` is blank |
+
+When browser saving comes back through a signed-in service, repo paths need the `site/` prefix
+(`SITE.repo.sitePrefix`). The old code assumed the site sat at the repo root.
+
+## Still G League-shaped
+
+These were not changed. Each needs a decision or a rebuild as college data arrives.
+
+**Data field names.** The pages read field names from the NBA stats feed (`TEAM_ABBREVIATION`,
+`GROUP_NAME`, `OFF_RATING` and so on). See `data_shapes.md`. The pipeline writes these names, or
+the page changes.
+
+**Periods.** Season splits, the box score, the game report and the lineup study assume four
+quarters. Check how the college feed labels periods before wiring these panels.
+
+**Court and zones.** Shot charts draw the NBA court and NBA zones. The college three-point line
+and ESPN's shot coordinates need their own geometry.
+
+**Shot clock.** Early-clock and shot-clock splits assume 24 seconds.
+
+**Numbers fitted on G League data.** These are constants in the scripts, not read from data files:
+
+- Lineup stabilization floors in `lineupstudies.html` (1.5, 3.5, 6.5 and 7.5 possessions a game).
+  The league-wide paragraph that quoted G League results was replaced with a note.
+- The minute-share-by-rotation-rank curve in the mock roster builder (`index.html`), from 93 G League team-seasons.
+- Passing and scoring turnover shares in `js/shot-charts.js`, from 558 G League games.
+- "5-season" extremes wording in `boxscore.html` and `report.html`, which says "since 2022-23".
+- Leverage and garbage-time cutoffs behind the "Low-Lev" toggle.
+
+**Available-player pool.** The Best Available Players filters (Two-Way/E10, Latino, LNBP, league
+tiers), the Latino Ranks column, availability labels and pro-stint league strength are Capitanes
+concepts. The portal board replaces them.
+
+**Transactions page.** It lists free agents, released NBA players and G League moves. It becomes
+the portal tracker.
+
+**Team trait comparison.** It compares a mock roster to historical G League team-seasons. It needs
+college team-season profiles.
+
+**Team names, colours and logos.** The G League lookup tables are gone. `SITE.teamIds` knows only
+Iowa State until the pipeline writes a team lookup.
+
+**Code condition.** `js/app.js` repeats some blocks three times and most styling is inline.
+Clean each page as it is rewired, not all at once.

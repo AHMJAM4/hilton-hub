@@ -1,0 +1,3431 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hilton Hub — 2026 Offseason Site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #000000;
+    color: #ECECEC;
+    font-family: 'Lora', serif;
+    font-weight: 700;
+  }
+  a { color: inherit; text-decoration: none; }
+  a:hover .rank-name { text-decoration: underline; }
+
+  .top {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    padding: 20px 220px 8px 24px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .wordmark-wrap {
+    /* roster-block sits at right:238px (fixed) from .top's edge — reserve
+       exactly that plus a 1-inch gap. Verified numerically: .top's own
+       220px right-padding is already baked into this 100%, so the
+       subtraction must account for that, not just roster's own width. */
+    width: calc(100% - 594px);
+    min-width: 280px;
+  }
+  .wordmark-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .search-line {
+    margin-top: 14px;
+  }
+  .search-line input {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #ECECEC;
+    color: #ECECEC;
+    font-family: 'Lora', serif;
+    font-weight: 700;
+    font-size: 22px;
+    padding: 4px 2px;
+    width: min(420px, 70vw);
+  }
+  .search-line input::placeholder { color: #9A9A9A; }
+  .search-results {
+    margin-top: 6px;
+    font-size: 16px;
+  }
+  .search-results a { display: block; padding: 2px 0; }
+  .search-results .pos { color: #9A9A9A; font-weight: 600; font-size: 13px; margin-left: 8px; }
+
+  .roster-block {
+    position: absolute;
+    top: 14px;
+    right: 238px; /* team-sw's right(24) + width(190) + 24 gap = borders it exactly */
+    width: 480px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .roster-label {
+    font-size: 26px; font-weight: 700; white-space: nowrap;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+  .roster-photos {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    flex: 1;
+    max-width: 460px;
+  }
+  .roster-photos img, .roster-photos .noimg, .roster-photos .placeholder {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+    background: #1A1A1A;
+  }
+  .roster-photos .noimg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    color: #6A6A6A;
+  }
+  .roster-photos .placeholder {
+    display: flex; align-items: flex-end; justify-content: center;
+    background: #1A1A1A; padding-bottom: 8%;
+  }
+  .roster-photos .placeholder svg { width: 46%; height: 46%; fill: #4A4A4A; }
+  .roster-names {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    max-width: 460px;
+    text-align: center;
+  }
+
+  /* Pinned top-right at every viewport width — this is what actually
+     guarantees it matches both the full-width and split-screen images,
+     rather than relying on flex-wrap order to happen to land there. */
+  .team-sw-block { position: absolute; top: 14px; right: 24px; width: 190px; z-index: 5; }
+  .team-sw-title { font-size: 15px; font-weight: 700; text-align: right; line-height: 1.25; margin-bottom: 8px; }
+  .team-sw-line { font-size: 14px; font-weight: 700; text-align: right; margin-bottom: 3px; }
+  .team-sw-line.strength { color: #3FCF5C; }
+  .team-sw-line.weakness { color: #D81F2A; }
+  .team-sw-line .stat-name { color: #ECECEC; font-weight: 400; }
+  .team-sw-more { display: block; text-align: right; font-size: 15px; color: #F1BE48; text-decoration: underline; cursor: pointer; margin-top: 8px; }
+  .team-sw-full {
+    margin: 0 24px 20px; padding: 16px; border: 1px solid #333; max-width: 700px;
+  }
+  .team-sw-full-row { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; border-bottom: 1px solid #1A1A1A; }
+
+  .boards {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 28px 24px 60px;
+    gap: 12px;
+  }
+  .board-title { font-size: 22px; border-bottom: 2px solid #ECECEC; padding-bottom: 4px; margin-bottom: 8px; }
+  .board-title .showall { font-size: 13px; font-weight: 600; text-decoration: underline; margin-left: 8px; }
+  .board-rows { max-height: 300px; overflow-y: auto; }
+  .board-row { font-size: 19px; line-height: 1.5; display: block; }
+  .board-row .n { margin-right: 6px; }
+  .board-empty { font-size: 14px; font-weight: 400; color: #6A6A6A; }
+  .roster-tag { background: var(--accent); color: var(--on-accent); padding: 0 3px; }
+  /* Training camp invites: inverse of the regular yellow-bg/blue-text tag
+     and dark photo square — blue box, yellow letters, so they read as a
+     distinct status at a glance. */
+  .roster-photos .camp-slot { background: var(--primary); }
+  .roster-photos .noimg.camp-slot { color: var(--accent); }
+  .roster-photos .placeholder.camp-slot svg { fill: var(--accent); }
+  .camp-tag { background: var(--primary); color: var(--on-primary); }
+
+  .avail-toggle { padding: 4px 24px 14px; font-size: 17px; }
+  .avail-toggle span { margin-right: 10px; }
+  .avail-toggle button {
+    background: none; border: none; color: #9A9A9A; font-family: 'Lora', serif;
+    font-weight: 700; font-size: 17px; cursor: pointer; margin-right: 14px; padding: 2px 0;
+  }
+  .avail-toggle button.excluded { text-decoration: line-through; color: #5A5A5A; }
+
+  .notes-section { padding: 0 24px 60px; display: flex; gap: 24px; align-items: flex-start; }
+  .notes-left { flex: 2 1 0; min-width: 0; }
+  .notes-title { font-size: 22px; border-bottom: 2px solid #ECECEC; padding-bottom: 4px; margin-bottom: 8px; }
+  .notes-rows { max-height: 300px; overflow-y: auto; columns: 2; column-gap: 24px; }
+  .notes-row { font-size: 16px; line-height: 1.6; break-inside: avoid; }
+  .notes-row .note { font-size: 13px; font-weight: 400; color: #9A9A9A; margin-left: 6px; }
+
+  .staff-notes { flex: 1 1 0; min-width: 0; }
+  .staff-notes-rows { max-height: 300px; overflow-y: auto; }
+  .staff-notes-row { font-size: 13px; line-height: 1.5; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #1A1A1A; }
+  .staff-notes-row .snr-body { color: #9A9A9A; font-size: 12px; display: block; margin-top: 2px; }
+  .staff-notes-row .snr-meta { color: #5A5A5A; font-size: 11px; }
+
+  .avail-chart { flex: 1 1 0; min-width: 0; }
+  .avail-chart-title { font-size: 22px; border-bottom: 2px solid #ECECEC; padding-bottom: 4px; margin-bottom: 8px; }
+  .avail-chart-controls { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+  .avail-chart-controls input[type="range"] { flex: 1; }
+  .avail-chart-controls input[type="number"] {
+    width: 55px; background: #1A1A1A; color: #ECECEC; border: 1px solid #333;
+    font-family: 'Lora', serif; font-size: 13px; padding: 2px 4px;
+  }
+  .avail-chart-canvas-wrap { height: 265px; }
+
+  .addplayer-section { padding: 0 24px 60px; }
+  .addplayer-toggle {
+    background: none; border: 1px solid #ECECEC; color: #ECECEC; font-family: 'Lora', serif;
+    font-weight: 700; font-size: 16px; padding: 8px 16px; cursor: pointer;
+  }
+  .addplayer-form {
+    display: none; margin-top: 16px; max-width: 640px;
+    font-size: 15px; font-weight: 400;
+  }
+  .addplayer-form.open { display: block; }
+  .addplayer-form label { display: block; font-weight: 700; font-size: 13px; margin: 10px 0 3px; }
+  .addplayer-form input, .addplayer-form select {
+    width: 100%; background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 14px; padding: 6px;
+  }
+  .addplayer-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .addplayer-save {
+    margin-top: 14px; font-family: 'Lora', serif; font-weight: 700; font-size: 14px;
+    background: #ECECEC; color: #000; border: none; padding: 8px 16px; cursor: pointer;
+  }
+  .addplayer-status { font-size: 13px; font-weight: 400; color: #9A9A9A; margin-top: 8px; }
+  .paste-box {
+    background: #0D0D0D; border: 1px dashed #444; padding: 10px; margin-bottom: 12px;
+  }
+  .paste-box p { font-size: 12px; font-weight: 400; color: #9A9A9A; margin: 0 0 6px; }
+  .paste-box textarea {
+    width: 100%; min-height: 44px; background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 12px; padding: 6px; resize: vertical;
+  }
+  .paste-status { font-size: 11px; font-weight: 400; color: #3FCF5C; margin-top: 4px; min-height: 14px; }
+  .util-tabs-row { display: flex; gap: 16px; flex-wrap: wrap; padding: 0 24px 60px; }
+  .util-tabs-row .addplayer-section { padding: 0; flex: 1; min-width: 280px; }
+
+  .incomplete-bars { margin-bottom: 14px; max-width: 500px; }
+  .incomplete-bar-row { display: flex; align-items: center; gap: 10px; font-size: 13px; margin: 6px 0; }
+  .incomplete-bar-label { width: 90px; flex-shrink: 0; }
+  .incomplete-bar-track { flex: 1; height: 10px; background: #1A1A1A; position: relative; }
+  .incomplete-bar-fill { height: 100%; background: #128A3E; }
+  .incomplete-bar-count { width: 70px; flex-shrink: 0; color: #9A9A9A; font-weight: 400; text-align: right; }
+
+  .incomplete-list { max-height: 420px; overflow-y: auto; margin-top: 12px; }
+  .incomplete-row { border-bottom: 1px solid #1A1A1A; padding: 8px 0; font-size: 13px; }
+  .incomplete-row-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .incomplete-row-name a { text-decoration: underline; }
+  .incomplete-row-team { color: #9A9A9A; font-weight: 400; font-size: 12px; }
+  .incomplete-tags { margin-top: 3px; }
+  .incomplete-tag {
+    display: inline-block; font-size: 10px; font-weight: 700; color: #D81F2A;
+    border: 1px solid #D81F2A; padding: 1px 5px; margin-right: 5px; margin-top: 3px;
+  }
+  .incomplete-note-row { display: flex; gap: 6px; margin-top: 5px; }
+  .incomplete-note-row input {
+    flex: 1; background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 12px; padding: 3px 6px;
+  }
+  .incomplete-note-row button {
+    font-family: 'Lora', serif; font-weight: 700; font-size: 11px;
+    background: #ECECEC; color: #000; border: none; padding: 3px 8px; cursor: pointer;
+  }
+  .incomplete-note-status { font-size: 10px; color: #8A8A8A; margin-left: 4px; }
+  .incomplete-fillin-toggle { font-size: 11px; text-decoration: underline; cursor: pointer; color: #9A9A9A; flex-shrink: 0; }
+  .incomplete-fillin-panel { display: none; margin-top: 6px; }
+  .incomplete-fillin-panel.open { display: block; }
+  .incomplete-fillin-row { display: flex; gap: 6px; margin-bottom: 5px; }
+  .incomplete-fillin-row input {
+    flex: 1; min-width: 0; background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 12px; padding: 3px 6px;
+  }
+  .incomplete-stats-paste {
+    width: 100%; min-height: 32px; background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 11px; padding: 4px 6px; margin-bottom: 5px;
+  }
+  .addplayer-group { margin-top: 16px; border-top: 1px solid #333; padding-top: 10px; }
+  .addplayer-group-toggle {
+    background: none; border: none; color: #ECECEC; font-family: 'Lora', serif;
+    font-weight: 700; font-size: 14px; cursor: pointer; padding: 0;
+  }
+  .addplayer-group-body { display: none; margin-top: 10px; }
+  .addplayer-group-body.open { display: block; }
+  .addplayer-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .addplayer-stat-grid label { font-size: 11px; margin: 0 0 2px; }
+  .addplayer-onroster { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-weight: 700; font-size: 13px; }
+  .addplayer-onroster input { width: auto; }
+
+  .mock-builder-trigger {
+    display: block; margin: 8px 0 0 auto; font-family: 'Lora', serif; font-weight: 700; font-size: 13px;
+    background: none; border: 1px solid #F1BE48; color: #F1BE48; padding: 5px 10px; cursor: pointer;
+  }
+  .mock-builder-trigger:hover { background: #F1BE48; color: #000; }
+
+
+  .mock-modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100;
+    align-items: flex-start; justify-content: center; overflow-y: auto; padding: 30px 16px;
+  }
+  .mock-modal-overlay.open { display: flex; }
+  .mock-modal {
+    background: #000; border: 2px solid #333; width: min(1400px, 100%); max-height: 94vh;
+    overflow-y: auto; position: relative; padding: 12px 20px;
+  }
+  .mock-modal-close {
+    position: absolute; top: 12px; right: 12px; background: #D81F2A; color: #fff; border: none;
+    font-family: 'Lora', serif; font-weight: 900; font-size: 18px; width: 34px; height: 34px; cursor: pointer;
+  }
+
+  .mock-header { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 6px; }
+  .mock-roster-block { display: flex; align-items: flex-start; gap: 10px; }
+  .mock-roster-label {
+    font-size: 17px; font-weight: 700; white-space: nowrap;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+  .mock-roster-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 220px; }
+  .mock-roster-photos img, .mock-roster-photos .noimg, .mock-roster-photos .placeholder {
+    width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #1A1A1A; position: relative;
+  }
+  .mock-roster-photos .noimg { display: flex; align-items: center; justify-content: center; font-size: 16px; color: #6A6A6A; }
+  .mock-roster-photos .placeholder { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8%; }
+  .mock-roster-photos .placeholder svg { width: 44%; height: 44%; fill: #4A4A4A; }
+  .mock-roster-photos .remove-x {
+    position: absolute; top: 2px; right: 2px; background: #D81F2A; color: #fff; font-size: 9px;
+    width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mock-roster-names {
+    font-size: 10px; font-weight: 600; margin-top: 3px; display: grid;
+    grid-template-columns: repeat(4, 1fr); gap: 3px; width: 220px; text-align: center;
+  }
+  .mock-title h1 { font-family: 'Lora', serif; font-size: clamp(30px, 3.8vw, 52px); margin: 0; line-height: 0.95; }
+  .mock-title h2 { font-family: 'Lora', serif; font-size: clamp(20px, 2.6vw, 34px); margin: 0; line-height: 1; color: #ECECEC; }
+
+  .mock-body { display: flex; gap: 24px; flex-wrap: wrap; }
+  .mock-left { flex: 2 1 560px; }
+  .mock-right { flex: 1 1 280px; }
+
+  .mock-search {
+    width: 100%; background: #000; border: none; border-bottom: 2px solid #ECECEC; color: #ECECEC;
+    font-family: 'Lora', serif; font-weight: 700; font-size: 18px; padding: 6px 2px; margin-bottom: 10px;
+  }
+  .mock-search::placeholder { color: #9A9A9A; }
+  .mock-pos-tabs { display: flex; gap: 14px; margin-bottom: 12px; }
+  .mock-pos-tabs button {
+    background: none; border: none; font-family: 'Lora', serif; font-weight: 700; font-size: 18px;
+    color: #6A6A6A; cursor: pointer; padding: 0;
+  }
+  .mock-pos-tabs button.active { color: #ECECEC; }
+  .mock-list-head, .mock-list-row {
+    display: grid; grid-template-columns: 0.7fr 1.6fr 0.6fr 0.6fr 0.8fr 0.8fr 0.7fr 0.6fr;
+    gap: 6px; align-items: center; font-size: 12px;
+  }
+  .mock-list-head { font-weight: 700; color: #9A9A9A; padding-bottom: 4px; border-bottom: 1px solid #333; }
+  .mock-list { max-height: 40vh; overflow-y: auto; }
+  .mock-list-row { padding: 5px 0; border-bottom: 1px solid #1A1A1A; position: relative; }
+  .mock-list-row .mock-add-btn {
+    background: #128A3E; color: #fff; border: none; font-family: 'Lora', serif; font-weight: 700;
+    font-size: 13px; width: 22px; height: 22px; cursor: pointer;
+  }
+  .mock-list-row .mock-add-btn.added { background: #D81F2A; }
+  .mock-list-row .mock-add-btn:disabled { background: #333; cursor: not-allowed; }
+  .mock-stint-tooltip {
+    display: none; position: absolute; left: 0; top: 100%; z-index: 10; background: #111; border: 1px solid #444;
+    padding: 8px 10px; font-size: 11px; white-space: nowrap; margin-top: 2px;
+  }
+  .mock-list-row:hover .mock-stint-tooltip { display: block; }
+  .mock-scroll-hint { font-size: 11px; color: #6A6A6A; margin-top: 6px; text-align: center; }
+
+  .mock-footer { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .mock-btn {
+    font-family: 'Lora', serif; font-weight: 700; font-size: 13px; background: #ECECEC; color: #000;
+    border: none; padding: 10px 16px; cursor: pointer; text-align: center;
+  }
+  .mock-btn:disabled { background: #333; color: #777; cursor: not-allowed; }
+  .mock-name-input {
+    background: #000; color: #ECECEC; border: 1px solid #444; text-align: left;
+  }
+  .mock-save-btn { background: var(--accent); }
+
+  @media (max-width: 720px) {
+    .boards { grid-template-columns: repeat(2, 1fr); }
+    .notes-rows { columns: 1; }
+  }
+
+  /* Below this width, roster-block/team-sw-block's fixed-pixel absolute
+     positioning genuinely doesn't fit — their combined reserved space alone
+     can exceed the viewport, causing real overlap (confirmed happening on
+     mobile and narrow split-screen windows). Switch to normal stacked flow
+     instead of trying to force the desktop side-by-side layout to fit. */
+  @media (max-width: 1024px) {
+    .top { padding: 16px 16px 8px; flex-direction: column; }
+    .wordmark-wrap { width: 100%; min-width: 0; }
+    .roster-block {
+      position: static; width: 100%; margin-top: 14px;
+    }
+    .roster-photos, .roster-names { width: 100%; max-width: 420px; }
+    .mock-builder-trigger { margin-left: 0; }
+    .team-sw-block {
+      position: static; width: 100%; margin-top: 14px; max-width: 420px;
+    }
+    .team-sw-title, .team-sw-line, .team-sw-more { text-align: left; }
+  }
+</style>
+  <link rel="stylesheet" href="css/mobile.css?v=1">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/site-config.js"></script>
+</head>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<body>
+
+<div class="top">
+  <div class="wordmark-wrap">
+    <svg class="wordmark-svg" viewBox="0 0 900 122" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMin meet">
+      <text x="0" y="92" font-family="Lora, serif" font-weight="700" font-size="106" fill="#ECECEC">Hilton Hub</text>
+    </svg>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+      <a href="inseason.html" style="background:var(--accent);color:var(--on-accent);font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;padding:5px 12px;text-decoration:none;letter-spacing:0.4px;border:1px solid var(--primary);">IN-SEASON ANALYTICS →</a>
+      <a href="shotcharts.html" style="background:var(--primary);color:#FFFFFF;font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;padding:5px 12px;text-decoration:none;letter-spacing:0.4px;">SHOT CHARTS</a>
+      <a href="team.html?team=ISU" style="background:transparent;color:var(--ink);font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;padding:4px 10px;text-decoration:none;letter-spacing:0.4px;border:1px solid var(--primary);">TEAM PROFILES</a>
+    </div>
+    <div class="search-line">
+      <input id="searchInput" type="text" placeholder="Search:" autocomplete="off">
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <div class="roster-block">
+    <div class="roster-label">Current Roster</div>
+    <div>
+      <div class="roster-photos" id="rosterPhotos"></div>
+      <div class="roster-names" id="rosterNames"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;"><button id="openMockBuilder" class="mock-builder-trigger" style="margin-top:0;">+ Mock Roster Builder</button><a href="compare.html" class="mock-builder-trigger" style="margin-top:0;text-decoration:none;border-color:#2E6F40;color:#8CE0A3;display:inline-flex;align-items:center;">+ Player Comparison</a></div><span id="rosterAuditBadge" style="display:none;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:#fde68a;background:rgba(180,83,9,0.28);border:1px solid #f59e0b;padding:4px 9px;margin-left:8px;vertical-align:middle;letter-spacing:0.3px;"></span>
+    </div>
+  </div>
+
+  <div class="team-sw-block">
+    <div class="team-sw-title">Relative Team<br>Strengths/Weaknesses</div>
+    <div id="teamSwLines"></div>
+    <a class="team-sw-more" id="teamSwMoreLink">see more -&gt;</a>
+  </div>
+</div>
+
+<div class="team-sw-full" id="teamSwFull" style="display:none;"></div>
+
+<div class="mock-modal-overlay" id="mockModalOverlay">
+  <div class="mock-modal">
+    <button class="mock-modal-close" id="mockModalClose">X</button>
+
+    <div class="mock-header">
+      <div class="mock-roster-block">
+        <div class="mock-roster-label">Current Roster</div>
+        <div>
+          <div class="mock-roster-photos" id="mockRosterPhotos"></div>
+          <div class="mock-roster-names" id="mockRosterNames"></div>
+        </div>
+      </div>
+      <div class="mock-title">
+        <h1>Hilton Hub</h1>
+        <h2>Mock Roster Builder</h2>
+      </div>
+    </div>
+
+    <div class="mock-body">
+      <div class="mock-left">
+        <input id="mockSearchInput" type="text" placeholder="Search:" class="mock-search">
+        <div class="mock-pos-tabs" id="mockPosTabs">
+          <button data-pos="All" class="active">All</button>
+          <button data-pos="Guard">Guards</button>
+          <button data-pos="Wing">Wings</button>
+          <button data-pos="Big">Bigs</button>
+        </div>
+        <div class="mock-list-head">
+          <span>Overall Rank</span><span>Name</span><span>Pos</span><span>Age</span><span>Height</span><span>Weight</span><span>Latino</span><span></span>
+        </div>
+        <div class="mock-list" id="mockPlayerList"></div>
+        <div class="mock-scroll-hint">Most Recent SZN Per 40 #s upon hover</div>
+      </div>
+
+      <div class="mock-right">
+        <div class="team-sw-title" style="text-align:left;">Relative Team<br>Strengths/Weaknesses</div>
+        <div id="mockStatlessIndicator" style="font-size:12px; margin-bottom:8px;"></div>
+        <div id="mockTeamSwFullAlways"></div>
+      </div>
+    </div>
+
+    <div id="teamTraitResults" style="display:none; padding:14px; background:#0A0A0A; border-top:1px solid #1A1A1A;"></div>
+
+    <div style="border-top:1px solid #1A1A1A;">
+      <button class="mock-btn" id="teamQueryToggle" style="width:100%; text-align:left; padding:8px 14px; font-size:12px; background:#0A0A0A; border:none; color:#6A6A6A; font-weight:700;">+ Query Historical Teams</button>
+      <div id="teamQueryPanel" style="display:none; padding:10px 14px; background:#0A0A0A;">
+        <div id="teamQueryConditions"></div>
+        <button class="mock-btn" id="teamQueryAddConditionBtn" style="padding:4px 10px; font-size:12px; margin-top:6px;">+ Add Condition (AND)</button>
+        <button class="mock-btn" id="teamQueryRunBtn" style="padding:4px 10px; font-size:12px; margin-top:6px; margin-left:6px;">Search</button>
+        <div id="teamQueryResults" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="mock-footer">
+      <button class="mock-btn" id="teamTraitBtn">Team Trait Comparison</button>
+      <button class="mock-btn" id="mockClearBtn">Clear Lineup</button>
+      <input class="mock-btn mock-name-input" id="mockLineupName" placeholder="Name Lineup (Optional)">
+      <button class="mock-btn mock-save-btn" id="mockSaveBtn">Save PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="avail-toggle" id="availToggle">
+  <span>Available:</span>
+  <button data-avail="yes">Yes</button>
+  <button data-avail="no" class="excluded">No</button>
+  <button data-avail="unknown">Unknown</button>
+</div>
+
+<div class="boards" id="boards"></div>
+
+<div class="notes-section">
+  <div class="notes-left">
+    <div class="notes-title">Availability Notes</div>
+    <div class="notes-rows" id="notesRows"></div>
+  </div>
+  <div class="staff-notes">
+    <div class="notes-title">Staff Notes</div>
+    <div class="staff-notes-rows" id="staffNotesRows"></div>
+  </div>
+  <div class="avail-chart">
+    <div class="avail-chart-title">Player Availability by Date</div>
+    <div class="avail-chart-controls">
+      <span>Top</span>
+      <input type="range" id="availChartSlider" min="5" max="350" value="120" step="1">
+      <input type="number" id="availChartNumber" min="5" max="350" value="120">
+    </div>
+    <div class="avail-chart-canvas-wrap">
+      <canvas id="availChartCanvas"></canvas>
+    </div>
+    <div class="avail-chart-controls" style="margin-top:8px;">
+      <span id="availChartDaysLabel" style="white-space:nowrap;">All dates</span>
+      <input type="range" id="availChartDaysSlider" min="1" max="180" value="180" step="1">
+    </div>
+  </div>
+</div>
+
+<div class="util-tabs-row">
+  <div class="addplayer-section">
+    <button class="addplayer-toggle" id="requestPlayerToggle">+ Request Player</button>
+    <div class="addplayer-form" id="requestPlayerForm">
+      <p style="font-size:12px;color:#9A9A9A;margin:0 0 8px;">
+        Leave the name of any missing player in the comments and their profile will be added by EOD.
+      </p>
+      <div id="requestPlayerGiscus"></div>
+    </div>
+  </div>
+  <div class="addplayer-section">
+    <button class="addplayer-toggle" id="incompleteToggle">+ Incomplete Data</button>
+    <div class="addplayer-form" id="incompleteForm">
+      <div class="incomplete-bars" id="incompleteBars"></div>
+      <button class="addplayer-toggle" id="incompleteExtractBtn" style="width:auto;display:inline-block;margin-bottom:10px;">Extract</button>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:12px;font-weight:700;">Import edited file:</label><br>
+        <input type="file" id="incompleteImportFile" accept=".csv,.xlsx,.xls" style="margin-top:4px;color:#ECECEC;font-family:'Lora',serif;font-size:12px;">
+        <div id="incompleteImportPreview" style="font-size:12px;margin-top:6px;"></div>
+        <button class="addplayer-save" id="incompleteImportBtn" style="display:none;margin-top:6px;">Import</button>
+        <span class="addplayer-status" id="incompleteImportStatus"></span>
+      </div>
+      <input class="pane-search" id="incompleteSearch" type="text" placeholder="Search name or team...">
+      <div class="incomplete-list" id="incompleteList"></div>
+    </div>
+  </div>
+
+  <div class="addplayer-section">
+    <button class="addplayer-toggle" id="addPlayerToggle">+ Add Player</button>
+    <div class="addplayer-form" id="addPlayerForm">
+    <div class="paste-box">
+      <p>Paste a full row copied directly from the stats table (RK, Yr, Ht, Player, Team, Conf, G, Min%, PRPG!, D-PRPG, BPM, OBPM, DBPM, ORTG, D-RTG, USG, EFG, TS, OR, DR, AST, TO, A/TO, BLK, STL, FTR, FC/40, Dunks, Close 2, Far 2, FT, 2P, 3PR, 3P/100, 3P) — it fills name, team, class, height, and the core stats, splits the "makes-attempts" cells, and computes all 12 Advanced Metrics + FGA automatically (they're derivative of these stats, not separate data — same formulas as the original sheet). Position, ranks, availability, and Latino still aren't in this table, so those stay manual.</p>
+      <textarea id="ap_pasteArea" placeholder="Paste a tab-separated row here..."></textarea>
+      <div class="paste-status" id="ap_pasteStatus"></div>
+    </div>
+
+    <label>Name *</label>
+    <input id="ap_name" type="text" placeholder="e.g. John Smith">
+
+    <div class="addplayer-row3">
+      <div>
+        <label>Position *</label>
+        <select id="ap_position">
+          <option value="Guard">Guard</option>
+          <option value="Wing">Wing</option>
+          <option value="Big">Big</option>
+        </select>
+      </div>
+      <div>
+        <label>Team</label>
+        <input id="ap_team" type="text" placeholder="e.g. Duke">
+      </div>
+      <div>
+        <label>Class</label>
+        <input id="ap_class" type="text" placeholder="e.g. Sr">
+      </div>
+    </div>
+
+    <div class="addplayer-row3">
+      <div>
+        <label>Height</label>
+        <input id="ap_height" type="text" placeholder="e.g. 6-5">
+      </div>
+      <div>
+        <label>Overall Rank</label>
+        <input id="ap_overallRank" type="number" placeholder="optional">
+      </div>
+      <div>
+        <label>Positional Rank</label>
+        <input id="ap_positionalRank" type="number" placeholder="optional">
+      </div>
+    </div>
+
+    <div class="addplayer-row3">
+      <div>
+        <label>Latino</label>
+        <select id="ap_latino">
+          <option value="unknown">Unknown</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div>
+        <label>Available</label>
+        <select id="ap_availabilitySimple">
+          <option value="unknown">Unknown</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </div>
+      <div>
+        <label>Availability Note</label>
+        <input id="ap_availabilityNote" type="text" placeholder="optional">
+      </div>
+    </div>
+
+    <label class="addplayer-onroster"><input id="ap_onRoster" type="checkbox"> On Current Roster</label>
+    
+
+    <div class="addplayer-group">
+      <button type="button" class="addplayer-group-toggle" data-target="apg-bio">+ Biography</button>
+      <div class="addplayer-group-body" id="apg-bio">
+        <div class="addplayer-row3">
+          <div><label>Age</label><input id="ap_age" type="number"></div>
+          <div><label>Weight</label><input id="ap_weight" type="text" placeholder="e.g. 210 lbs"></div>
+          <div><label>Agent</label><input id="ap_agent" type="text"></div>
+        </div>
+        <div class="addplayer-row3">
+          <div><label>Hometown</label><input id="ap_hometown" type="text"></div>
+          <div><label>High School</label><input id="ap_highSchool" type="text"></div>
+          <div><label>Photo URL</label><input id="ap_photoUrl" type="text" placeholder="hotlink URL"></div>
+        </div>
+        <label>Current Status</label>
+        <input id="ap_currentStatus" type="text" placeholder="e.g. Iowa State, Big 12">
+      </div>
+    </div>
+
+    <div class="addplayer-group">
+      <button type="button" class="addplayer-group-toggle" data-target="apg-stats">+ Core Stats</button>
+      <div class="addplayer-group-body" id="apg-stats">
+        <div class="addplayer-stat-grid" id="apStatGrid"></div>
+      </div>
+    </div>
+
+    <div class="addplayer-group">
+      <button type="button" class="addplayer-group-toggle" data-target="apg-adv">+ Advanced Metrics</button>
+      <div class="addplayer-group-body" id="apg-adv">
+        <div class="addplayer-stat-grid" id="apAdvGrid"></div>
+      </div>
+    </div>
+
+    <button class="addplayer-save" id="addPlayerSave">Save Player</button>
+    <div class="addplayer-status" id="addPlayerStatus"></div>
+  </div>
+  </div>
+
+  <div class="addplayer-section">
+    <button class="addplayer-toggle" id="proStintToggle">+ Add Pro Stint</button>
+    <div class="addplayer-form" id="proStintForm">
+      <p style="font-size:12px;color:#9A9A9A;margin:0 0 6px;">
+        Paste a season-totals row copied straight from a stats table (Split, Team, League, GP, GS, MIN, PTS, FGM, FGA, FG%, 3PM, 3PA, 3P%, FTM, FTA, FT%, ORB, DRB, TRB, AST, STL, BLK, TOV, PF) — per-40 rates, 2P%, AST/TOV, 3PAr, and FTr are all computed automatically from these totals. The player's name isn't in that table, so enter it separately below.
+      </p>
+      <label style="font-size:12px;font-weight:700;">Player Name</label>
+      <input id="ps_playerName" type="text" placeholder="e.g. Lynn Kidd" style="width:100%;background:#000;color:#ECECEC;border:1px solid #444;font-family:'Lora',serif;font-size:13px;padding:5px;margin:2px 0 8px;">
+      <label style="font-size:12px;font-weight:700;">Season</label>
+      <input id="ps_season" type="text" placeholder="e.g. 2025-26" style="width:100%;background:#000;color:#ECECEC;border:1px solid #444;font-family:'Lora',serif;font-size:13px;padding:5px;margin:2px 0 8px;">
+      <textarea id="ps_pasteArea" placeholder="Paste a tab-separated totals row here..." style="width:100%;min-height:44px;background:#000;color:#ECECEC;border:1px solid #444;font-family:'Lora',serif;font-size:12px;padding:6px;"></textarea>
+      <div id="ps_preview" style="font-size:13px;margin-top:8px;"></div>
+      <button class="addplayer-save" id="ps_saveBtn" style="display:none;margin-top:8px;">Save Stint</button>
+      <div class="addplayer-status" id="ps_status"></div>
+
+      <div style="border-top:1px solid #333;margin-top:16px;padding-top:12px;">
+        <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Bulk Add (multiple players at once)</div>
+        <p style="font-size:12px;color:#9A9A9A;margin:0 0 6px;">
+          For a multi-player table (a whole team's stats, not one player's own page). Paste the header row first (from whatever source you're using — column order and which stats are included can vary), then the data rows below it. Columns are matched by name (Name/Player, GP, MIN, PTS, FGM, FGA, FG%, 3PM, 3PA, 3P%, FTM, FTA, FT%, ORB, DRB, AST, STL, BLK, TOV, League, Team...), not by fixed position, so this adapts to different sources. No header row pasted falls back to one default layout.
+        </p>
+        <label style="font-size:12px;font-weight:700;">Season (applies to every row)</label>
+        <input id="ps_bulkSeason" type="text" placeholder="e.g. 2025-26" style="width:100%;background:#000;color:#ECECEC;border:1px solid #444;font-family:'Lora',serif;font-size:13px;padding:5px;margin:2px 0 8px;">
+        <textarea id="ps_bulkPasteArea" placeholder="Paste multiple tab-separated rows here, one per line..." style="width:100%;min-height:90px;background:#000;color:#ECECEC;border:1px solid #444;font-family:'Lora',serif;font-size:12px;padding:6px;"></textarea>
+        <div id="ps_bulkPreview" style="font-size:12px;margin-top:8px;max-height:200px;overflow-y:auto;"></div>
+        <button class="addplayer-save" id="ps_bulkSaveBtn" style="display:none;margin-top:8px;">Save All Matched Rows</button>
+        <div class="addplayer-status" id="ps_bulkStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="addplayer-section">
+    <button class="addplayer-toggle" id="availIOToggle">+ Availability</button>
+    <div class="addplayer-form" id="availIOForm">
+      <p style="font-size:12px;color:#9A9A9A;margin:0 0 8px;">
+        Export current availability to edit in a spreadsheet, then import the edited file back.
+      </p>
+      <button class="addplayer-toggle" id="availExportBtn" style="width:auto;display:inline-block;">Export CSV</button>
+      <div style="margin-top:12px;">
+        <label style="font-size:12px;font-weight:700;">Import edited CSV:</label><br>
+        <input type="file" id="availImportFile" accept=".csv,.xlsx,.xls" style="margin-top:4px;color:#ECECEC;font-family:'Lora',serif;font-size:12px;">
+      </div>
+      <div id="availImportPreview" style="font-size:13px;margin-top:8px;"></div>
+      <button class="addplayer-save" id="availImportBtn" style="display:none;margin-top:8px;">Import (1 commit)</button>
+      <div class="addplayer-status" id="availImportStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Current roster — hotlinked directly from ESPN's headshot CDN, same technique
+// the original draft-guide site used (no image is re-hosted, just referenced).
+// Agapy Santos plays in Brazil's NBB, not ESPN's NCAA system, so there's no
+// ESPN headshot to hotlink — his cell falls back to a blank tile.
+const ROSTER_SLOTS = 12; // 6x2 grid matching the header layout
+function renderRoster(players) {
+  const roster = players.filter(p => p.onRoster);
+  const camp = players.filter(p => p.trainingCampInvite);
+  const placeholderSvg = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>`;
+  const photoSlots = [];
+  const nameSlots = [];
+  for (let i = 0; i < ROSTER_SLOTS; i++) {
+    const r = roster[i];
+    if (r) {
+      photoSlots.push(r.photoUrl ? `<img src="${r.photoUrl}" alt="${r.name}">` : `<div class="noimg">${getInitials(r.name)}</div>`);
+      const inner = `<span class="roster-tag">${r.name.split(' ')[0]}</span>`;
+      nameSlots.push(r.id ? `<a href="player.html?id=${r.id}">${inner}</a>` : `<span>${inner}</span>`);
+    } else {
+      photoSlots.push(`<div class="placeholder">${placeholderSvg}</div>`);
+      nameSlots.push('');
+    }
+  }
+  document.getElementById('rosterPhotos').innerHTML = photoSlots.join('');
+  document.getElementById('rosterNames').innerHTML = nameSlots.join('');
+  return roster;
+}
+
+function nameHtml(p) {
+  return p.onRoster ? `<span class="roster-tag">${p.name}</span>` : p.name;
+}
+
+function rankRow(rank, p) {
+  return `<a class="board-row" href="player.html?id=${p.id}"><span class="n">${rank}.</span><span class="rank-name">${nameHtml(p)}</span></a>`;
+}
+
+function renderBoard(title, list, href) {
+  const rows = list.length
+    ? `<div class="board-rows">${list.map((p, i) => rankRow(i + 1, p)).join('')}</div>`
+    : `<div class="board-empty">None yet.</div>`;
+  return `<div><div class="board-title">${title}<a class="showall" href="${href}">(Show All)</a></div>${rows}</div>`;
+}
+
+// availabilitySimple ('yes'/'no'/'unknown') and availabilityNote are now real
+// persisted fields (see player.html's editor), not derived here anymore.
+let excludedAvail = new Set(['no']); // statuses currently struck through / hidden — "no" hidden by default
+function ordinalSuffix(n) {
+  const rounded = Math.round(n);
+  const j = rounded % 10, k = rounded % 100;
+  if (j === 1 && k !== 11) return 'st';
+  if (j === 2 && k !== 12) return 'nd';
+  if (j === 3 && k !== 13) return 'rd';
+  return 'th';
+}
+
+function getInitials(name) {
+  const SUFFIXES = new Set(['jr', 'jr.', 'sr', 'sr.', 'ii', 'iii', 'iv', 'v']);
+  const parts = name.trim().split(/\s+/).filter(w => !SUFFIXES.has(w.toLowerCase()));
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+let cachedPlayers = null;
+let teamTraitData = null; // lazy-loaded on first "Team Trait Comparison" click
+
+async function loadTeamTraitData() {
+  if (teamTraitData) return teamTraitData;
+  const resp = await fetch('data/team_trait_profiles.json');
+  if (!resp.ok) throw new Error(`Could not load team trait data (${resp.status})`);
+  teamTraitData = await resp.json();
+  return teamTraitData;
+}
+
+// Same stat set as the Python pipeline (team_trait_pipeline.py) — must match
+// exactly, since these percentiles are compared directly against the
+// pre-computed historical pools.
+const TEAM_TRAIT_SW_STATS = ["prpg", "dPrpg", "bpm", "obpm", "dbpm", "ortg", "drtg", "usg", "efg", "ts",
+  "orb", "drb", "ast", "tov", "astToRatio", "blk", "stl", "ftr",
+  "rimPct", "nonRim2Pct", "ftPct", "twoPct", "threePRate", "threePct"];
+const TEAM_TRAIT_LOWER_IS_BETTER = new Set(["tov", "drtg"]);
+
+function teamTraitPercentile(pools, position, statKey, value) {
+  if (value == null || !pools[position]) return null;
+  const peers = pools[position][statKey] || [];
+  if (peers.length < 5) return null;
+  const better = TEAM_TRAIT_LOWER_IS_BETTER.has(statKey)
+    ? peers.filter(v => v >= value).length
+    : peers.filter(v => v <= value).length;
+  return better / peers.length;
+}
+
+// Mock roster has no real minutes (it's hypothetical) — equal-weighted
+// average across whichever slots are actually filled is the natural analog
+// to "weighted by minutes" when there's no real playing-time data to weight by.
+// Empirical minute-share-by-rotation-rank curve, derived from 93 real
+// D-I team-seasons (Team Minutes sheet): the average share of total
+// team minutes each rotation rank actually represents, rank 1 (most-used
+// player) through rank 12. Used to give the mock roster's own S/W
+// calculation a minute-weighted estimate comparable to how the historical
+// team-season profiles are computed, instead of treating every filled
+// slot equally regardless of expected role.
+const EMPIRICAL_MINUTE_SHARE_BY_RANK = [
+  0.125, 0.113, 0.102, 0.093, 0.087, 0.080, 0.073, 0.064, 0.057, 0.049, 0.041, 0.033,
+];
+function estimateRosterMinuteWeights(filled) {
+  // Order by real overallRank (best first) as the rotation-position proxy —
+  // an objective, already-established signal, rather than roster-slot
+  // fill order, which just reflects whenever a player happened to be added.
+  const ranked = filled.slice().sort((a, b) => (a.overallRank ?? 9999) - (b.overallRank ?? 9999));
+  const rawShares = ranked.map((_, i) => EMPIRICAL_MINUTE_SHARE_BY_RANK[i] ?? EMPIRICAL_MINUTE_SHARE_BY_RANK[EMPIRICAL_MINUTE_SHARE_BY_RANK.length - 1]);
+  const total = rawShares.reduce((a, b) => a + b, 0);
+  const weightById = new Map();
+  ranked.forEach((p, i) => weightById.set(p.id, rawShares[i] / total)); // re-normalized to sum to 1 for however many slots are actually filled
+  return weightById;
+}
+
+function computeMockRosterTraitProfile(players, mockIds, pools) {
+  const filled = mockIds.map(id => players.find(p => p.id === id)).filter(Boolean);
+  if (!filled.length) return null;
+  const minuteWeights = estimateRosterMinuteWeights(filled);
+
+  const sums = {}, weightTotals = {};
+  let heightSum = 0, heightWeight = 0, weightSum = 0, weightWeightTotal = 0;
+  const positionWeights = {};
+  let totalWeight = 0;
+
+  for (const p of filled) {
+    const w = minuteWeights.get(p.id);
+    totalWeight += w;
+    if (p.position) positionWeights[p.position] = (positionWeights[p.position] || 0) + w;
+    if (p.heightIn) { heightSum += p.heightIn * w; heightWeight += w; }
+    const wt = parseFloat(p.biography?.weight);
+    if (!isNaN(wt)) { weightSum += wt * w; weightWeightTotal += w; }
+
+    for (const statKey of TEAM_TRAIT_SW_STATS) {
+      const rawValue = p.stats ? p.stats[statKey] : null;
+      const pct = teamTraitPercentile(pools, p.position, statKey, rawValue);
+      if (pct != null) {
+        sums[statKey] = (sums[statKey] || 0) + pct * w;
+        weightTotals[statKey] = (weightTotals[statKey] || 0) + w;
+      }
+    }
+  }
+
+  const swProfile = {};
+  for (const statKey of TEAM_TRAIT_SW_STATS) {
+    if (weightTotals[statKey]) swProfile[statKey] = sums[statKey] / weightTotals[statKey];
+  }
+  const positionMixPct = {};
+  for (const pos in positionWeights) positionMixPct[pos] = positionWeights[pos] / totalWeight;
+
+  return {
+    swProfile,
+    avgHeightIn: heightWeight ? heightSum / heightWeight : null,
+    avgWeight: weightWeightTotal ? weightSum / weightWeightTotal : null,
+    positionMixPct,
+  };
+}
+
+// Similarity = negative Euclidean distance across S/W dims (only dims present
+// in both sides) plus normalized height/weight/position distance, combined
+// into one score. Lower distance = more similar; returned as a 0-100 score
+// for display, not a statistically calibrated metric.
+function computeTraitSimilarity(mockProfile, historicalProfile) {
+  if (!historicalProfile.swProfile) return null; // playtype-only records (no S/W data) can't be compared here
+  let sqSum = 0, dimCount = 0;
+  for (const statKey of TEAM_TRAIT_SW_STATS) {
+    const a = mockProfile.swProfile[statKey], b = historicalProfile.swProfile[statKey];
+    if (a != null && b != null) { sqSum += (a - b) ** 2; dimCount++; }
+  }
+  if (dimCount === 0) return null;
+  const swDistance = Math.sqrt(sqSum / dimCount); // 0 (identical) to ~1 (max)
+
+  let physicalDistance = 0, physicalDims = 0;
+  if (mockProfile.avgHeightIn != null && historicalProfile.avgHeightIn != null) {
+    physicalDistance += Math.abs(mockProfile.avgHeightIn - historicalProfile.avgHeightIn) / 12; // normalize by ~1ft
+    physicalDims++;
+  }
+  if (mockProfile.avgWeight != null && historicalProfile.avgWeight != null) {
+    physicalDistance += Math.abs(mockProfile.avgWeight - historicalProfile.avgWeight) / 50; // normalize by ~50lbs
+    physicalDims++;
+  }
+  const allPositions = new Set([...Object.keys(mockProfile.positionMixPct), ...Object.keys(historicalProfile.positionMixPct)]);
+  let posDistance = 0;
+  for (const pos of allPositions) {
+    const a = mockProfile.positionMixPct[pos] || 0, b = historicalProfile.positionMixPct[pos] || 0;
+    posDistance += (a - b) ** 2;
+  }
+  posDistance = Math.sqrt(posDistance);
+
+  const combinedDistance = swDistance * 0.6 + (physicalDims ? physicalDistance / physicalDims : 0) * 0.2 + posDistance * 0.2;
+  return Math.max(0, Math.round((1 - Math.min(combinedDistance, 1)) * 100));
+}
+
+
+function withAvail(href) {
+  if (!excludedAvail.size) return href;
+  const param = 'excludeAvailability=' + [...excludedAvail].join(',');
+  return href + (href.includes('?') ? '&' : '?') + param;
+}
+
+function renderBoards(players) {
+  let pool = players;
+  if (excludedAvail.size) pool = pool.filter(p => !excludedAvail.has(p.availabilitySimple));
+
+  const overall = pool.filter(p => p.overallRank != null).sort((a, b) => a.overallRank - b.overallRank);
+  const latino = pool.filter(p => p.latino === true && p.overallRank != null).sort((a, b) => a.overallRank - b.overallRank);
+  const byPos = (pos) => pool.filter(p => p.position === pos && p.positionalRank != null).sort((a, b) => a.positionalRank - b.positionalRank);
+
+  document.getElementById('boards').innerHTML = [
+    renderBoard('Overall Ranks:', overall, withAvail('rankings.html?pos=overall')),
+    renderBoard('Latino Ranks:', latino, withAvail('rankings.html?pos=overall&latino=yes')),
+    renderBoard('Guard Ranks:', byPos('Guard'), withAvail('rankings.html?pos=guard')),
+    renderBoard('Wing Ranks:', byPos('Wing'), withAvail('rankings.html?pos=wing')),
+    renderBoard('Big Ranks:', byPos('Big'), withAvail('rankings.html?pos=big')),
+  ].join('');
+}
+
+// ---- Incomplete Data: visualize gaps AND fill them in directly, condensed ----
+const GAP_FIELDS = [
+  { key: 'age', label: 'Age', check: p => !!p.biography?.age },
+  { key: 'weight', label: 'Weight', check: p => !!p.biography?.weight },
+  { key: 'photo', label: 'Photo', check: p => !!p.photoUrl },
+  { key: 'video', label: 'Video', check: p => !!(p.videos && p.videos.length) },
+  { key: 'stats', label: 'Stats', check: p => !!(p.stats && Object.values(p.stats).every(v => v != null)) },
+];
+let incompleteSearchTerm = '';
+
+function renderIncompleteBars(players) {
+  const total = players.length;
+  document.getElementById('incompleteBars').innerHTML = GAP_FIELDS.map(f => {
+    const have = players.filter(f.check).length;
+    const pct = total ? Math.round((have / total) * 100) : 0;
+    return `
+      <div class="incomplete-bar-row">
+        <span class="incomplete-bar-label">${f.label}</span>
+        <span class="incomplete-bar-track"><span class="incomplete-bar-fill" style="width:${pct}%;"></span></span>
+        <span class="incomplete-bar-count">${have}/${total} (${pct}%)</span>
+      </div>`;
+  }).join('');
+}
+
+function renderIncompleteList(players) {
+  const term = incompleteSearchTerm.toLowerCase();
+  const withGaps = players
+    .map(p => ({ p, missing: GAP_FIELDS.filter(f => !f.check(p)) }))
+    .filter(x => x.missing.length > 0)
+    .filter(x => !term || x.p.name.toLowerCase().includes(term) || (x.p.team || '').toLowerCase().includes(term))
+    .sort((a, b) => (a.p.overallRank ?? 999) - (b.p.overallRank ?? 999));
+
+  document.getElementById('incompleteList').innerHTML = withGaps.length
+    ? withGaps.map(({ p, missing }) => {
+        const missKeys = new Set(missing.map(f => f.key));
+        const missingStatLabels = missKeys.has('stats')
+          ? Object.entries(STAT_LABELS).filter(([k]) => p.stats?.[k] == null).map(([, label]) => label)
+          : [];
+        const statsTagText = missingStatLabels.length ? `Stats (${missingStatLabels.length} missing)` : 'Stats';
+        return `
+        <div class="incomplete-row" data-id="${p.id}">
+          <div class="incomplete-row-top">
+            <span class="incomplete-row-name"><a href="player.html?id=${p.id}">${p.name}</a> <span class="incomplete-row-team">${p.team || ''}</span></span>
+            <a class="incomplete-fillin-toggle" data-id="${p.id}">+ Fill In</a>
+          </div>
+          <div class="incomplete-tags">${missing.map(f => `<span class="incomplete-tag">${f.key === 'stats' ? statsTagText : f.label}</span>`).join('')}</div>
+          <div class="incomplete-fillin-panel" id="fillin-${p.id}">
+            <div class="incomplete-fillin-row">
+              ${missKeys.has('age') ? `<input type="number" placeholder="Age" data-field="age" data-id="${p.id}">` : ''}
+              ${missKeys.has('weight') ? `<input type="text" placeholder="Weight (e.g. 210 lbs)" data-field="weight" data-id="${p.id}">` : ''}
+            </div>
+            ${missKeys.has('stats') ? `
+              <div style="font-size:11px;color:#9A9A9A;margin-bottom:4px;">Missing: ${missingStatLabels.join(', ')}</div>
+              <textarea class="incomplete-stats-paste" data-id="${p.id}" placeholder="Paste a full row copied directly from the stats table (same format as Add Player: RK, Yr, Ht, Player, Team, Conf, G, Min%, PRPG!, D-PRPG, BPM, OBPM, DBPM, ORTG, D-RTG, USG, EFG, TS, OR, DR, AST, TO, A/TO, BLK, STL, FTR, FC/40, Dunks, Close 2, Far 2, FT, 2P, 3PR, 3P/100, 3P)..."></textarea>` : ''}
+            <div class="incomplete-note-row">
+              <input type="text" class="incomplete-note-input" data-id="${p.id}" placeholder="Note (optional)" value="${p.dataGapNote || ''}">
+              <button class="incomplete-save-all" data-id="${p.id}">Save</button>
+              <span class="incomplete-note-status" data-id="${p.id}"></span>
+            </div>
+          </div>
+        </div>`;
+      }).join('')
+    : `<div class="board-empty">No gaps match.</div>`;
+
+  document.querySelectorAll('.incomplete-fillin-toggle').forEach(a => {
+    a.addEventListener('click', () => {
+      document.getElementById(`fillin-${a.dataset.id}`).classList.toggle('open');
+    });
+  });
+
+  document.querySelectorAll('.incomplete-save-all').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const status = document.querySelector(`.incomplete-note-status[data-id="${id}"]`);
+      const ageInput = document.querySelector(`input[data-field="age"][data-id="${id}"]`);
+      const weightInput = document.querySelector(`input[data-field="weight"][data-id="${id}"]`);
+      const statsArea = document.querySelector(`.incomplete-stats-paste[data-id="${id}"]`);
+      const noteInput = document.querySelector(`.incomplete-note-input[data-id="${id}"]`);
+
+      let statsObj = null, advObj = null;
+      if (statsArea && statsArea.value.trim()) {
+        const cells = statsArea.value.split('\n')[0].split('\t');
+        const targetPlayer = (cachedPlayers || []).find(p => p.id === id);
+        const result = computeStatsAndAdvancedFromRawRow(cells, targetPlayer ? targetPlayer.position : null);
+        statsObj = result.stats;
+        advObj = result.advanced;
+      }
+
+      status.textContent = 'Saving...';
+
+      const hasDetailChange = (ageInput && ageInput.value.trim()) || (weightInput && weightInput.value.trim()) || statsObj || noteInput.value.trim();
+      if (hasDetailChange) {
+        const result = await commitPlayerUpdate(
+          DETAIL_PATH_IN_REPO, id,
+          (target) => {
+            if (ageInput && ageInput.value.trim()) { target.biography = target.biography || {}; target.biography.age = Number(ageInput.value); target.biography.found = true; }
+            if (weightInput && weightInput.value.trim()) { target.biography = target.biography || {}; target.biography.weight = weightInput.value.trim(); target.biography.found = true; }
+            if (statsObj) { target.stats = { ...(target.stats || {}), ...statsObj }; target.advanced = { ...(target.advanced || {}), ...advObj }; }
+            target.dataGapNote = noteInput.value.trim() || null;
+          },
+          (target) => `Fill incomplete data: ${target.name}`
+        );
+        status.textContent = result.ok ? 'Saved' : result.message;
+      } else {
+        status.textContent = 'Nothing to save.';
+      }
+    });
+  });
+}
+
+function renderIncompleteData(players) {
+  renderIncompleteBars(players);
+  renderIncompleteList(players);
+}
+document.getElementById('incompleteExtractBtn').addEventListener('click', () => {
+  const term = incompleteSearchTerm.toLowerCase();
+  const withGaps = (cachedPlayers || [])
+    .map(p => ({ p, missing: GAP_FIELDS.filter(f => !f.check(p)) }))
+    .filter(x => x.missing.length > 0)
+    .filter(x => !term || x.p.name.toLowerCase().includes(term) || (x.p.team || '').toLowerCase().includes(term))
+    .sort((a, b) => (a.p.overallRank ?? 999) - (b.p.overallRank ?? 999));
+
+  const rows = withGaps.map(({ p, missing }) => {
+    const fieldList = missing.map(f => {
+      if (f.key !== 'stats') return f.label;
+      const missingStats = Object.entries(STAT_LABELS).filter(([k]) => p.stats?.[k] == null).map(([, label]) => label);
+      return `Stats: ${missingStats.join(', ')}`;
+    }).join(' | ');
+    return [p.id, p.name, p.team || '', p.overallRank ?? '', fieldList, p.biography?.age ?? '', p.biography?.weight ?? '', p.dataGapNote || ''].map(csvEscape).join(',');
+  });
+  const csv = 'id,name,team,overallRank,missingFields,age,weight,note\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'incomplete_data.csv';
+  a.click();
+});
+
+let incompleteImportRows = null;
+function processIncompleteImportRows(rowsOfCells) {
+  const preview = document.getElementById('incompleteImportPreview');
+  const importBtn = document.getElementById('incompleteImportBtn');
+  const byId = new Map((cachedPlayers || []).map(p => [p.id, p]));
+  incompleteImportRows = [];
+
+  if (!rowsOfCells.length) { preview.innerHTML = 'Empty file.'; importBtn.style.display = 'none'; return; }
+
+  // Detect columns by header name, not fixed position — a file with a
+  // different column count/order (like a simplified id,name,team,age,weight
+  // export) must still be read correctly, not silently misaligned.
+  const header = rowsOfCells[0].map(c => String(c ?? '').trim().toLowerCase());
+  const idIdx = header.indexOf('id');
+  const ageIdx = header.indexOf('age');
+  const weightIdx = header.indexOf('weight');
+  const noteIdx = header.indexOf('note');
+  if (idIdx === -1) { preview.innerHTML = '<span style="color:#D81F2A;">No "id" column found in the header row — cannot match rows to players.</span>'; importBtn.style.display = 'none'; return; }
+
+  let matched = 0, unmatched = [];
+  for (const cells of rowsOfCells.slice(1)) {
+    const id = String(cells[idIdx] ?? '').trim();
+    if (!id) continue;
+    if (!byId.has(id)) { unmatched.push(id); continue; }
+    matched++;
+    incompleteImportRows.push({
+      id,
+      age: ageIdx >= 0 ? String(cells[ageIdx] ?? '').trim() : '',
+      weight: weightIdx >= 0 ? String(cells[weightIdx] ?? '').trim() : '',
+      note: noteIdx >= 0 ? String(cells[noteIdx] ?? '').trim() : '',
+    });
+  }
+  const colsFound = [ageIdx >= 0 && 'age', weightIdx >= 0 && 'weight', noteIdx >= 0 && 'note'].filter(Boolean);
+  preview.innerHTML = `Columns detected: ${colsFound.join(', ') || 'none (only id matched — nothing to import)'}. ${matched} row(s) matched.`
+    + (unmatched.length ? ` <span style="color:#D81F2A;">${unmatched.length} unmatched: ${unmatched.slice(0,5).join(', ')}${unmatched.length>5?'...':''}</span>` : '');
+  importBtn.textContent = `Import (1 commit, ${matched} player${matched===1?'':'s'})`;
+  importBtn.style.display = (matched && colsFound.length) ? 'inline-block' : 'none';
+}
+document.getElementById('incompleteImportFile').addEventListener('change', (e) => {
+  const preview = document.getElementById('incompleteImportPreview');
+  const importBtn = document.getElementById('incompleteImportBtn');
+  const file = e.target.files[0];
+  if (!file) { preview.innerHTML = ''; importBtn.style.display = 'none'; incompleteImportRows = null; return; }
+
+  const isExcel = /\.xlsx?$/i.test(file.name);
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (isExcel) {
+      const workbook = XLSX.read(reader.result, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      processIncompleteImportRows(rows);
+    } else {
+      const lines = String(reader.result).split('\n').map(l => l.replace(/\r$/, '')).filter(l => l.trim());
+      processIncompleteImportRows(lines.map(parseCsvLine));
+    }
+  };
+  if (isExcel) reader.readAsArrayBuffer(file);
+  else reader.readAsText(file);
+});
+document.getElementById('incompleteImportBtn').addEventListener('click', async () => {
+  if (!incompleteImportRows || !incompleteImportRows.length) return;
+  const status = document.getElementById('incompleteImportStatus');
+  if (!githubToken) {
+    githubToken = SITE.requestEditToken();
+    if (!githubToken) { status.textContent = 'Saving from the browser is not connected yet.'; return; }
+  }
+  const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${DETAIL_PATH_IN_REPO}`;
+  const headers = { 'Authorization': `Bearer ${githubToken.trim()}`, 'Accept': 'application/vnd.github+json' };
+  status.textContent = 'Saving...';
+  try {
+    const getResp = await fetch(apiUrl, { headers });
+    if (!getResp.ok) { status.textContent = `Could not read file (${getResp.status}).`; return; }
+    const fileData = await getResp.json();
+    const allPlayers = await readGitHubJsonContent(fileData, headers);
+    const playerArr = Array.isArray(allPlayers) ? allPlayers : Object.values(allPlayers);
+    const byId = new Map(playerArr.filter(p => p && p.id != null).map(p => [String(p.id), p]));
+    let updated = 0;
+    for (const row of incompleteImportRows) {
+      const target = byId.get(row.id);
+      if (!target) continue;
+      if (row.age) { target.biography = target.biography || {}; target.biography.age = Number(row.age); target.biography.found = true; }
+      if (row.weight) { target.biography = target.biography || {}; target.biography.weight = row.weight; target.biography.found = true; }
+      if (row.note) { target.dataGapNote = row.note; }
+      updated++;
+    }
+    const putResp = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `Bulk incomplete-data import (${updated} players)`, content: utf8ToBase64(JSON.stringify(allPlayers)), sha: fileData.sha }),
+    });
+    if (!putResp.ok) {
+      const err = await putResp.json().catch(() => ({}));
+      status.textContent = `Save failed (${putResp.status}): ${err.message || 'unknown error'}`;
+      return;
+    }
+    status.textContent = `Saved — ${updated} players updated.`;
+    document.getElementById('incompleteImportFile').value = '';
+    document.getElementById('incompleteImportPreview').innerHTML = '';
+    document.getElementById('incompleteImportBtn').style.display = 'none';
+    incompleteImportRows = null;
+  } catch (e) {
+    status.textContent = `Network error: ${e.message}`;
+  }
+});
+
+document.getElementById('incompleteSearch').addEventListener('input', (e) => {
+  incompleteSearchTerm = e.target.value;
+  renderIncompleteList(cachedPlayers);
+});
+
+function renderNotes(players) {
+  const withNotes = players
+    .filter(p => p.availabilityNote)
+    .sort((a, b) => (a.overallRank ?? 999) - (b.overallRank ?? 999));
+
+  document.getElementById('notesRows').innerHTML = withNotes.length
+    ? withNotes.map(p =>
+        `<a class="board-row notes-row" href="player.html?id=${p.id}">${nameHtml(p)}<span class="note">${p.availabilityNote}</span></a>`
+      ).join('')
+    : '<div class="board-empty">No notes yet.</div>';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+
+async function renderStaffNotes() {
+  const container = document.getElementById('staffNotesRows');
+  try {
+    const resp = await fetch('data/staff_notes.json');
+    if (!resp.ok) throw new Error(`status ${resp.status}`);
+    const notes = await resp.json();
+
+    container.innerHTML = notes.length
+      ? notes.map(n => {
+          const bodyTruncated = n.body.length > 140 ? n.body.slice(0, 140) + '…' : n.body;
+          const date = new Date(n.createdAt).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
+          const player = cachedPlayers ? cachedPlayers.find(p => p.id === n.playerId) : null;
+          const label = player ? player.name : n.playerId;
+          return `<div class="staff-notes-row">
+            <a href="${escapeHtml(n.playerUrl)}">${escapeHtml(label)}</a>
+            <span class="snr-body">${escapeHtml(bodyTruncated)}</span>
+            <span class="snr-meta">${escapeHtml(n.author)} · ${date}</span>
+          </div>`;
+        }).join('')
+      : '<div class="board-empty">No comments yet.</div>';
+  } catch (e) {
+    container.innerHTML = '<div class="board-empty">Could not load staff notes.</div>';
+  }
+}
+
+// Notes don't include a year — "8/6" style dates are assumed to be the
+// current year, since these are always recent/current-offseason signings,
+// not historical ones.
+function parseTrailingDate(note) {
+  const m = String(note).trim().match(/(\d{1,2})\/(\d{1,2})\s*$/);
+  if (!m) return null;
+  const month = Number(m[1]), day = Number(m[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return new Date(new Date().getFullYear(), month - 1, day);
+}
+
+let availChart = null;
+
+function computeTopNAvailabilityOverTime(players, topN, windowDays) {
+  // Only players who are BOTH ranked in the top N AND have a note with a
+  // real, parseable date are usable data points — an availabilityNote alone
+  // isn't enough, since plenty of notes ("Summer League, no PT") don't
+  // reflect an actual dated unavailability event.
+  let events = [];
+  for (const p of players) {
+    if (p.overallRank == null || p.overallRank > topN) continue;
+    if (p.availabilitySimple !== 'no') continue;
+    const date = parseTrailingDate(p.availabilityNote);
+    if (date) events.push({ date, name: p.name, rank: p.overallRank });
+  }
+  events.sort((a, b) => a.date - b.date);
+
+  if (!events.length) return { labels: [], data: [], events: [] };
+
+  // Restrict to the most recent windowDays, when specified — lets a rapid
+  // cluster of same-week signings actually show as a steep drop, instead of
+  // being visually flattened across the entire offseason's date range.
+  if (windowDays != null) {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - windowDays);
+    events = events.filter(ev => ev.date >= cutoff);
+    if (!events.length) return { labels: [], data: [], events: [] };
+  }
+
+  const labels = [], data = [];
+  // Starting count reflects everyone still available BEFORE this window's
+  // first event, not always the full topN — otherwise a narrow window would
+  // misleadingly start back at topN even when most players already signed
+  // earlier, outside the visible range.
+  const alreadyGoneBeforeWindow = players.filter(p =>
+    p.overallRank != null && p.overallRank <= topN && p.availabilitySimple === 'no' &&
+    parseTrailingDate(p.availabilityNote) && parseTrailingDate(p.availabilityNote) < events[0].date
+  ).length;
+  let remaining = topN - alreadyGoneBeforeWindow;
+
+  const firstDate = new Date(events[0].date);
+  firstDate.setDate(firstDate.getDate() - 1);
+  labels.push(firstDate.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }));
+  data.push(remaining);
+
+  for (const ev of events) {
+    remaining -= 1;
+    labels.push(ev.date.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }));
+    data.push(remaining);
+  }
+  return { labels, data, events };
+}
+
+function renderAvailabilityChart(topN) {
+  const windowSlider = document.getElementById('availChartDaysSlider');
+  const windowDays = Number(windowSlider.value);
+  const isAll = windowDays >= Number(windowSlider.max);
+
+  const { labels, data } = computeTopNAvailabilityOverTime(cachedPlayers || [], topN, isAll ? null : windowDays);
+
+  const ctx = document.getElementById('availChartCanvas').getContext('2d');
+  if (availChart) availChart.destroy();
+  availChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: `Top ${topN} still available`,
+        data,
+        stepped: 'before',
+        borderColor: '#F1BE48',
+        backgroundColor: 'rgba(241,190,72,0.1)',
+        fill: true,
+        pointRadius: 3,
+        pointBackgroundColor: '#F1BE48',
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8A8A8A', font: { family: 'Lora' } }, grid: { color: '#1A1A1A' } },
+        y: {
+          ticks: { color: '#8A8A8A', font: { family: 'Lora' } }, grid: { color: '#1A1A1A' },
+          beginAtZero: false, max: topN,
+        },
+      },
+    },
+  });
+}
+
+function currentTopN() {
+  return Number(document.getElementById('availChartNumber').value) || 120;
+}
+
+document.getElementById('availChartSlider').addEventListener('input', (e) => {
+  document.getElementById('availChartNumber').value = e.target.value;
+  renderAvailabilityChart(Number(e.target.value));
+});
+document.getElementById('availChartNumber').addEventListener('input', (e) => {
+  const val = Math.max(5, Math.min(350, Number(e.target.value) || 120));
+  document.getElementById('availChartSlider').value = val;
+  renderAvailabilityChart(val);
+});
+document.getElementById('availChartDaysSlider').addEventListener('input', (e) => {
+  const max = Number(e.target.max);
+  const val = Number(e.target.value);
+  const label = document.getElementById('availChartDaysLabel');
+  label.textContent = val >= max ? 'All dates' : (val === 1 ? 'Today only' : `Last ${val} days`);
+  renderAvailabilityChart(currentTopN());
+});
+
+// Each button independently toggles strikethrough — struck-through statuses
+// are excluded from the boards, everything else shows together (e.g. striking
+// "No" leaves Yes + Unknown visible at once).
+document.querySelectorAll('#availToggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const val = btn.dataset.avail;
+    if (excludedAvail.has(val)) { excludedAvail.delete(val); btn.classList.remove('excluded'); }
+    else { excludedAvail.add(val); btn.classList.add('excluded'); }
+    if (cachedPlayers) renderBoards(cachedPlayers);
+  });
+});
+
+function setupSearch(players) {
+  const input = document.getElementById('searchInput');
+  const results = document.getElementById('searchResults');
+  let searchPool = [...players];
+
+  Promise.all([
+    fetch('data/league_lite_shots_2026-27.json').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('data/league_roster_2026-27.json').then(r => r.ok ? r.json() : null).catch(() => null)
+  ]).then(([lite, ros]) => {
+    const existingNames = new Set(searchPool.map(p => (p.name || '').toLowerCase()));
+    if (lite && lite.teams) {
+      lite.teams.forEach(t => {
+        searchPool.unshift({
+          isTeam: true,
+          id: t.abbrev || t.id,
+          name: `${t.name} (${t.abbrev || 'D-I'})`,
+          position: 'TEAM PROFILE',
+          team: ''
+        });
+      });
+    }
+    if (ros && ros.players) {
+      ros.players.forEach(rp => {
+        if (rp.name && !existingNames.has(rp.name.toLowerCase())) {
+          existingNames.add(rp.name.toLowerCase());
+          searchPool.push({
+            id: rp.name,
+            name: rp.name,
+            position: 'D-I',
+            team: rp.team || '',
+            liteOnly: true
+          });
+        }
+      });
+    }
+  });
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { results.innerHTML = ''; return; }
+    const matches = searchPool.filter(p =>
+      p.name.toLowerCase().includes(q) || (p.team || '').toLowerCase().includes(q)
+    ).slice(0, 10);
+    results.innerHTML = matches.map(p => {
+      if (p.isTeam) {
+        return `<a href="team.html?team=${encodeURIComponent(p.id)}" style="font-weight:700;color:var(--ink);">${p.name}<span class="pos">${p.position}</span></a>`;
+      }
+      if (p.liteOnly) {
+        return `<a href="player.html?name=${encodeURIComponent(p.name)}">${p.name}<span class="pos">${p.position}${p.team ? ' · ' + p.team : ''}</span></a>`;
+      }
+      return `<a href="player.html?id=${p.id}">${nameHtml(p)}<span class="pos">${p.position || ''}${p.team ? ' · ' + p.team : ''}</span></a>`;
+    }).join('') || `<div class="board-empty">No matches.</div>`;
+  });
+}
+
+// ---- Add Player: commits a new player object directly to GitHub, same
+// mechanism as the Availability/Video editors on player.html. ----
+const REPO_OWNER = SITE.repo.owner;
+const REPO_NAME = SITE.repo.name;
+const INDEX_PATH_IN_REPO = 'data/players_index.json';
+const DETAIL_PATH_IN_REPO = 'data/players_detail.json';
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  bytes.forEach(b => binary += String.fromCharCode(b));
+  return btoa(binary);
+}
+async function readGitHubJsonRepoFile(path, headers) {
+  const base = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`;
+  const repoRes = await fetch(base, { headers });
+  if (!repoRes.ok) throw new Error(`Repo lookup failed (${repoRes.status})`);
+  const repoInfo = await repoRes.json();
+  const branch = repoInfo.default_branch || 'main';
+  const refRes = await fetch(`${base}/git/refs/heads/${branch}`, { headers });
+  if (!refRes.ok) throw new Error(`Branch ref failed (${refRes.status})`);
+  const { object: { sha: headSha } } = await refRes.json();
+  const commitRes = await fetch(`${base}/git/commits/${headSha}`, { headers });
+  if (!commitRes.ok) throw new Error(`Head commit failed (${commitRes.status})`);
+  const { tree: { sha: baseTreeSha } } = await commitRes.json();
+  const treeRes = await fetch(`${base}/git/trees/${baseTreeSha}?recursive=1`, { headers });
+  if (!treeRes.ok) throw new Error(`Tree lookup failed (${treeRes.status})`);
+  const treeData = await treeRes.json();
+  const entry = (treeData.tree || []).find(t => t.path === path);
+  if (!entry || !entry.sha) throw new Error(`Path not found in repo tree: ${path}`);
+  const blobRes = await fetch(`${base}/git/blobs/${entry.sha}`, { headers });
+  if (!blobRes.ok) throw new Error(`Blob read failed (${blobRes.status})`);
+  const blobData = await blobRes.json();
+  return JSON.parse(base64ToUtf8(blobData.content));
+}
+async function writeGitHubJsonContent(path, dataObj, commitMsg, headers) {
+  const base = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`;
+  const jsonHeaders = { ...headers, 'Content-Type': 'application/json' };
+  const blobRes = await fetch(`${base}/git/blobs`, {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ content: JSON.stringify(dataObj, null, 2), encoding: 'utf-8' })
+  });
+  if (!blobRes.ok) {
+    const err = await blobRes.json().catch(() => ({}));
+    return { ok: false, status: blobRes.status, message: err.message || 'Blob upload failed' };
+  }
+  const { sha: blobSha } = await blobRes.json();
+  const repoRes = await fetch(base, { headers });
+  const repoInfo = repoRes.ok ? await repoRes.json() : {};
+  const branch = repoInfo.default_branch || 'main';
+  const refRes = await fetch(`${base}/git/refs/heads/${branch}`, { headers });
+  if (!refRes.ok) return { ok: false, status: refRes.status, message: 'Could not read branch ref' };
+  const { object: { sha: headSha } } = await refRes.json();
+  const commitRes = await fetch(`${base}/git/commits/${headSha}`, { headers });
+  if (!commitRes.ok) return { ok: false, status: commitRes.status, message: 'Could not read head commit' };
+  const { tree: { sha: baseTreeSha } } = await commitRes.json();
+  const treeRes = await fetch(`${base}/git/trees`, {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ base_tree: baseTreeSha, tree: [{ path, mode: '100644', type: 'blob', sha: blobSha }] })
+  });
+  if (!treeRes.ok) return { ok: false, status: treeRes.status, message: 'Could not create tree' };
+  const { sha: newTreeSha } = await treeRes.json();
+  const newCommitRes = await fetch(`${base}/git/commits`, {
+    method: 'POST', headers: jsonHeaders,
+    body: JSON.stringify({ message: commitMsg, tree: newTreeSha, parents: [headSha] })
+  });
+  if (!newCommitRes.ok) return { ok: false, status: newCommitRes.status, message: 'Could not create commit' };
+  const { sha: newCommitSha } = await newCommitRes.json();
+  const patchRes = await fetch(`${base}/git/refs/heads/${branch}`, {
+    method: 'PATCH', headers: jsonHeaders,
+    body: JSON.stringify({ sha: newCommitSha })
+  });
+  if (!patchRes.ok) {
+    const err = await patchRes.json().catch(() => ({}));
+    return { ok: false, status: patchRes.status, message: err.message || 'Could not update branch' };
+  }
+  return { ok: true };
+}
+async function readGitHubJsonContent(fileData, headers) {
+  let rawB64 = fileData.content;
+  if (!rawB64 && fileData.sha) {
+    const blobResp = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/git/blobs/${fileData.sha}`, { headers });
+    if (!blobResp.ok) throw new Error(`Could not read blob (${blobResp.status})`);
+    const blobData = await blobResp.json();
+    rawB64 = blobData.content;
+  }
+  return JSON.parse(base64ToUtf8(rawB64));
+}
+function base64ToUtf8(b64) {
+  const binary = atob(b64);
+  const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+let githubToken = null; // held in memory only for this page load — never stored
+
+function slugify(name) {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+const STAT_LABELS = {
+  gp:"GP", minPct:"Min%", prpg:"PRPG!", dPrpg:"D-PRPG", bpm:"BPM", obpm:"OBPM", dbpm:"DBPM",
+  ortg:"ORtg", drtg:"D-Rtg", usg:"Usg", efg:"eFG", ts:"TS", orb:"OR", drb:"DR", ast:"Ast",
+  tov:"TO", astToRatio:"A/TO", blk:"Blk", stl:"Stl", ftr:"FTR", fc40:"FC/40",
+  dunks:"Dunks", dunkAttempts:"Dunk Att", dunkPct:"Dunk%", rimMakes:"Rim M", rimAttempts:"Rim A",
+  rimPct:"Rim%", nonRim2Makes:"NonRim2 M", nonRim2Attempts:"NonRim2 A", nonRim2Pct:"NonRim2%",
+  ftMakes:"FT", ftAttempts:"FTA", ftPct:"FT%", twoPM:"2PM", twoPA:"2PA", twoPct:"2P%",
+  threePRate:"3PR", threePer100:"3P/100", threePM:"3P", threePA:"3PA", threePct:"3P%", fga:"FGA",
+};
+const ADV_LABELS = {
+  ftrPctile:"FTR %ile (src)", threePARPctile:"3PAR %ile (src)", dunkRate:"Dunk Rate",
+  dunksPerRimAtt:"Dunks/Rim Att", rimRate:"Rim Rate", rimRatePctile:"Rim Rate %ile (src)",
+  rimToNonRim2Ratio:"Rim:NonRim2", moreyballPct:"Moreyball%", moreyballPctile:"Moreyball %ile (src)",
+  griftRate:"Grift Rate", griftRatePctile:"Grift %ile (src)", jumperRate:"Jumper Rate",
+};
+
+document.getElementById('apStatGrid').innerHTML = Object.entries(STAT_LABELS).map(([key, label]) =>
+  `<div><label>${label}</label><input type="number" step="any" data-stat="${key}"></div>`
+).join('');
+document.getElementById('apAdvGrid').innerHTML = Object.entries(ADV_LABELS).map(([key, label]) =>
+  `<div><label>${label}</label><input type="number" step="any" data-adv="${key}"></div>`
+).join('');
+
+// Real column structure of the actual source table (confirmed against a live
+// screenshot): RK, Yr, Ht, Player, Team, Conf, then single-value rate stats,
+// then several "makes-attempts" hyphenated cells (e.g. "48-54") each followed
+// by their own pct cell — those need pair-parsing, not a straight 1:1 map.
+// This table doesn't include our rank/tier/availability/Latino fields or the
+// 12 Advanced Metrics — those stay manual, unaffected by this paste.
+const SHEET_COLUMNS_V2 = [
+  { type: 'skip' },                    // RK — Torvik's own page-sort rank, not our overallRank
+  { type: 'text', key: 'class' },
+  { type: 'text', key: 'height' },
+  { type: 'text', key: 'name' },
+  { type: 'text', key: 'team' },
+  { type: 'text', key: 'conf' },
+  { type: 'num', key: 'gp' }, { type: 'num', key: 'minPct' }, { type: 'num', key: 'prpg' },
+  { type: 'num', key: 'dPrpg' }, { type: 'num', key: 'bpm' }, { type: 'num', key: 'obpm' },
+  { type: 'num', key: 'dbpm' }, { type: 'num', key: 'ortg' }, { type: 'num', key: 'drtg' },
+  { type: 'num', key: 'usg' }, { type: 'num', key: 'efg' }, { type: 'num', key: 'ts' },
+  { type: 'num', key: 'orb' }, { type: 'num', key: 'drb' }, { type: 'num', key: 'ast' },
+  { type: 'num', key: 'tov' }, { type: 'num', key: 'astToRatio' }, { type: 'num', key: 'blk' },
+  { type: 'num', key: 'stl' }, { type: 'num', key: 'ftr' }, { type: 'num', key: 'fc40' },
+  { type: 'pair', makesKey: 'dunks', attKey: 'dunkAttempts', pctKey: 'dunkPct' },
+  { type: 'pair', makesKey: 'rimMakes', attKey: 'rimAttempts', pctKey: 'rimPct' },
+  { type: 'pair', makesKey: 'nonRim2Makes', attKey: 'nonRim2Attempts', pctKey: 'nonRim2Pct' },
+  { type: 'pair', makesKey: 'ftMakes', attKey: 'ftAttempts', pctKey: 'ftPct' },
+  { type: 'pair', makesKey: 'twoPM', attKey: 'twoPA', pctKey: 'twoPct' },
+  { type: 'num', key: 'threePRate' }, { type: 'num', key: 'threePer100' },
+  { type: 'pair', makesKey: 'threePM', attKey: 'threePA', pctKey: 'threePct' },
+];
+function parseHyphenPair(cell) {
+  const m = String(cell || '').trim().match(/^(\d+)\s*-\s*(\d+)$/);
+  return m ? { makes: Number(m[1]), att: Number(m[2]) } : { makes: null, att: null };
+}
+function parseSheetRow(cells) {
+  const out = {};
+  let i = 0;
+  for (const col of SHEET_COLUMNS_V2) {
+    if (col.type === 'skip') { i += 1; continue; }
+    if (col.type === 'text') { out[col.key] = (cells[i] ?? '').trim(); i += 1; continue; }
+    if (col.type === 'num') {
+      const v = (cells[i] ?? '').trim();
+      out[col.key] = v === '' ? null : Number(v);
+      i += 1; continue;
+    }
+    if (col.type === 'pair') {
+      const { makes, att } = parseHyphenPair(cells[i]);
+      const pctRaw = (cells[i + 1] ?? '').trim();
+      out[col.makesKey] = makes;
+      out[col.attKey] = att;
+      out[col.pctKey] = pctRaw === '' ? null : Number(pctRaw);
+      i += 2; continue;
+    }
+  }
+  return out;
+}
+
+// Fields with no visible input (tier/rankWithinTier/rk/conf) still get
+// captured from a paste and carried through to Save.
+let pastedExtra = {};
+const TIER_LABELS_AP = { 0: 'All-Big 12+', 1: 'Big 12 Starter', 2: 'Big 12 Rotation', 3: 'Sub Big 12 Lvl' };
+
+function parsePastedHeight(raw) {
+  const s = String(raw).trim();
+  // "6-5" or "6'5" style
+  let m = s.match(/^(\d+)[-'](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2]}`;
+  // Excel-mangled date text, e.g. "6/5/2026" (month=feet, day=inches)
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/);
+  if (m) return `${m[1]}-${m[2]}`;
+  // raw total inches, e.g. "84"
+  const n = Number(s);
+  if (Number.isFinite(n) && n > 40 && n < 100) return `${Math.floor(n / 12)}-${n % 12}`;
+  return '';
+}
+
+// Shared by both Add Player and Incomplete Data's stats paste — both must
+// accept the exact same raw source-table structure, or a paste meant for one
+// silently misaligns into the other (confirmed: this is what corrupted several
+// players' stats before — the two boxes expected different column structures).
+function computeStatsAndAdvancedFromRawRow(cells, position) {
+  const map = parseSheetRow(cells);
+  const fga = (map.twoPA != null && map.threePA != null) ? map.twoPA + map.threePA : null;
+  const dunkRate = (map.dunks != null && fga) ? map.dunks / fga : null;
+  const dunksPerRimAtt = (map.dunks != null && map.rimAttempts) ? map.dunks / map.rimAttempts : null;
+  const rimRate = (map.rimAttempts != null && fga) ? map.rimAttempts / fga : null;
+  const rimToNonRim2Ratio = (map.rimAttempts != null && map.nonRim2Attempts) ? map.rimAttempts / map.nonRim2Attempts : null;
+  const moreyballPct = (map.rimAttempts != null && map.threePA != null && fga) ? (map.rimAttempts + map.threePA) / fga : null;
+  const griftRate = (map.ftr != null && rimRate) ? 100 * (map.ftr / rimRate) : null;
+  const jumperRate = (map.nonRim2Attempts != null && map.threePA != null && fga) ? (map.nonRim2Attempts + map.threePA) / fga : null;
+
+  function pctileAmong(getter, value) {
+    if (value == null) return null;
+    const peers = (cachedPlayers || []).filter(p => p.position === position && p.advanced && getter(p) != null).map(p => getter(p));
+    if (peers.length < 5) return null;
+    return peers.filter(v => v <= value).length / peers.length;
+  }
+
+  const stats = {};
+  Object.keys(STAT_LABELS).forEach(key => { stats[key] = key === 'fga' ? fga : (map[key] !== undefined ? map[key] : null); });
+
+  const advanced = {
+    ftrPctile: pctileAmong(p => p.stats?.ftr, map.ftr),
+    threePARPctile: pctileAmong(p => p.stats?.threePRate, map.threePRate),
+    dunkRate, dunksPerRimAtt, rimRate,
+    rimRatePctile: pctileAmong(p => p.advanced?.rimRate, rimRate),
+    rimToNonRim2Ratio, moreyballPct,
+    moreyballPctile: pctileAmong(p => p.advanced?.moreyballPct, moreyballPct),
+    griftRate,
+    griftRatePctile: pctileAmong(p => p.advanced?.griftRate, griftRate),
+    jumperRate,
+  };
+
+  return { stats, advanced, identity: { name: map.name, team: map.team, class: map['class'], height: map.height, conf: map.conf } };
+}
+
+document.getElementById('ap_pasteArea').addEventListener('paste', (e) => {
+  setTimeout(() => {
+    const status = document.getElementById('ap_pasteStatus');
+    const raw = document.getElementById('ap_pasteArea').value;
+    const firstRow = raw.split('\n')[0];
+    const cells = firstRow.split('\t');
+    const pos = document.getElementById('ap_position').value;
+    const { stats, advanced, identity } = computeStatsAndAdvancedFromRawRow(cells, pos);
+
+    if (identity.name) document.getElementById('ap_name').value = identity.name;
+    if (identity.team) document.getElementById('ap_team').value = identity.team;
+    if (identity.class) document.getElementById('ap_class').value = identity.class;
+    if (identity.height) document.getElementById('ap_height').value = parsePastedHeight(identity.height);
+    pastedExtra = { conf: identity.conf || null };
+
+    let statsFilled = 0;
+    Object.entries(stats).forEach(([key, val]) => {
+      if (val != null) {
+        const el = document.querySelector(`[data-stat="${key}"]`);
+        if (el) { el.value = val; statsFilled++; }
+      }
+    });
+
+    let advFilled = 0;
+    Object.entries(advanced).forEach(([key, val]) => {
+      if (val != null) {
+        const el = document.querySelector(`[data-adv="${key}"]`);
+        if (el) { el.value = val.toFixed(4); advFilled++; }
+      }
+    });
+
+    // Expand the stats/advanced sections so what just got filled is visible
+    document.getElementById('apg-stats').classList.add('open');
+    document.getElementById('apg-adv').classList.add('open');
+    status.textContent = `Filled from paste — ${statsFilled} core stats, ${advFilled} of 12 advanced metrics computed automatically (position: ${pos}). `
+      + `Position, ranks, availability, and Latino still aren't in this table — fill those in manually, and re-paste if you change position, since the %ile fields depend on it.`;
+  }, 0);
+});
+
+document.querySelectorAll('.addplayer-group-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById(btn.dataset.target).classList.toggle('open');
+  });
+});
+
+function parseHeight(input) {
+  const m = input.trim().match(/^(\d+)[-'](\d{1,2})/);
+  if (!m) return { heightIn: null, heightDisplay: null };
+  const feet = parseInt(m[1], 10), inches = parseInt(m[2], 10);
+  return { heightIn: feet * 12 + inches, heightDisplay: `${feet}'${inches}"` };
+}
+
+// Generic: fetch a given file, mutate one player's entry in it, commit.
+// Takes an explicit path since data is now split into players_index.json
+// (identity/rank/availability) and players_detail.json (stats/advanced/
+// biography/proStints/videos) — callers pass whichever file actually holds
+// the field(s) they're changing.
+async function commitPlayerUpdate(path, playerId, mutate, commitMessage) {
+  if (!githubToken || !githubToken.trim()) {
+    githubToken = SITE.requestEditToken();
+    if (!githubToken || !githubToken.trim()) return { ok: false, message: 'Saving from the browser is not connected yet.' };
+  }
+  const headers = { 'Authorization': `Bearer ${githubToken.trim()}`, 'Accept': 'application/vnd.github+json' };
+  let step = 'reading repo file';
+  try {
+    const allPlayers = await readGitHubJsonRepoFile(path, headers);
+    const playerArr = Array.isArray(allPlayers) ? allPlayers : Object.values(allPlayers);
+    const target = playerArr.find(p => p && String(p.id) === String(playerId));
+    if (!target) return { ok: false, message: 'Player not found in remote file.' };
+    mutate(target);
+    step = 'writing updated blob';
+    const wr = await writeGitHubJsonContent(path, allPlayers, commitMessage(target), headers);
+    if (!wr.ok) return { ok: false, message: `Save failed (${wr.status}): ${wr.message}` };
+    return { ok: true, message: 'Saved ? live site updates in ~1 min.' };
+  } catch (e) {
+    return { ok: false, message: `Network error while ${step}: ${e.message}` };
+  }
+}
+
+const INDEX_KEYS_AP = ['id','name','position','team','conf','class','heightIn','heightDisplay',
+  'overallRank','positionalRank','tier','tierLabel','rankWithinTier','latino',
+  'availabilitySimple','availabilityNote','onRoster','trainingCampInvite','photoUrl'];
+const DETAIL_KEYS_AP = ['id','stats','advanced','biography','proStints','videos','dataGapNote'];
+
+async function pushNewPlayerToFile(path, newPlayerSlice, playerName) {
+  if (!githubToken) {
+    githubToken = SITE.requestEditToken();
+    if (!githubToken || !githubToken.trim()) return { ok: false, message: 'Saving from the browser is not connected yet.' };
+  }
+  const headers = { 'Authorization': `Bearer ${githubToken.trim()}`, 'Accept': 'application/vnd.github+json' };
+  try {
+    const allEntries = await readGitHubJsonRepoFile(path, headers);
+    const existingIdx = allEntries.findIndex(p => p.id === newPlayerSlice.id);
+    if (existingIdx >= 0) {
+      allEntries[existingIdx] = newPlayerSlice;
+    } else {
+      allEntries.push(newPlayerSlice);
+    }
+    const wr = await writeGitHubJsonContent(path, allEntries, `Add player: ${playerName}`, headers);
+    if (!wr.ok) return { ok: false, message: `Save failed on ${path} (${wr.status}): ${wr.message}` };
+    return { ok: true, message: 'ok' };
+  } catch (e) {
+    return { ok: false, message: `Network error: ${e.message}` };
+  }
+}
+
+async function addPlayerToGitHub(newPlayer) {
+  const indexSlice = Object.fromEntries(INDEX_KEYS_AP.map(k => [k, newPlayer[k] ?? null]));
+  const detailSlice = Object.fromEntries(DETAIL_KEYS_AP.map(k => [k, newPlayer[k] ?? null]));
+
+  const r1 = await pushNewPlayerToFile(INDEX_PATH_IN_REPO, indexSlice, newPlayer.name);
+  if (!r1.ok) return r1;
+  const r2 = await pushNewPlayerToFile(DETAIL_PATH_IN_REPO, detailSlice, newPlayer.name);
+  if (!r2.ok) return { ok: false, message: `Identity data saved, but detail data failed: ${r2.message}. The player will show with blank stats until this is retried.` };
+  return { ok: true, message: 'Saved — live site updates in ~1 min.' };
+}
+
+document.getElementById('addPlayerToggle').addEventListener('click', () => {
+  document.getElementById('addPlayerForm').classList.toggle('open');
+});
+
+// ---- Request Player: same giscus mechanism as player pages, but one fixed
+// shared thread (not per-player), for general "add this player" requests.
+const GISCUS_REPO_ID = '';
+const GISCUS_CATEGORY = 'Player Comments';
+const GISCUS_CATEGORY_ID = '';
+let requestPlayerGiscusLoaded = false;
+document.getElementById('requestPlayerToggle').addEventListener('click', () => {
+  document.getElementById('requestPlayerForm').classList.toggle('open');
+  if (!SITE.staffNotes.giscus) { document.getElementById('requestPlayerGiscus').textContent = SITE.staffNotes.offMessage; return; }
+  if (requestPlayerGiscusLoaded) return;
+  requestPlayerGiscusLoaded = true;
+  const script = document.createElement('script');
+  script.src = 'https://giscus.app/client.js';
+  script.setAttribute('data-repo', '${SITE.repo.owner}/${SITE.repo.name}');
+  script.setAttribute('data-repo-id', GISCUS_REPO_ID);
+  script.setAttribute('data-category', GISCUS_CATEGORY);
+  script.setAttribute('data-category-id', GISCUS_CATEGORY_ID);
+  script.setAttribute('data-mapping', 'specific');
+  script.setAttribute('data-term', 'request-a-player'); // one fixed shared thread, not per-player
+  script.setAttribute('data-strict', '1');
+  script.setAttribute('data-reactions-enabled', '0');
+  script.setAttribute('data-emit-metadata', '0');
+  script.setAttribute('data-input-position', 'top');
+  script.setAttribute('data-theme', 'dark_dimmed');
+  script.setAttribute('data-lang', 'en');
+  script.crossOrigin = 'anonymous';
+  script.async = true;
+  document.getElementById('requestPlayerGiscus').appendChild(script);
+});
+
+document.getElementById('incompleteToggle').addEventListener('click', () => {
+  document.getElementById('incompleteForm').classList.toggle('open');
+});
+
+// ---- Availability Import/Export ----
+document.getElementById('availIOToggle').addEventListener('click', () => {
+  document.getElementById('availIOForm').classList.toggle('open');
+});
+
+function csvEscape(v) {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+document.getElementById('availExportBtn').addEventListener('click', () => {
+  const rows = (cachedPlayers || []).map(p =>
+    [p.id, p.name, p.team || '', p.availabilitySimple || '', p.availabilityNote || ''].map(csvEscape).join(',')
+  );
+  const csv = 'id,name,team,availabilitySimple,availabilityNote\n' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'availability_export.csv';
+  a.click();
+});
+
+function parseCsvLine(line) {
+  const cells = [];
+  let cur = '', inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (inQuotes) {
+      if (c === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (c === '"') { inQuotes = false; }
+      else cur += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { cells.push(cur); cur = ''; }
+      else cur += c;
+    }
+  }
+  cells.push(cur);
+  return cells;
+}
+
+let availImportRows = null;
+function processImportRows(rowsOfCells) {
+  const preview = document.getElementById('availImportPreview');
+  const importBtn = document.getElementById('availImportBtn');
+  const byId = new Map((cachedPlayers || []).map(p => [p.id, p]));
+  let matched = 0, unmatched = [];
+  availImportRows = [];
+  for (const cells of rowsOfCells) {
+    const id = String(cells[0] ?? '').trim();
+    if (id === 'id' || !id) continue; // skip header row and any blank rows
+    const simple = String(cells[3] ?? '').trim();
+    const note = String(cells[4] ?? '').trim();
+    if (byId.has(id)) { matched++; availImportRows.push({ id, availabilitySimple: simple || null, availabilityNote: note || null }); }
+    else unmatched.push(id);
+  }
+  preview.innerHTML = `${matched} row(s) matched.` + (unmatched.length ? ` <span style="color:#D81F2A;">${unmatched.length} unmatched id(s): ${unmatched.slice(0,5).join(', ')}${unmatched.length>5?'...':''}</span>` : '');
+  importBtn.textContent = `Import (1 commit, ${matched} player${matched===1?'':'s'})`;
+  importBtn.style.display = matched ? 'inline-block' : 'none';
+}
+
+document.getElementById('availImportFile').addEventListener('change', (e) => {
+  const preview = document.getElementById('availImportPreview');
+  const importBtn = document.getElementById('availImportBtn');
+  const file = e.target.files[0];
+  if (!file) { preview.innerHTML = ''; importBtn.style.display = 'none'; availImportRows = null; return; }
+
+  const isExcel = /\.xlsx?$/i.test(file.name);
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (isExcel) {
+      // Real binary spreadsheet — parse with SheetJS, not as text.
+      const workbook = XLSX.read(reader.result, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      processImportRows(rows);
+    } else {
+      const lines = String(reader.result).split('\n').map(l => l.replace(/\r$/, '')).filter(l => l.trim());
+      processImportRows(lines.map(parseCsvLine));
+    }
+  };
+  if (isExcel) reader.readAsArrayBuffer(file);
+  else reader.readAsText(file);
+});
+
+document.getElementById('availImportBtn').addEventListener('click', async () => {
+  if (!availImportRows || !availImportRows.length) return;
+  const status = document.getElementById('availImportStatus');
+  status.textContent = 'Saving...';
+  const rowsById = new Map(availImportRows.map(r => [r.id, r]));
+
+  if (!githubToken) {
+    githubToken = SITE.requestEditToken();
+    if (!githubToken) { status.textContent = 'Saving from the browser is not connected yet.'; return; }
+  }
+  try {
+    const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${INDEX_PATH_IN_REPO}`;
+    const headers = { 'Authorization': `Bearer ${githubToken.trim()}`, 'Accept': 'application/vnd.github+json' };
+    const getResp = await fetch(apiUrl, { headers });
+    if (!getResp.ok) { status.textContent = `Could not read file (${getResp.status}).`; return; }
+    const fileData = await getResp.json();
+    const allPlayers = await readGitHubJsonContent(fileData, headers);
+    let updated = 0;
+    for (const p of allPlayers) {
+      const row = rowsById.get(p.id);
+      if (row) { p.availabilitySimple = row.availabilitySimple; p.availabilityNote = row.availabilityNote; updated++; }
+    }
+    const putResp = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `Bulk availability import (${updated} players)`,
+        content: utf8ToBase64(JSON.stringify(allPlayers)),
+        sha: fileData.sha,
+      }),
+    });
+    if (!putResp.ok) {
+      const err = await putResp.json().catch(() => ({}));
+      status.textContent = `Save failed (${putResp.status}): ${err.message || 'unknown error'}`;
+      return;
+    }
+    status.textContent = `Saved — updated ${updated} players in one commit.`;
+    document.getElementById('availImportFile').value = '';
+    document.getElementById('availImportPreview').innerHTML = '';
+    document.getElementById('availImportBtn').style.display = 'none';
+    availImportRows = null;
+  } catch (e) {
+    status.textContent = `Network error: ${e.message}`;
+  }
+});
+
+// ---- Add Pro Stint ----
+const PS_COLUMN_ORDER = ['split','team','league','gp','gs','min','pts','fgm','fga','fg_pct','threePM','threePA','threePct','ftm','fta','ftPct','orb','drb','trb','ast','stl','blk','tov','pf'];
+const LEAGUE_ALIAS_PS = {
+  'NBB': 'Brazilian NBB', 'Austrian Bundesliga': 'Austrian A Bundesliga', 'Primera FEB': 'Spanish Primera FEB',
+  'Greek HEBA A1': 'Greek HEBA (A1)', 'Greek HEBA A2': 'Greek HEBA (A2)', 'Mexican LNBP (2025)': 'Mexican LNBP',
+  'LNBP (2025)': 'Mexican LNBP', 'BSN': 'Puerto Rican BSN', 'CEBL': 'Canadian Elite Basketball League',
+  'Jeep Elite': 'French Jeep Elite', 'CIBACOPA': 'Mexican CIBACOPA', 'VTB United': 'VTB United League',
+  'BXNT': 'BNXT League', 'I-BSL': 'Israeli BSL', 'Adriatic ACB': 'Adriatic League Liga ABA',
+  'Legadue Gold': 'Italian Serie A2 Basket', 'ACB': 'Spanish ACB', 'Chinese-CBA': 'Chinese CBA',
+};
+let leagueStrengthMap = {};
+fetch('data/league_strength.json?v=' + Date.now()).then(r => r.json()).then(d => { leagueStrengthMap = d; });
+// Built from every (team, conf) pair already on record in players_index.json
+// — lets a plain "NCAA" league value on a pasted stint resolve to the
+// correct conference-specific league strength via the Team column, which
+// was already being captured but previously discarded unused.
+let teamConfLookup = {};
+fetch('data/team_conf_lookup.json?v=' + Date.now()).then(r => r.json()).then(d => { teamConfLookup = d; });
+
+// Same name-format variants (periods in initials, Jr./Jr, nicknames) hit
+// during the original bulk per40 merge — needed here too, or a paste of a
+// real row from that same source sheet would silently fail to match.
+const NAME_ALIAS_PS = {
+  'Kira Lewis Jr': 'Kira Lewis Jr.', 'L.J. Figueroa': 'LJ Figueroa', 'D.J. Burns': 'DJ Burns',
+  'J.T. Shumate': 'JT Shumate', 'R.J. Melendez': 'RJ Melendez', 'Juan Toscano-Anderson': 'Juan Anderson',
+  'Alvaro Cardenas Torre': 'Alvaro Cardenas', 'C.J. Elleby': 'CJ Elleby',
+  'Marcus Bingham, Jr.': 'Marcus Bingham Jr.', 'Pako Cruz': 'Francisco Cruz',
+  'Warren Kidd': 'Lynn Kidd', 'David Jones-Garcia': 'David Jones',
+};
+function resolvePlayerByName(rawName, players) {
+  const exact = players.find(p => p.name.toLowerCase() === rawName.toLowerCase());
+  if (exact) return exact;
+  if (NAME_ALIAS_PS[rawName]) {
+    const aliased = players.find(p => p.name.toLowerCase() === NAME_ALIAS_PS[rawName].toLowerCase());
+    if (aliased) return aliased;
+  }
+  const norm = rawName.replace(/[.,]/g, '').trim().toLowerCase();
+  return players.find(p => p.name.replace(/[.,]/g, '').trim().toLowerCase() === norm) || null;
+}
+
+function numFrom(s) {
+  const n = Number(String(s || '').replace(/,/g, '').trim());
+  return Number.isFinite(n) ? n : null;
+}
+function safeDiv(a, b) { return (a != null && b != null && b !== 0) ? a / b : null; }
+// Different stats tables format percentages differently — some as "0.277",
+// some as "38.2" (already ×100, no decimal-fraction). Anything > 1 is treated
+// as already-scaled and divided down, so the stored value is always a clean
+// 0-1 fraction regardless of which style was pasted.
+function normalizePct(v) {
+  if (v == null) return null;
+  return v > 1 ? v / 100 : v;
+}
+
+function buildStintFromCells(cells, columnOrder, fallbackSeason, defaultLeague) {
+  const map = {};
+  const present = new Set(columnOrder.filter(Boolean)); // which stats this source actually provided
+  columnOrder.forEach((key, i) => { map[key] = (cells[i] ?? '').trim(); });
+  // A column absent from the source entirely must stay null (unknown), never
+  // fall through to numFrom('') which — a real JS quirk — returns 0, not null.
+  const numFromIfPresent = (key) => present.has(key) ? numFrom(map[key]) : null;
+  const pctIfPresent = (key) => present.has(key) ? normalizePct(numFrom(map[key])) : null;
+
+  // Some sources embed season per-row (e.g. a "Year" column with multiple
+  // seasons mixed in one file) — that takes priority over the one shared
+  // season field, since it's more specific. "-2024" style values (a leading
+  // dash some exports use) get cleaned to a plain "2024".
+  let season = fallbackSeason;
+  if (present.has('season') && map.season) {
+    season = map.season.replace(/^-/, '').trim();
+  }
+
+  const min = numFromIfPresent('min');
+  const per40From = (total) => (total != null && min) ? total / min * 40 : null;
+  // Some sources give raw totals (need /min*40); others already give the
+  // per-40 rate directly (e.g. "Points / 40 Mins") — prefer the direct
+  // value when present, only computing from totals as a fallback.
+  const pts40 = present.has('pts40') ? numFromIfPresent('pts40') : per40From(numFromIfPresent('pts'));
+  const orb40 = present.has('orb40') ? numFromIfPresent('orb40') : per40From(numFromIfPresent('orb'));
+  const drb40 = present.has('drb40') ? numFromIfPresent('drb40') : per40From(numFromIfPresent('drb'));
+  const ast40 = present.has('ast40') ? numFromIfPresent('ast40') : per40From(numFromIfPresent('ast'));
+  const tov40 = present.has('tov40') ? numFromIfPresent('tov40') : per40From(numFromIfPresent('tov'));
+  const stl40 = present.has('stl40') ? numFromIfPresent('stl40') : per40From(numFromIfPresent('stl'));
+  const blk40 = present.has('blk40') ? numFromIfPresent('blk40') : per40From(numFromIfPresent('blk'));
+
+  const fgm = numFromIfPresent('fgm'), fga = numFromIfPresent('fga');
+  const p3a = numFromIfPresent('threePA'), fta = numFromIfPresent('fta');
+  const p3pct = present.has('threePct') ? pctIfPresent('threePct') : null;
+  const ftpct = present.has('ftPct') ? pctIfPresent('ftPct') : null;
+  // 2P%/3PAr/FTr: prefer a direct column if the source has one, else derive
+  // from makes/attempts (only possible when the source gave raw totals).
+  const twoPct = present.has('twoPct') ? pctIfPresent('twoPct')
+    : safeDiv((fgm != null && numFromIfPresent('threePM') != null) ? fgm - numFromIfPresent('threePM') : null,
+              (fga != null && p3a != null) ? fga - p3a : null);
+  const threePar = present.has('threePar') ? pctIfPresent('threePar') : safeDiv(p3a, fga);
+  const ftaRate = present.has('ftaRate') ? pctIfPresent('ftaRate') : safeDiv(fta, fga);
+  const astTov = present.has('asttov') ? numFromIfPresent('asttov') : safeDiv(numFromIfPresent('ast'), numFromIfPresent('tov'));
+  const per = numFromIfPresent('per');
+
+  const league = (map.league || defaultLeague || null)?.replace(/-/g, ' ').replace(/\s+/g, ' ').trim() || null;
+  const team = map.team || null;
+  // A plain "NCAA" league value has no conference-specific match in
+  // league_strength.json on its own (it only has entries like "NCAA SEC") —
+  // resolve the actual conference from Team first, when we have it on
+  // record, before falling back to the generic (and typically unmatched)
+  // lookup below.
+  let strength = null;
+  if (league && /^ncaa$/i.test(league) && team && teamConfLookup[team]) {
+    strength = leagueStrengthMap[`NCAA ${teamConfLookup[team]}`] ?? null;
+  }
+  if (strength == null) {
+    strength = leagueStrengthMap[league] ?? leagueStrengthMap[LEAGUE_ALIAS_PS[league]] ?? null;
+  }
+  return {
+    name: map.name || null, // only present in bulk rows; ignored by the single-row caller
+    league, team, season, leagueStrengthPctile: strength,
+    pts40, orb40, drb40, ast40, tov40, stl40, blk40,
+    '3p_pct': p3pct, ft_pct: ftpct, '2p_pct': twoPct,
+    asttov: astTov, '3par': threePar, fta_rate: ftaRate,
+    mins: min, per,
+  };
+}
+
+let psParsedRow = null;
+document.getElementById('proStintToggle').addEventListener('click', () => {
+  document.getElementById('proStintForm').classList.toggle('open');
+});
+document.getElementById('ps_pasteArea').addEventListener('paste', () => {
+  setTimeout(() => {
+    const preview = document.getElementById('ps_preview');
+    const saveBtn = document.getElementById('ps_saveBtn');
+    const playerName = document.getElementById('ps_playerName').value.trim();
+    if (!playerName) {
+      preview.innerHTML = `<span style="color:#D81F2A;">Enter the player's name above first — it isn't part of the pasted table.</span>`;
+      saveBtn.style.display = 'none';
+      psParsedRow = null;
+      return;
+    }
+    const raw = document.getElementById('ps_pasteArea').value.split('\n')[0];
+    const cells = raw.split('\t');
+
+    const match = resolvePlayerByName(playerName, cachedPlayers || []);
+    if (!match) {
+      preview.innerHTML = `<span style="color:#D81F2A;">No player named "${playerName}" found — use + Add Player first.</span>`;
+      saveBtn.style.display = 'none';
+      psParsedRow = null;
+      return;
+    }
+
+    const season = document.getElementById('ps_season').value.trim() || null;
+    const stint = buildStintFromCells(cells, PS_COLUMN_ORDER, season, null);
+    delete stint.name; // not used in the single-row path
+    psParsedRow = { playerId: match.id, playerName: match.name, stint };
+    preview.innerHTML = `Matched: <b>${match.name}</b> — ${stint.league}${season ? ` (${season})` : ''}${stint.leagueStrengthPctile!=null ? ` (strength ${Math.round(stint.leagueStrengthPctile*100)}${ordinalSuffix(stint.leagueStrengthPctile*100)} %ile)` : ' (league strength not found)'}. `
+      + `PTS/40 ${stint.pts40?.toFixed(1) ?? '—'}, AST/40 ${stint.ast40?.toFixed(1) ?? '—'}, 2P% ${stint['2p_pct'] != null ? (stint['2p_pct']*100).toFixed(1)+'%' : '—'}`;
+    saveBtn.style.display = 'inline-block';
+  }, 0);
+});
+function mergeStintIntoPlayer(target, newStint) {
+  target.proStints = target.proStints || [];
+  if (newStint.season) {
+    const idx = target.proStints.findIndex(s => s.league === newStint.league && s.season === newStint.season);
+    if (idx >= 0) target.proStints[idx] = newStint;
+    else target.proStints.push(newStint);
+  } else {
+    const isExactDup = target.proStints.some(s =>
+      s.league === newStint.league && s.mins === newStint.mins && s.pts40 === newStint.pts40
+    );
+    if (!isExactDup) target.proStints.push(newStint);
+  }
+}
+
+document.getElementById('ps_saveBtn').addEventListener('click', async () => {
+  if (!psParsedRow) return;
+  const status = document.getElementById('ps_status');
+  status.textContent = 'Saving...';
+  const result = await commitPlayerUpdate(
+    DETAIL_PATH_IN_REPO,
+    psParsedRow.playerId,
+    (target) => mergeStintIntoPlayer(target, psParsedRow.stint),
+    (target) => `Add pro stint: ${target.name} — ${psParsedRow.stint.league}${psParsedRow.stint.season ? ' (' + psParsedRow.stint.season + ')' : ''}`
+  );
+  status.textContent = result.message;
+  if (result.ok) {
+    document.getElementById('ps_pasteArea').value = '';
+    document.getElementById('ps_playerName').value = '';
+    document.getElementById('ps_season').value = '';
+    document.getElementById('ps_preview').innerHTML = '';
+    document.getElementById('ps_saveBtn').style.display = 'none';
+    psParsedRow = null;
+  }
+});
+
+// ---- Bulk Add Pro Stints ----
+const PS_COLUMN_ORDER_BULK = ['name', ...PS_COLUMN_ORDER];
+// Bulk paste can come from many different sources, each with its own column
+// set/order — instead of hardcoding one layout, detect columns from a header
+// row if one's present, so this adapts to whatever table was actually copied.
+const HEADER_ALIASES = {
+  name: ['name', 'player', 'fullname'], split: ['split'], team: ['team'], league: ['league'],
+  season: ['year', 'season'],
+  gp: ['gp', 'g', 'gamesplayed'], gs: ['gs', 'gamesstarted'], min: ['min', 'mp', 'minutes', 'minutesplayed'],
+  per: ['per', 'playerefficiencyrating'],
+  // Raw-totals style (e.g. CBB Analytics screenshots) — needs /min*40 conversion
+  pts: ['pts', 'points'], fgm: ['fgm', 'fg'], fga: ['fga'], fg_pct: ['fg%', 'fgpct'],
+  threePM: ['3pm', '3p'], threePA: ['3pa'],
+  ftm: ['ftm', 'ft'], fta: ['fta'],
+  orb: ['orb', 'oreb', 'or'], drb: ['drb', 'dreb', 'dr'], trb: ['trb', 'reb', 'tot', 'tr'],
+  ast: ['ast', 'a'], stl: ['stl', 's'], blk: ['blk', 'b'], tov: ['tov', 'to'], pf: ['pf'],
+  // Already-per-40 style (e.g. "Points / 40 Mins") — used directly, no conversion
+  pts40: ['points40mins', 'pts40', 'ptsper40'],
+  orb40: ['orebs40mins', 'oreb40', 'orb40'], drb40: ['drebs40mins', 'dreb40', 'drb40'],
+  ast40: ['assists40mins', 'ast40'], tov40: ['turnovers40mins', 'tov40', 'to40'],
+  stl40: ['steals40mins', 'stl40'], blk40: ['blocks40mins', 'blk40'],
+  // Rate/pct fields that some sources give directly rather than as makes/attempts
+  threePct: ['3p%', '3ppct', '3pointpct'], ftPct: ['ft%', 'ftpct', 'freethrowpct'], twoPct: ['2pointpct', '2p%'],
+  threePar: ['3pointattrate', '3par', '3ptattemptrate'], ftaRate: ['ftattemptrate', 'ftrate'],
+  asttov: ['asttovratio', 'astto', 'atr'],
+};
+function normalizeHeader(s) { return String(s).toLowerCase().replace(/[^a-z0-9%]/g, ''); }
+function detectColumnOrder(headerCells) {
+  return headerCells.map(cell => {
+    const norm = normalizeHeader(cell);
+    const found = Object.entries(HEADER_ALIASES).find(([, aliases]) => aliases.some(a => normalizeHeader(a) === norm));
+    return found ? found[0] : null; // unrecognized header cell -> that column gets ignored, not guessed at
+  });
+}
+function looksLikeHeaderRow(cells) {
+  const numericCount = cells.filter(c => c.trim() !== '' && !isNaN(Number(c.replace(/,/g, '')))).length;
+  return numericCount < cells.length / 2; // mostly non-numeric = likely a header, not a data row
+}
+
+let psBulkRows = null; // [{playerId, playerName, stint}] for matched rows only
+
+document.getElementById('ps_bulkPasteArea').addEventListener('paste', () => {
+  setTimeout(() => {
+    const preview = document.getElementById('ps_bulkPreview');
+    const saveBtn = document.getElementById('ps_bulkSaveBtn');
+    const season = document.getElementById('ps_bulkSeason').value.trim() || null;
+    const allLines = document.getElementById('ps_bulkPasteArea').value.split('\n').map(l => l.trim()).filter(Boolean);
+    if (!allLines.length) { preview.innerHTML = ''; saveBtn.style.display = 'none'; return; }
+
+    let columnOrder = PS_COLUMN_ORDER_BULK;
+    let dataLines = allLines;
+    let headerNote = 'No header row detected — assuming the default column order (Name, Split, Team, League, GP, GS, MIN, PTS, FGM, FGA, FG%, 3PM, 3PA, 3P%, FTM, FTA, FT%, ORB, DRB, TRB, AST, STL, BLK, TOV, PF).';
+    const firstCells = allLines[0].split('\t');
+    if (looksLikeHeaderRow(firstCells)) {
+      columnOrder = detectColumnOrder(firstCells);
+      dataLines = allLines.slice(1);
+      const unrecognized = firstCells.filter((c, i) => c.trim() && !columnOrder[i]);
+      headerNote = `Header detected: ${columnOrder.filter(Boolean).length} of ${firstCells.length} columns recognized.`
+        + (unrecognized.length ? ` Not recognized (ignored): ${unrecognized.join(', ')}.` : '');
+      if (!columnOrder.includes('name')) headerNote += ' Warning: no "Name"/"Player" column found — rows can\'t be matched to players.';
+    }
+
+    psBulkRows = [];
+    let matched = 0, unmatched = 0;
+    const defaultLeague = columnOrder.includes('league') ? null : 'NCAA';
+    if (defaultLeague) headerNote += ' No League column found — defaulting every row to NCAA.';
+    const rowsHtml = dataLines.map(line => {
+      const cells = line.split('\t');
+      const nameIdx = columnOrder.indexOf('name');
+      const name = nameIdx >= 0 ? (cells[nameIdx] || '').trim() : '';
+      if (!name) return '';
+      const match = resolvePlayerByName(name, cachedPlayers || []);
+      if (!match) {
+        unmatched++;
+        return `<div style="color:#D81F2A;">✗ "${name}" — not found</div>`;
+      }
+      const stint = buildStintFromCells(cells, columnOrder, season, defaultLeague);
+      delete stint.name;
+      psBulkRows.push({ playerId: match.id, playerName: match.name, stint });
+      matched++;
+      return `<div>✓ <b>${match.name}</b> — ${stint.league}${stint.season ? ` (${stint.season})` : ''}, PTS/40 ${stint.pts40?.toFixed(1) ?? '—'}</div>`;
+    }).join('');
+
+    preview.innerHTML = `<div style="color:#9A9A9A;font-size:11px;margin-bottom:6px;">${headerNote}</div>` + (rowsHtml || '<span style="color:#9A9A9A;">No data rows detected.</span>');
+    saveBtn.textContent = `Save All Matched Rows (${matched} matched${unmatched ? `, ${unmatched} not found` : ''})`;
+    saveBtn.style.display = matched ? 'inline-block' : 'none';
+  }, 0);
+});
+
+async function commitBulkStints(rows, path, commitMessage) {
+  if (!githubToken) {
+    githubToken = SITE.requestEditToken();
+    if (!githubToken || !githubToken.trim()) return { ok: false, message: 'Saving from the browser is not connected yet.', appliedCount: 0, notFoundIds: [] };
+  }
+  const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`;
+  const headers = { 'Authorization': `Bearer ${githubToken.trim()}`, 'Accept': 'application/vnd.github+json' };
+  try {
+    const getResp = await fetch(apiUrl, { headers });
+    if (!getResp.ok) return { ok: false, message: `Could not read file (${getResp.status}).`, appliedCount: 0, notFoundIds: [] };
+    const fileData = await getResp.json();
+    const allPlayers = await readGitHubJsonContent(fileData, headers);
+    const byId = new Map(allPlayers.map(p => [p.id, p]));
+
+    let appliedCount = 0;
+    const notFoundIds = [];
+    for (const row of rows) {
+      const target = byId.get(String(row.playerId));
+      if (!target) { notFoundIds.push(row.playerId); continue; }
+      mergeStintIntoPlayer(target, row.stint);
+      appliedCount++;
+    }
+
+    const wr = await writeGitHubJsonContent(path, allPlayers, commitMessage(appliedCount), headers);
+    if (!wr.ok) return { ok: false, message: `Save failed (${wr.status}): ${wr.message}`, appliedCount: 0, notFoundIds: [] };
+    return { ok: true, message: 'Saved — live site updates in ~1 min.', appliedCount, notFoundIds };
+  } catch (e) {
+    return { ok: false, message: `Network error: ${e.message}`, appliedCount: 0, notFoundIds: [] };
+  }
+}
+
+document.getElementById('ps_bulkSaveBtn').addEventListener('click', async () => {
+  if (!psBulkRows || !psBulkRows.length) return;
+  const status = document.getElementById('ps_bulkStatus');
+  status.textContent = `Saving all ${psBulkRows.length} rows in one commit...`;
+  const result = await commitBulkStints(
+    psBulkRows,
+    DETAIL_PATH_IN_REPO,
+    (count) => `Add pro stints (bulk): ${count} players`
+  );
+  if (!result.ok) {
+    status.textContent = result.message; // real error shown directly, not a generic failure count
+    return;
+  }
+  status.textContent = `Done — ${result.appliedCount} saved in one commit`
+    + (result.notFoundIds.length ? `, ${result.notFoundIds.length} player id(s) no longer matched: ${result.notFoundIds.join(', ')}.` : '.');
+  if (result.notFoundIds.length === 0) {
+    document.getElementById('ps_bulkPasteArea').value = '';
+    document.getElementById('ps_bulkSeason').value = '';
+    document.getElementById('ps_bulkPreview').innerHTML = '';
+    document.getElementById('ps_bulkSaveBtn').style.display = 'none';
+    psBulkRows = null;
+  }
+});
+
+document.getElementById('addPlayerSave').addEventListener('click', async () => {
+  const status = document.getElementById('addPlayerStatus');
+  const name = document.getElementById('ap_name').value.trim();
+  if (!name) { status.textContent = 'Name is required.'; return; }
+
+  const { heightIn, heightDisplay } = parseHeight(document.getElementById('ap_height').value);
+  const overallRankVal = document.getElementById('ap_overallRank').value;
+  const positionalRankVal = document.getElementById('ap_positionalRank').value;
+  const latinoVal = document.getElementById('ap_latino').value;
+  const availSimple = document.getElementById('ap_availabilitySimple').value;
+
+  // Empty stats/advanced objects match the shape every other player has —
+  // downstream code already treats a missing stat as null-equivalent —
+  // but real values entered in the collapsible sections are used if present.
+  const STAT_KEYS = Object.keys(STAT_LABELS);
+  const ADV_KEYS = Object.keys(ADV_LABELS);
+  const numOrNull = (el) => el.value.trim() === '' ? null : Number(el.value);
+
+  const statsObj = Object.fromEntries(
+    STAT_KEYS.map(k => [k, numOrNull(document.querySelector(`[data-stat="${k}"]`))])
+  );
+  const advancedObj = Object.fromEntries(
+    ADV_KEYS.map(k => [k, numOrNull(document.querySelector(`[data-adv="${k}"]`))])
+  );
+
+  const age = document.getElementById('ap_age').value.trim();
+  const weight = document.getElementById('ap_weight').value.trim();
+  const agent = document.getElementById('ap_agent').value.trim();
+  const hometown = document.getElementById('ap_hometown').value.trim();
+  const highSchool = document.getElementById('ap_highSchool').value.trim();
+  const currentStatus = document.getElementById('ap_currentStatus').value.trim();
+  const photoUrl = document.getElementById('ap_photoUrl').value.trim();
+  const hasBio = age || weight || agent || hometown || highSchool || currentStatus;
+  const biography = hasBio ? {
+    found: true, source: 'manual-entry',
+    age: age ? Number(age) : null,
+    weight: weight || null,
+    agent: agent || null,
+    hometown: hometown || null,
+    highSchool: highSchool || null,
+    currentStatus: currentStatus || null,
+  } : null;
+
+  const newPlayer = {
+    id: slugify(name),
+    name,
+    position: document.getElementById('ap_position').value,
+    team: document.getElementById('ap_team').value.trim() || null,
+    conf: pastedExtra.conf || null,
+    class: document.getElementById('ap_class').value.trim() || null,
+    heightIn, heightDisplay,
+    overallRank: overallRankVal ? Number(overallRankVal) : null,
+    positionalRank: positionalRankVal ? Number(positionalRankVal) : null,
+    tier: pastedExtra.tier ?? null,
+    tierLabel: TIER_LABELS_AP[pastedExtra.tier] || null,
+    rankWithinTier: pastedExtra.rankWithinTier ?? null,
+    availability: null, availabilityLabel: null,
+    availabilitySimple: availSimple,
+    availabilityNote: document.getElementById('ap_availabilityNote').value.trim() || null,
+    latino: latinoVal === 'yes' ? true : latinoVal === 'no' ? false : null,
+    rk: pastedExtra.rk ?? null,
+    stats: statsObj,
+    advanced: advancedObj,
+    biography,
+    onRoster: document.getElementById('ap_onRoster').checked,
+    trainingCampInvite: Boolean(document.getElementById('ap_trainingCampInvite')?.checked),
+    photoUrl: photoUrl || null,
+    videos: [],
+  };
+
+  status.textContent = 'Saving...';
+  const result = await addPlayerToGitHub(newPlayer);
+  status.textContent = result.message;
+  if (result.ok) {
+    ['ap_name','ap_team','ap_class','ap_height','ap_overallRank','ap_positionalRank','ap_availabilityNote',
+     'ap_age','ap_weight','ap_agent','ap_hometown','ap_highSchool','ap_currentStatus','ap_photoUrl']
+      .forEach(id => document.getElementById(id).value = '');
+    document.getElementById('ap_onRoster').checked = false;
+    if (document.getElementById('ap_trainingCampInvite')) document.getElementById('ap_trainingCampInvite').checked = false;
+    document.querySelectorAll('#apStatGrid input, #apAdvGrid input').forEach(el => el.value = '');
+    document.getElementById('ap_pasteArea').value = '';
+    pastedExtra = {};
+  }
+});
+
+// ---- Relative Team Strengths/Weaknesses: aggregates each roster player's
+// individual position-relative percentile (same stat set/logic as the S/W
+// bars on player.html/blindrank.html) across every stat, plus height as an
+// explicit size dimension, then averages per-stat across the whole roster
+// to surface team-wide patterns rather than any one player's profile.
+const TEAM_SW_STATS = [
+  { key: 'orb', label: 'OR', pct: true, scale100: true },
+  { key: 'drb', label: 'DR', pct: true, scale100: true },
+  { key: 'ast', label: 'Ast', pct: true, scale100: true },
+  { key: 'tov', label: 'TO', pct: true, scale100: true },
+  { key: 'blk', label: 'Blk', pct: true, scale100: true },
+  { key: 'stl', label: 'Stl', pct: true, scale100: true },
+  { key: 'ftr', label: 'FTR', pct: true, scale100: true },
+  { key: 'astToRatio', label: 'A:TO' },
+  { key: 'twoPct', label: '2P%', pct: true },
+  { key: 'threePct', label: '3P%', pct: true },
+  { key: 'threePRate', label: '3PAr', pct: true, scale100: true },
+  { key: 'ftPct', label: 'FT%', pct: true },
+  { key: 'efg', label: 'eFG', pct: true, scale100: true },
+  { key: 'ts', label: 'TS', pct: true, scale100: true },
+  { key: 'leagueStrength', label: 'Comp. Pedigree', directPctile: true }, // already a 0-1 percentile, not a raw stat to rank against peers
+  { key: 'height', label: 'Height' }, // explicit size dimension
+  { key: 'bmi', label: 'BMI' },
+];
+// Combines NCAA (real makes/attempts) with every pro-stint (estimated
+// makes/attempts, derived from pts40 + shooting rates, since pro-stint data
+// only has rates/percentages, never raw counts). Sums true components
+// across all sources rather than averaging percentages — the only
+// mathematically correct way to combine rate stats across samples of very
+// different size. Verified the underlying FGA-derivation formula against a
+// real player before trusting it (0.222 attempts/min, a plausible value).
+function getCombinedCareerComponents(player) {
+  let twoPM = 0, twoPA = 0, threePM = 0, threePA = 0, ftm = 0, fta = 0;
+  let hasAny = false;
+
+  const s = player.stats;
+  if (s && s.twoPM != null && s.twoPA != null) {
+    twoPM += s.twoPM; twoPA += s.twoPA; hasAny = true;
+  }
+  if (s && s.threePM != null && s.threePA != null) {
+    threePM += s.threePM; threePA += s.threePA; hasAny = true;
+  }
+  if (s && s.ftMakes != null && s.ftAttempts != null) {
+    ftm += s.ftMakes; fta += s.ftAttempts; hasAny = true;
+  }
+
+  for (const stint of (player.proStints || [])) {
+    const { pts40, '3par': par3, '2p_pct': p2pct, '3p_pct': p3pct, fta_rate: ftaRate, ft_pct: ftPct, mins } = stint;
+    if ([pts40, par3, p2pct, p3pct, ftaRate, ftPct, mins].some(v => v == null)) continue;
+    const denom = 2 * (1 - par3) * p2pct + 3 * par3 * p3pct + ftaRate * ftPct;
+    if (!denom) continue;
+    const fga40 = pts40 / denom;
+    const estFga = fga40 * mins / 40;
+    const est3PA = par3 * estFga, est2PA = (1 - par3) * estFga;
+    const estFta = ftaRate * estFga;
+    twoPM += est2PA * p2pct; twoPA += est2PA;
+    threePM += est3PA * p3pct; threePA += est3PA;
+    ftm += estFta * ftPct; fta += estFta;
+    hasAny = true;
+  }
+
+  return hasAny ? { twoPM, twoPA, threePM, threePA, ftm, fta } : null;
+}
+function getCombinedCareerRate(player, key) {
+  const c = getCombinedCareerComponents(player);
+  if (!c) return null;
+  const fga = c.twoPA + c.threePA;
+  // Scale matches each stat's existing convention exactly: twoPct/threePct/ftPct
+  // are 0-1 everywhere else in this codebase (no scale100 flag); ftr/threePRate/
+  // efg/ts are 0-100 (scale100: true) — mismatching this would silently corrupt
+  // every percentile comparison downstream.
+  if (key === 'twoPct') return c.twoPA ? c.twoPM / c.twoPA : null;
+  if (key === 'threePct') return c.threePA ? c.threePM / c.threePA : null;
+  if (key === 'ftPct') return c.fta ? c.ftm / c.fta : null;
+  if (key === 'ftr') return fga ? (c.fta / fga) * 100 : null;
+  if (key === 'threePRate') return fga ? (c.threePA / fga) * 100 : null;
+  if (key === 'efg') return fga ? ((c.twoPM + c.threePM + 0.5 * c.threePM) / fga) * 100 : null;
+  if (key === 'ts') return (fga || c.fta) ? ((2 * c.twoPM + 3 * c.threePM + c.ftm) / (2 * (fga + 0.44 * c.fta))) * 100 : null;
+  return null;
+}
+function getBMI(player) {
+  const h = player.heightIn;
+  const wRaw = player.biography?.weight;
+  if (!h || !wRaw) return null;
+  const lbs = parseFloat(String(wRaw).match(/^\d+/)?.[0]);
+  return lbs ? (703 * lbs) / (h * h) : null;
+}
+const TEAM_SW_LOWER_IS_BETTER = new Set(['tov', 'drtg', 'tov40']);
+// Player's own competition-level percentile, from their highest-minutes
+// pro-stint. Only meaningful when we actually have it recorded.
+// Normalizes a school name for comparison: lowercase, strips periods and
+// common suffixes/punctuation, collapses whitespace. Deliberately doesn't
+// touch "St." vs "State" — those are genuinely different, common school-name
+// patterns (Oregon St. vs Oregon State-type schools are real, distinct
+// programs), so normalizing them together risks a false match.
+function normalizeTeamName(name) {
+  return String(name).toLowerCase().replace(/[.,']/g, '').replace(/\bst\b/g, 'state').replace(/\s+/g, ' ').trim();
+}
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+// Conservative on purpose: an exact normalized match always wins first; the
+// edit-distance fallback only fires for genuinely close variants (typos,
+// stray characters), scaled to name length so short names need a near-exact
+// match while longer ones tolerate a couple more characters of drift.
+function resolveTeamConf(rawTeam) {
+  if (!rawTeam) return null;
+  const normalized = normalizeTeamName(rawTeam);
+  if (teamConfLookup[rawTeam]) return teamConfLookup[rawTeam]; // exact, unmodified match first
+  for (const knownTeam in teamConfLookup) {
+    if (normalizeTeamName(knownTeam) === normalized) return teamConfLookup[knownTeam];
+  }
+  let bestMatch = null, bestDist = Infinity;
+  for (const knownTeam in teamConfLookup) {
+    const knownNorm = normalizeTeamName(knownTeam);
+    const dist = levenshtein(normalized, knownNorm);
+    const threshold = Math.max(1, Math.floor(Math.min(normalized.length, knownNorm.length) * 0.15));
+    if (dist <= threshold && dist < bestDist) { bestDist = dist; bestMatch = knownTeam; }
+  }
+  return bestMatch ? teamConfLookup[bestMatch] : null;
+}
+
+// Parses "2024", "2024-25", "2024-2025", etc. into a comparable end year.
+// A "2024-25" range genuinely represents a later season than a bare "2024"
+// label, not an equal one — using just the first 4 digits would tie them.
+// Missing or unparseable seasons sort last: an unlabeled stint isn't
+// trustworthy as "most recent" just because it lacks a season entirely.
+function seasonStartYear(season) {
+  const s = String(season || '');
+  const rangeMatch = s.match(/^(\d{4})-(\d{2,4})/);
+  if (rangeMatch) {
+    const startYear = Number(rangeMatch[1]);
+    const endPart = rangeMatch[2];
+    const endYear = endPart.length === 2 ? Number(String(startYear).slice(0, 2) + endPart) : Number(endPart);
+    return endYear;
+  }
+  const singleMatch = s.match(/^(\d{4})/);
+  return singleMatch ? Number(singleMatch[1]) : -Infinity;
+}
+function getLeagueStrength(player) {
+  const entries = [];
+  const baseConf = player.conf || resolveTeamConf(player.team);
+  const basePctile = baseConf ? leagueStrengthMap[`NCAA ${baseConf}`] : null;
+  const baseMins = Number(player.stats?.min || player.stats?.mins || (basePctile != null ? 500 : 0));
+  if (basePctile != null && baseMins > 0) entries.push({ pctile: basePctile, weight: baseMins });
+
+  for (const s of (player.proStints || [])) {
+    let pct = s.leagueStrengthPctile;
+    if (pct == null && s.league && /^ncaa$/i.test(s.league)) {
+      const conf = resolveTeamConf(s.team || player.team);
+      if (conf) pct = leagueStrengthMap[`NCAA ${conf}`];
+    }
+    if (pct == null) continue;
+    const rawMins = Math.max(0, Number(s.mins || 0));
+    if (rawMins <= 0 && entries.length > 0) continue;
+    const isGL = /^g\s*league$/i.test(String(s.league || ''));
+    const effWeight = isGL ? (rawMins * (rawMins / (rawMins + 500))) : Math.max(rawMins, 250);
+    if (effWeight > 0) entries.push({ pctile: pct, weight: effWeight });
+  }
+
+  if (!entries.length) return null;
+  const totW = entries.reduce((sum, e) => sum + e.weight, 0);
+  return totW ? entries.reduce((sum, e) => sum + e.pctile * e.weight, 0) / totW : null;
+}
+
+// Fields where pro-stint per-40 data is confirmed compatible with the
+// Bart-format stat of the same displayed dimension — verified scale match
+// (fta_rate is 0-1, Bart's ftr is 0-100, so it needs the *100 conversion
+// applied here) rather than assumed. Only covers what's actually shown in
+// TEAM_SW_STATS; several other pro-stint fields (orb40, ast40, etc.) don't
+// have a confirmed-compatible equivalent in that list and are deliberately
+// left out rather than guessed at.
+function proStintFallbackValue(player, key) {
+  const stints = player.proStints || [];
+  if (!stints.length) return null;
+  const primary = stints.reduce((best, s) => (s.mins || 0) > (best.mins || 0) ? s : best, stints[0]);
+  if (key === 'threePct' && primary['3p_pct'] != null) return primary['3p_pct'];
+  if (key === 'ftr' && primary['fta_rate'] != null) return primary['fta_rate'] * 100;
+  if (key === 'astToRatio' && primary['asttov'] != null) return primary['asttov'];
+  if (key === 'ftPct' && primary['ft_pct'] != null) return primary['ft_pct'];
+
+  // eFG% and TS% derived as pure ratios from pro-stint's rate fields (no raw
+  // makes/attempts available, only percentages + 3PAr/FTA rate) — verified
+  // against a real player with both a known Bart-format value and full
+  // pro-stint fields before trusting this: TS landed within 0.1 of the
+  // known value, eFG within ~2 points (explainable by different-season
+  // variance between the two data sources, not a formula error).
+  const has2p3pRate = primary['2p_pct'] != null && primary['3p_pct'] != null && primary['3par'] != null;
+  if (key === 'efg' && has2p3pRate) {
+    return ((1 - primary['3par']) * primary['2p_pct'] + 1.5 * primary['3par'] * primary['3p_pct']) * 100;
+  }
+  if (key === 'ts' && has2p3pRate && primary['fta_rate'] != null && primary['ft_pct'] != null) {
+    const num = 2 * (1 - primary['3par']) * primary['2p_pct'] + 3 * primary['3par'] * primary['3p_pct'] + primary['fta_rate'] * primary['ft_pct'];
+    const denom = 2 * (1 + 0.44 * primary['fta_rate']);
+    return (num / denom) * 100;
+  }
+  return null;
+}
+const COMBINED_CAREER_KEYS = new Set(['twoPct', 'threePct', 'ftPct', 'ftr', 'threePRate', 'efg', 'ts']);
+function teamSwGetValue(player, key) {
+  if (key === 'height') return player.heightIn;
+  if (key === 'bmi') return getBMI(player);
+  if (COMBINED_CAREER_KEYS.has(key)) {
+    const combined = getCombinedCareerRate(player, key);
+    if (combined != null) return combined;
+    // Fall back to whichever single source exists, if combining wasn't possible
+    const own = player.stats ? player.stats[key] : null;
+    return own != null ? own : proStintFallbackValue(player, key);
+  }
+  const own = player.stats ? player.stats[key] : null;
+  if (own != null) return own;
+  return proStintFallbackValue(player, key);
+}
+// Where two players' underlying stat is measured in genuinely different
+// units (Bart's OR/DR/AST/TOV/BLK/STL are % of team plays; pro-stint only
+// has per-40 counting rates), the raw values can't be pooled together —
+// but each can still be percentile-ranked within its OWN appropriate peer
+// group, and those resulting percentiles (both 0-1, both "relative
+// standing among peers") combine meaningfully even though the numbers
+// they're derived from don't share a scale.
+const PRO_STINT_PER40_EQUIVALENT = {
+  orb: 'orb40', drb: 'drb40', ast: 'ast40', tov: 'tov40', blk: 'blk40', stl: 'stl40',
+};
+function getProStintPer40(player, per40Key) {
+  const stints = player.proStints || [];
+  if (!stints.length) return null;
+  const primary = stints.reduce((best, s) => (s.mins || 0) > (best.mins || 0) ? s : best, stints[0]);
+  return primary[per40Key] != null ? primary[per40Key] : null;
+}
+function proStintPercentile(allPlayers, position, per40Key, value) {
+  if (value == null) return null;
+  const peers = allPlayers
+    .map(p => getProStintPer40(p, per40Key))
+    .filter((v, i) => v != null && allPlayers[i].position === position);
+  if (peers.length < 5) return null;
+  const better = TEAM_SW_LOWER_IS_BETTER.has(per40Key) ? peers.filter(v => v >= value).length : peers.filter(v => v <= value).length;
+  return better / peers.length;
+}
+function teamSwPercentile(allPlayers, position, key, value) {
+  if (value == null) return null;
+  const peers = allPlayers.map(p => teamSwGetValue(p, key)).filter((v, i) => v != null && allPlayers[i].position === position);
+  if (peers.length < 5) return null;
+  const better = TEAM_SW_LOWER_IS_BETTER.has(key) ? peers.filter(v => v >= value).length : peers.filter(v => v <= value).length;
+  return better / peers.length;
+}
+
+function computeTeamStrengthsWeaknesses(allPlayers, playerIds) {
+  const rosterPlayers = playerIds.map(id => allPlayers.find(p => p.id === id)).filter(Boolean);
+  if (!rosterPlayers.length) return [];
+  const minuteWeights = estimateRosterMinuteWeights(rosterPlayers);
+  const buckets = new Map(); // label -> { weightedSum, weightTotal, count, contributingIds: Set }
+
+  for (const p of rosterPlayers) {
+    const w = minuteWeights.get(p.id);
+    // Height applies to everyone regardless of NCAA stats availability.
+    const heightPct = teamSwPercentile(allPlayers, p.position, 'height', teamSwGetValue(p, 'height'));
+    if (heightPct != null) {
+      if (!buckets.has('Height')) buckets.set('Height', { weightedSum: 0, weightTotal: 0, count: 0, contributingIds: new Set() });
+      const b = buckets.get('Height');
+      b.weightedSum += heightPct * w; b.weightTotal += w; b.count++; b.contributingIds.add(p.id);
+    }
+
+    for (const stat of TEAM_SW_STATS) {
+      if (stat.key === 'height') continue; // handled above, for every player
+      let pct;
+      if (stat.directPctile) {
+        pct = getLeagueStrength(p); // already a 0-1 percentile — use as-is, don't re-rank against a peer pool
+      } else {
+        const value = teamSwGetValue(p, stat.key);
+        pct = teamSwPercentile(allPlayers, p.position, stat.key, value);
+        if (pct == null && PRO_STINT_PER40_EQUIVALENT[stat.key]) {
+          const per40Key = PRO_STINT_PER40_EQUIVALENT[stat.key];
+          const per40Value = getProStintPer40(p, per40Key);
+          pct = proStintPercentile(allPlayers, p.position, per40Key, per40Value);
+        }
+      }
+      if (pct == null) continue;
+      if (!buckets.has(stat.label)) buckets.set(stat.label, { weightedSum: 0, weightTotal: 0, count: 0, contributingIds: new Set(), breakdown: [] });
+      const b = buckets.get(stat.label);
+      b.weightedSum += pct * w; b.weightTotal += w; b.count++; b.contributingIds.add(p.id);
+      b.breakdown.push({ name: p.name, pct: Math.round(pct * 100), w });
+    }
+  }
+
+  const aggregates = [];
+  for (const [label, b] of buckets) {
+    const avg = b.weightedSum / b.weightTotal;
+    const missingPlayers = rosterPlayers.filter(p => !b.contributingIds.has(p.id)).map(p => p.name);
+    const breakdownText = (b.breakdown || []).sort((x, y) => y.w - x.w).map(x => `${x.name}: ${x.pct}${ordinalSuffix(x.pct)} (${Math.round(x.w * 100)}% min)`).join(' ? ');
+    aggregates.push({ label, avgPct: Math.round(avg * 100), sampleSize: b.count, missingPlayers, breakdownText });
+  }
+  aggregates.sort((a, b) => b.avgPct - a.avgPct);
+  return aggregates;
+}
+
+function renderTeamStrengthsWeaknessesInto(aggregates, linesElId, moreLinkElId, fullElId) {
+  const strengths = aggregates.slice(0, 2);
+  const weaknesses = aggregates.slice(-2).reverse();
+
+  const swColor = (pct) => pct > 60 ? '#3FCF5C' : pct < 40 ? '#D81F2A' : '#9A9A9A';
+  const lineHtml = (a, cls) => `<div class="team-sw-line ${cls}" style="color:${swColor(a.avgPct)};" title="${a.breakdownText || ''}">${a.avgPct}<sup>th</sup> %ile <span class="stat-name">${a.label}</span></div>`;
+  document.getElementById(linesElId).innerHTML = aggregates.length
+    ? strengths.map(a => lineHtml(a, 'strength')).join('') + weaknesses.map(a => lineHtml(a, 'weakness')).join('')
+    : '<div class="team-sw-line" style="color:#8A8A8A;font-weight:400;">Not enough roster stat data yet.</div>';
+
+  const moreLink = document.getElementById(moreLinkElId);
+  if (!moreLink) return;
+  moreLink.onclick = () => {
+    const full = document.getElementById(fullElId);
+    if (full.style.display === 'none') {
+      full.innerHTML = `<div style="font-weight:700;margin-bottom:10px;">Full Relative Team Strengths/Weaknesses (roster average percentile per stat, position-relative, includes height as a size dimension)</div>`
+        + `<div style="column-count:2;column-gap:32px;">`
+        + aggregates.map(a => `
+          <div class="team-sw-full-row" style="break-inside:avoid;" title="${a.breakdownText || ''}">
+            <span>${a.label}</span>
+            <span style="color:${swColor(a.avgPct)};font-weight:700;">${a.avgPct}${ordinalSuffix(a.avgPct)} %ile <span style="color:#6A6A6A;font-weight:400;" title="${a.missingPlayers.length ? 'Not counted: ' + a.missingPlayers.join(', ') : a.breakdownText}">(n=${a.sampleSize})</span></span>
+          </div>`).join('')
+        + `</div>`;
+      full.style.display = 'block';
+    } else {
+      full.style.display = 'none';
+    }
+  };
+}
+
+function renderTeamStrengthsWeaknesses(players) {
+  const rosterIds = players.filter(p => p.onRoster).map(p => p.id);
+  const aggregates = computeTeamStrengthsWeaknesses(players, rosterIds);
+  renderTeamStrengthsWeaknessesInto(aggregates, 'teamSwLines', 'teamSwMoreLink', 'teamSwFull');
+}
+
+// ---- Mock Roster Builder ----
+const MOCK_SLOTS = 12;
+let mockRosterIds = []; // populated once real player data loads, from whichever players have onRoster set
+let mockPosFilter = 'All';
+let mockSearchTerm = '';
+
+function openMockBuilder() {
+  document.getElementById('mockModalOverlay').classList.add('open');
+  renderMockRoster();
+  renderMockPlayerList();
+}
+function closeMockBuilder() {
+  document.getElementById('mockModalOverlay').classList.remove('open');
+}
+document.getElementById('openMockBuilder').addEventListener('click', openMockBuilder);
+document.getElementById('mockModalClose').addEventListener('click', closeMockBuilder);
+document.getElementById('mockModalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'mockModalOverlay') closeMockBuilder();
+});
+
+function renderMockRoster() {
+  const placeholderSvg = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>`;
+  const photoSlots = [], nameSlots = [];
+  for (let i = 0; i < MOCK_SLOTS; i++) {
+    const id = mockRosterIds[i];
+    const p = id ? (cachedPlayers || []).find(pl => pl.id === id) : null;
+    if (p) {
+      photoSlots.push(`<div>${p.photoUrl ? `<img src="${p.photoUrl}" alt="${p.name}">` : `<div class="noimg">${getInitials(p.name)}</div>`}<span class="remove-x" data-id="${p.id}">X</span></div>`);
+      nameSlots.push(`<span>${p.name.split(' ')[0]}</span>`);
+    } else {
+      photoSlots.push(`<div class="placeholder">${placeholderSvg}</div>`);
+      nameSlots.push('');
+    }
+  }
+  document.getElementById('mockRosterPhotos').innerHTML = photoSlots.join('');
+  document.getElementById('mockRosterNames').innerHTML = nameSlots.join('');
+  document.querySelectorAll('.mock-roster-photos .remove-x').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mockRosterIds = mockRosterIds.filter(id => id !== btn.dataset.id);
+      renderMockRoster();
+      renderMockPlayerList();
+      renderMockTeamSW();
+    });
+  });
+  renderMockTeamSW();
+}
+
+function renderMockTeamSW() {
+  if (!cachedPlayers) return;
+  const aggregates = computeTeamStrengthsWeaknesses(cachedPlayers, mockRosterIds);
+  const container = document.getElementById('mockTeamSwFullAlways');
+  container.innerHTML = aggregates.length
+    ? aggregates.map(a => `
+        <div class="team-sw-full-row" style="border-bottom-color:#1A1A1A;">
+          <span>${a.label}</span>
+          <span style="color:${a.avgPct >= 50 ? '#3FCF5C' : '#D81F2A'};font-weight:700;">${a.avgPct}<sup>th</sup> %ile <span style="color:#6A6A6A;font-weight:400;" title="${a.missingPlayers.length ? 'Not counted: ' + a.missingPlayers.join(', ') : ''}">(n=${a.sampleSize})</span></span>
+        </div>`).join('')
+    : '<div style="color:#8A8A8A;font-size:13px;">Not enough roster stat data yet.</div>';
+
+  // Players with genuinely no usable data (neither real stats nor a usable
+  // pro-stint fallback for any dimension) are still excluded from every
+  // line except Height — this makes that remaining gap explicit.
+  const rosterPlayers = mockRosterIds.map(id => cachedPlayers.find(p => p.id === id)).filter(Boolean);
+  const statless = rosterPlayers.filter(p =>
+    !TEAM_SW_STATS.some(stat =>
+      stat.key !== 'height' && (
+        (stat.directPctile ? getLeagueStrength(p) != null : teamSwGetValue(p, stat.key) != null) ||
+        (PRO_STINT_PER40_EQUIVALENT[stat.key] && getProStintPer40(p, PRO_STINT_PER40_EQUIVALENT[stat.key]) != null)
+      )
+    )
+  );
+  const indicator = document.getElementById('mockStatlessIndicator');
+  if (rosterPlayers.length === 0 || statless.length === 0) {
+    indicator.innerHTML = '';
+  } else {
+    indicator.innerHTML = `<span style="color:#D81F2A;">${statless.length} of ${rosterPlayers.length} roster player(s) have no usable stats</span>
+      <span style="color:#6A6A6A;"> — not reflected in the averages below (except Height): ${statless.map(p => p.name).join(', ')}</span>`;
+  }
+}
+
+function mostRecentStintText(p) {
+  const stints = p.proStints || [];
+  if (!stints.length) return 'No pro stint data on file';
+  const primary = stints.reduce((best, s) => (s.mins || 0) > (best.mins || 0) ? s : best, stints[0]);
+  const f = (v) => v == null ? '—' : v.toFixed(1);
+  return `${primary.league}${primary.season ? ' (' + primary.season + ')' : ''}: `
+    + `PTS ${f(primary.pts40)} / REB ${f((primary.orb40||0)+(primary.drb40||0))} / AST ${f(primary.ast40)} / STL ${f(primary.stl40)} / BLK ${f(primary.blk40)} (per-40)`;
+}
+
+document.querySelectorAll('.mock-pos-tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    mockPosFilter = btn.dataset.pos;
+    document.querySelectorAll('.mock-pos-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    renderMockPlayerList();
+  });
+});
+document.getElementById('mockSearchInput').addEventListener('input', (e) => {
+  mockSearchTerm = e.target.value.toLowerCase();
+  renderMockPlayerList();
+});
+
+function renderMockPlayerList() {
+  if (!cachedPlayers) return;
+  let pool = cachedPlayers.filter(p => p.availabilitySimple !== 'no');
+  pool = pool.filter(p => mockPosFilter === 'All' || p.position === mockPosFilter);
+  if (mockSearchTerm) pool = pool.filter(p => p.name.toLowerCase().includes(mockSearchTerm) || (p.team || '').toLowerCase().includes(mockSearchTerm));
+  pool = pool.slice().sort((a, b) => (a.overallRank ?? 999) - (b.overallRank ?? 999));
+
+  const atCap = mockRosterIds.length >= MOCK_SLOTS;
+  document.getElementById('mockPlayerList').innerHTML = pool.map(p => {
+    const isIn = mockRosterIds.includes(p.id);
+    const age = p.biography?.age != null ? p.biography.age.toFixed(1) : '—';
+    return `
+      <div class="mock-list-row">
+        <span>${p.overallRank ?? '—'}</span>
+        <span>${p.name}</span>
+        <span>${p.position}</span>
+        <span>${age}</span>
+        <span>${p.heightDisplay || '—'}</span>
+        <span>${p.biography?.weight || '—'}</span>
+        <span>${p.latino ? 'Yes' : p.latino === false ? 'No' : '—'}</span>
+        <button class="mock-add-btn ${isIn ? 'added' : ''}" data-id="${p.id}" ${(!isIn && atCap) ? 'disabled' : ''}>${isIn ? '\u2212' : '+'}</button>
+        <div class="mock-stint-tooltip">${mostRecentStintText(p)}</div>
+      </div>`;
+  }).join('') || '<div style="padding:10px;color:#6A6A6A;">No matches.</div>';
+
+  document.querySelectorAll('.mock-add-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      if (mockRosterIds.includes(id)) {
+        mockRosterIds = mockRosterIds.filter(x => x !== id);
+      } else {
+        if (mockRosterIds.length >= MOCK_SLOTS) return;
+        mockRosterIds.push(id);
+      }
+      renderMockRoster();
+      renderMockPlayerList();
+    });
+  });
+}
+
+// Populate the stat dropdown once — same TEAM_TRAIT_SW_STATS set already
+// used elsewhere, plus Height as a special case (it's a top-level roster
+// field, not part of a player's stats object).
+let teamQueryConditionCount = 0;
+
+function renderTeamQueryCondition(idx) {
+  const statOptions = '<option value="height">Height</option>' +
+    TEAM_TRAIT_SW_STATS.map(k => `<option value="${k}">${k}</option>`).join('');
+  return `<div class="team-query-row" data-idx="${idx}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; margin-bottom:6px;">
+    <span>Teams with</span>
+    <select class="tq-countop">
+      <option value=">=">at least</option>
+      <option value="<=">at most</option>
+      <option value="=">exactly</option>
+    </select>
+    <input type="number" class="tq-count" value="2" min="0" max="18" style="width:45px;">
+    <span>player(s) where</span>
+    <select class="tq-stat">${statOptions}</select>
+    <select class="tq-statop">
+      <option value=">=">&ge;</option>
+      <option value="<=">&le;</option>
+    </select>
+    <input type="text" class="tq-threshold" placeholder="e.g. 4 or 7'0" style="width:70px;">
+    ${idx > 0 ? '<button class="mock-btn tq-remove" style="padding:2px 8px; font-size:11px;">Remove</button>' : ''}
+  </div>`;
+}
+
+function addTeamQueryCondition() {
+  const container = document.getElementById('teamQueryConditions');
+  const div = document.createElement('div');
+  div.innerHTML = renderTeamQueryCondition(teamQueryConditionCount);
+  const row = div.firstElementChild;
+  container.appendChild(row);
+  const removeBtn = row.querySelector('.tq-remove');
+  if (removeBtn) removeBtn.addEventListener('click', () => row.remove());
+  teamQueryConditionCount++;
+}
+
+document.getElementById('teamQueryToggle').addEventListener('click', () => {
+  const panel = document.getElementById('teamQueryPanel');
+  const opening = panel.style.display === 'none';
+  panel.style.display = opening ? 'block' : 'none';
+  if (opening && teamQueryConditionCount === 0) addTeamQueryCondition(); // start with one row
+});
+
+document.getElementById('teamQueryAddConditionBtn').addEventListener('click', addTeamQueryCondition);
+
+function parseTeamQueryThreshold(raw, statKey) {
+  if (statKey === 'height') {
+    const parsed = parsePastedHeight(raw);
+    if (!parsed) return null;
+    const m = parsed.match(/^(\d+)-(\d+)$/);
+    return m ? Number(m[1]) * 12 + Number(m[2]) : null;
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+document.getElementById('teamQueryRunBtn').addEventListener('click', async () => {
+  const resultsDiv = document.getElementById('teamQueryResults');
+  const rows = document.querySelectorAll('#teamQueryConditions .team-query-row');
+
+  const conditions = [];
+  for (const row of rows) {
+    const statKey = row.querySelector('.tq-stat').value;
+    const statOp = row.querySelector('.tq-statop').value;
+    const threshold = parseTeamQueryThreshold(row.querySelector('.tq-threshold').value, statKey);
+    const countOp = row.querySelector('.tq-countop').value;
+    const targetCount = Number(row.querySelector('.tq-count').value);
+    if (threshold == null) {
+      resultsDiv.innerHTML = '<div style="color:#D81F2A;font-size:12px;">Enter a valid threshold value for every condition.</div>';
+      return;
+    }
+    conditions.push({ statKey, statOp, threshold, countOp, targetCount });
+  }
+  if (!conditions.length) return;
+
+  resultsDiv.innerHTML = '<div style="color:#8A8A8A;font-size:12px;">Loading...</div>';
+  let data;
+  try {
+    data = await loadTeamTraitData();
+  } catch (e) {
+    resultsDiv.innerHTML = `<div style="color:#D81F2A;font-size:12px;">Could not load data: ${e.message}</div>`;
+    return;
+  }
+
+  // Evaluate the same conditions against the user's own current mock
+  // roster, so historical matches have a direct reference point rather
+  // than being shown in isolation. Uses teamSwGetValue (combined-career +
+  // pro-stint fallbacks) since these are live players, not historical
+  // export data — a meaningfully different, fuller lookup than the raw
+  // p.stats access used for historical roster entries below.
+  const mockRosterPlayers = mockRosterIds.map(id => cachedPlayers?.find(p => p.id === id)).filter(Boolean);
+  const mockConditionCounts = conditions.map(cond => {
+    return mockRosterPlayers.filter(p => {
+      const value = cond.statKey === 'height' ? p.heightIn : teamSwGetValue(p, cond.statKey);
+      if (value == null) return false;
+      return cond.statOp === '>=' ? value >= cond.threshold : value <= cond.threshold;
+    }).length;
+  });
+  const mockAllPass = conditions.every((cond, i) => {
+    const count = mockConditionCounts[i];
+    return cond.countOp === '>=' ? count >= cond.targetCount
+      : cond.countOp === '<=' ? count <= cond.targetCount
+      : count === cond.targetCount;
+  });
+
+  const matches = [];
+  for (const profile of data.profiles) {
+    if (!profile.roster) continue; // some team-seasons (playtype-only) have no roster export
+
+    // AND logic: every condition must independently pass for this team to
+    // match — each is evaluated against the full roster on its own, not
+    // requiring the same player to satisfy multiple conditions at once.
+    const perConditionCounts = [];
+    let allPass = true;
+    for (const cond of conditions) {
+      const meetingCount = profile.roster.filter(p => {
+        const value = cond.statKey === 'height' ? p.heightIn : p.stats?.[cond.statKey];
+        if (value == null) return false;
+        return cond.statOp === '>=' ? value >= cond.threshold : value <= cond.threshold;
+      }).length;
+      const countMatches = cond.countOp === '>=' ? meetingCount >= cond.targetCount
+        : cond.countOp === '<=' ? meetingCount <= cond.targetCount
+        : meetingCount === cond.targetCount;
+      if (!countMatches) { allPass = false; break; }
+      perConditionCounts.push(meetingCount);
+    }
+    if (allPass) matches.push({ ...profile, perConditionCounts });
+  }
+
+  matches.sort((a, b) => (b.perConditionCounts[0] ?? 0) - (a.perConditionCounts[0] ?? 0));
+
+  const mockSummaryHtml = mockRosterPlayers.length
+    ? `<div style="font-size:12px; margin-bottom:8px; padding:6px 8px; border-radius:3px; background:${mockAllPass ? '#0F2A16' : '#2A0F0F'}; color:${mockAllPass ? '#3FCF5C' : '#D81F2A'};">
+        Your mock roster ${mockAllPass ? 'matches' : 'does not match'} this query (${mockConditionCounts.join(' / ')} player(s) per condition).
+      </div>`
+    : '';
+
+  if (!matches.length) {
+    resultsDiv.innerHTML = mockSummaryHtml + '<div style="color:#8A8A8A;font-size:12px;">No matching team-seasons found.</div>';
+    return;
+  }
+  resultsDiv.innerHTML = mockSummaryHtml + `
+    <div style="font-size:12px; color:#8A8A8A; margin-bottom:6px;">${matches.length} matching team-season(s):</div>
+    <div style="max-height:180px; overflow-y:auto; font-size:12px;">
+      ${matches.map(m => `
+        <div style="display:flex; padding:3px 8px; border-bottom:1px solid #1A1A1A;">
+          <span style="flex:1;">${m.team} (${m.year})</span>
+          <span style="color:#6A6A6A;">${m.perConditionCounts.join(' / ')} matching player(s)</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+});
+
+// Top playtype strengths (by PPP rank, descending) — the "why" behind a
+// similarity match, not just an abstract percentage.
+function getTopPlaytypes(playtypes, n) {
+  if (!playtypes) return [];
+  return Object.entries(playtypes)
+    .filter(([, v]) => v.pppRank != null)
+    .sort((a, b) => b[1].pppRank - a[1].pppRank)
+    .slice(0, n)
+    .map(([name, v]) => ({ name, pppRank: v.pppRank, pctTimeRank: v.pctTimeRank }));
+}
+// One reference player per position, by minutes — a concrete "who played
+// this role" anchor rather than an abstract position-mix percentage.
+function getTopRosterByPosition(roster) {
+  if (!roster) return {};
+  const byPos = {};
+  for (const p of roster) {
+    if (!p.position) continue;
+    if (!byPos[p.position] || p.minutes > byPos[p.position].minutes) byPos[p.position] = p;
+  }
+  return byPos;
+}
+function fmtHeight(inches) {
+  return inches ? `${Math.floor(inches/12)}'${Math.round(inches%12)}"` : '';
+}
+
+function renderTraitMatchCard(hp, idx) {
+  const ref = hp.teamStatsReference || {};
+  const record = (ref.W != null && ref.L != null) ? `${ref.W}-${ref.L}` : '';
+  const netRtg = ref.NetRtg;
+  const netColor = netRtg == null ? '#8A8A8A' : netRtg >= 0 ? '#3FCF5C' : '#D81F2A';
+  const topPlaytypes = getTopPlaytypes(hp.playtypes, 2);
+  const topRoster = getTopRosterByPosition(hp.roster);
+  const rosterNames = ['Guard', 'Wing', 'Big'].map(pos => topRoster[pos]?.name).filter(Boolean);
+
+  return `<div id="traitCard${idx}" style="background:#141414;border:1px solid #262626;padding:10px;border-radius:4px;cursor:pointer;">
+    <div style="font-weight:700;">${hp.team} (${hp.year})</div>
+    <div style="color:#F1BE48;font-size:13px;">${hp.similarity}% similar</div>
+    <div style="color:${netColor};font-size:12px;margin-top:4px;">
+      ${netRtg != null ? `Net Rtg ${netRtg >= 0 ? '+' : ''}${netRtg.toFixed(1)}` : 'Net Rtg N/A'}${record ? ` (${record})` : ''}
+    </div>
+    ${topPlaytypes.length ? `<div style="color:#8A8A8A;font-size:11px;margin-top:4px;">Strong in: ${topPlaytypes.map(pt => pt.name).join(', ')}</div>` : ''}
+    ${rosterNames.length ? `<div style="color:#8A8A8A;font-size:11px;margin-top:2px;">Key players: ${rosterNames.join(', ')}</div>` : ''}
+    <div id="traitDetail${idx}" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid #262626; font-size:11px;"></div>
+  </div>`;
+}
+
+function toggleTraitCardDetail(idx, hp) {
+  const detail = document.getElementById(`traitDetail${idx}`);
+  if (!detail) return;
+  if (detail.style.display === 'block') { detail.style.display = 'none'; return; }
+
+  const ref = hp.teamStatsReference || {};
+  const allPlaytypes = hp.playtypes
+    ? Object.entries(hp.playtypes).sort((a, b) => (b[1].pppRank ?? -1) - (a[1].pppRank ?? -1))
+    : [];
+  const fullRoster = (hp.roster || []).slice().sort((a, b) => b.minutes - a.minutes);
+
+  detail.innerHTML = `
+    <div style="margin-bottom:6px;"><strong>ORtg</strong> ${ref.OffRtg ?? 'N/A'} · <strong>DRtg</strong> ${ref.DefRtg ?? 'N/A'} · <strong>Pace</strong> ${ref.PACE ?? 'N/A'}</div>
+    ${allPlaytypes.length ? `<div style="margin-bottom:6px;"><strong>All playtypes (PPP rank):</strong><br>
+      ${allPlaytypes.map(([name, v]) => `${name}: ${v.pppRank != null ? Math.round(v.pppRank*100)+'%ile' : 'N/A'}`).join(' · ')}
+    </div>` : ''}
+    ${fullRoster.length ? `<div><strong>Full roster (by minutes):</strong><br>
+      ${fullRoster.map(p => `${p.name}${p.position ? ' ('+p.position+')' : ''}${p.heightIn ? ' '+fmtHeight(p.heightIn) : ''} — ${p.minutes}min`).join('<br>')}
+    </div>` : ''}
+  `;
+  detail.style.display = 'block';
+}
+
+document.getElementById('teamTraitBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('teamTraitBtn');
+  const resultsDiv = document.getElementById('teamTraitResults');
+  const filledCount = mockRosterIds.filter(Boolean).length;
+  if (filledCount === 0) {
+    resultsDiv.style.display = 'block';
+    resultsDiv.innerHTML = '<div style="color:#8A8A8A;">Add at least one player to the lineup first.</div>';
+    return;
+  }
+
+  const originalLabel = btn.textContent;
+  btn.textContent = 'Loading...';
+  btn.disabled = true;
+
+  try {
+    const data = await loadTeamTraitData();
+    const mockProfile = computeMockRosterTraitProfile(cachedPlayers, mockRosterIds, data.percentilePools);
+    if (!mockProfile) throw new Error('Could not compute a profile for this lineup.');
+
+    const scored = data.profiles
+      .map(hp => ({ ...hp, similarity: computeTraitSimilarity(mockProfile, hp) }))
+      .filter(hp => hp.similarity != null)
+      .sort((a, b) => b.similarity - a.similarity)
+      .slice(0, 8);
+
+    resultsDiv.style.display = 'block';
+    if (!scored.length) {
+      resultsDiv.innerHTML = '<div style="color:#8A8A8A;">No comparable historical teams found for this lineup.</div>';
+    } else {
+      resultsDiv.innerHTML = `
+        <div style="font-weight:700;font-size:16px;margin-bottom:10px;">Most Similar Historical D-I Teams</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;">
+          ${scored.map((hp, i) => renderTraitMatchCard(hp, i)).join('')}
+        </div>
+      `;
+      scored.forEach((hp, i) => {
+        const card = document.getElementById(`traitCard${i}`);
+        if (card) card.addEventListener('click', () => toggleTraitCardDetail(i, hp));
+      });
+    }
+  } catch (e) {
+    resultsDiv.style.display = 'block';
+    resultsDiv.innerHTML = `<div style="color:#D81F2A;">Could not load comparison data: ${e.message}</div>`;
+  }
+
+  btn.textContent = originalLabel;
+  btn.disabled = false;
+});
+
+document.getElementById('mockClearBtn').addEventListener('click', () => {
+  mockRosterIds = [];
+  renderMockRoster();
+  renderMockPlayerList();
+});
+
+function defaultLineupName() {
+  const now = new Date();
+  return `ISU Lineup ${now.getMonth() + 1}/${now.getDate()}`;
+}
+
+// Loads an image for canvas drawing. Cross-origin images (all our player
+// photos, hosted on ESPN/Proballers CDNs we don't control) only stay usable
+// on the canvas if the remote server sends CORS headers — if it doesn't,
+// drawing the image "taints" the canvas and toDataURL() throws instead of
+// producing a file. Rather than risk that, any image that fails to load
+// with crossOrigin set is simply skipped (falls back to drawn initials),
+// not drawn tainted.
+function loadImageSafe(url, timeoutMs = 6000) {
+  return new Promise(resolve => {
+    if (!url) { resolve(null); return; }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    let done = false;
+    const finish = (result) => { if (!done) { done = true; resolve(result); } };
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
+    setTimeout(() => finish(null), timeoutMs);
+    img.src = url;
+  });
+}
+
+function drawRotatedText(ctx, text, x, y, angleRad, font, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angleRad);
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+async function exportMockRosterPng() {
+  if (!cachedPlayers) return;
+  const status = document.getElementById('mockSaveBtn');
+  const originalLabel = status.textContent;
+  status.textContent = 'Building...';
+  status.disabled = true;
+
+  const W = 1560, H = 800;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Explicit grid: every section below is positioned against these named
+  // boundaries, not independent pixel guesses — this is what actually fixes
+  // the repeated overflow issues, since each element's available width is
+  // now a real, known region rather than something estimated by eye.
+  const GRID_COLS = 12, GRID_ROWS = 8;
+  const colW = W / GRID_COLS, rowH = H / GRID_ROWS;
+  const col = (n) => n * colW, row = (n) => n * rowH;
+  const LEFT_START = col(0), LEFT_END = col(6);           // 0 - 780: roster/titles/lineup name
+  const STR_START = col(6), STR_END = col(9);              // 780 - 1170: Team Strengths
+  const WEAK_START = col(9), WEAK_END = col(12);            // 1170 - 1560: Team Weaknesses
+  const PAD = 20;
+
+  function fitFont(text, maxWidth, startSize, minSize = 14) {
+    let size = startSize;
+    while (size > minSize) {
+      ctx.font = `700 ${size}px 'Lora', serif`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+      size -= 2;
+    }
+    return size;
+  }
+
+  // Background
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, H);
+
+  // Tiled diagonal watermark, drawn first so everything else sits on top of it.
+  ctx.save();
+  const spacingX = 220, spacingY = 130;
+  for (let ty = -100; ty < H + 100; ty += spacingY) {
+    for (let tx = -100; tx < W + 100; tx += spacingX) {
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(-30 * Math.PI / 180);
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = "700 20px 'Lora', serif";
+      ctx.fillText('Hilton Hub', 0, 0);
+      ctx.font = "400 10px 'Lora', serif";
+      ctx.fillText('Iowa State Offseason Dashboard', 0, 16);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  // Vertical rotated titles, within the left region.
+  drawRotatedText(ctx, 'Hilton Hub', LEFT_START + 60, row(5), -90 * Math.PI / 180, "700 56px 'Lora', serif", '#ECECEC');
+  drawRotatedText(ctx, 'Mock Roster Builder', LEFT_START + 100, row(5), -90 * Math.PI / 180, "700 22px 'Lora', serif", '#ECECEC');
+
+  // 4x3 roster photo grid, positioned within the left region (after the
+  // vertical title strip), sized to fit within LEFT_START..LEFT_END.
+  const gridX = LEFT_START + 150, gridY = 20, gap = 8;
+  const cellSize = (LEFT_END - gridX - 3 * gap) / 4; // 4 columns, computed to fit the region exactly
+  const photoImgs = await Promise.all(mockRosterIds.slice(0, MOCK_SLOTS).map(id => {
+    const p = id ? cachedPlayers.find(pl => pl.id === id) : null;
+    return p && p.photoUrl ? loadImageSafe(p.photoUrl) : Promise.resolve(null);
+  }));
+  while (photoImgs.length < MOCK_SLOTS) photoImgs.push(null);
+
+  const namesByCol = [[], [], [], []];
+  for (let i = 0; i < MOCK_SLOTS; i++) {
+    const r = Math.floor(i / 4), c = i % 4;
+    const x = gridX + c * (cellSize + gap), y = gridY + r * (cellSize + gap);
+    const id = mockRosterIds[i];
+    const p = id ? cachedPlayers.find(pl => pl.id === id) : null;
+    const img = photoImgs[i];
+
+    if (p && img) {
+      ctx.drawImage(img, x, y, cellSize, cellSize);
+    } else {
+      ctx.fillStyle = '#1A1A1A';
+      ctx.fillRect(x, y, cellSize, cellSize);
+      if (p) {
+        ctx.fillStyle = '#8A8A8A';
+        ctx.font = "700 34px 'Lora', serif";
+        ctx.textAlign = 'center';
+        ctx.fillText(getInitials(p.name), x + cellSize / 2, y + cellSize / 2 + 12);
+        ctx.textAlign = 'left';
+      }
+    }
+    namesByCol[c].push(p ? p.name.split(' ')[0] : '');
+  }
+
+  // Names, stacked under each matching column
+  ctx.font = "700 18px 'Lora', serif";
+  ctx.fillStyle = '#F1BE48';
+  ctx.textAlign = 'center';
+  const namesY = gridY + 3 * (cellSize + gap) + 24;
+  namesByCol.forEach((names, c) => {
+    const colCenterX = gridX + c * (cellSize + gap) + cellSize / 2;
+    names.forEach((name, r) => {
+      if (name) ctx.fillText(name, colCenterX, namesY + r * 24);
+    });
+  });
+  ctx.textAlign = 'left';
+
+  // Lineup name — full-size, centered within the left region.
+  const nameInput = document.getElementById('mockLineupName');
+  const lineupName = nameInput.value.trim() || defaultLineupName();
+  ctx.fillStyle = '#ECECEC';
+  const lineupNameSize = fitFont(lineupName, LEFT_END - LEFT_START - 2 * PAD, 64, 24);
+  ctx.font = `700 ${lineupNameSize}px 'Lora', serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(lineupName, (LEFT_START + LEFT_END) / 2, namesY + 3 * 24 + 60);
+  ctx.textAlign = 'left';
+
+  // Team Strengths / Team Weaknesses — each header and each row's label/value
+  // is fit against its actual grid region's width, not a shared estimate.
+  const aggregates = computeTeamStrengthsWeaknesses(cachedPlayers, mockRosterIds);
+  const strengths = aggregates.filter(a => a.avgPct >= 50);
+  const weaknesses = aggregates.filter(a => a.avgPct < 50).sort((a, b) => a.avgPct - b.avgPct);
+
+  ctx.fillStyle = '#ECECEC';
+  const strengthsHeaderSize = fitFont('Team Strengths', STR_END - STR_START - PAD, 44, 20);
+  ctx.font = `700 ${strengthsHeaderSize}px 'Lora', serif`;
+  ctx.fillText('Team Strengths', STR_START + PAD, 75);
+  const weaknessesHeaderSize = fitFont('Team Weaknesses', WEAK_END - WEAK_START - PAD, 44, 20);
+  ctx.font = `700 ${weaknessesHeaderSize}px 'Lora', serif`;
+  ctx.fillText('Team Weaknesses', WEAK_START + PAD, 75);
+
+  // Row spacing computed from the actual row count, not fixed — a short list
+  // gets generous spacing to fill the space; a long one (every stat can land
+  // in a single column, confirmed happening for real) compresses automatically
+  // so it still fits rather than running off the bottom of the canvas.
+  const maxRows = Math.max(strengths.length, weaknesses.length, 1);
+  const listTop = 130, listBottom = row(8) - 60;
+  const rowSpacing = Math.min(40, (listBottom - listTop) / maxRows);
+  const rowFontSize = Math.max(14, Math.min(22, rowSpacing - 8));
+  const labelW = (STR_END - STR_START - PAD) * 0.58, valueW = (STR_END - STR_START - PAD) * 0.42;
+  strengths.forEach((a, i) => {
+    const y = listTop + i * rowSpacing;
+    const fs = fitFont(a.label, labelW - 10, rowFontSize, 12);
+    ctx.font = `700 ${fs}px 'Lora', serif`;
+    ctx.fillStyle = '#ECECEC'; ctx.fillText(a.label, STR_START + PAD, y);
+    ctx.font = `700 ${rowFontSize}px 'Lora', serif`;
+    ctx.fillStyle = '#3FCF5C'; ctx.fillText(`${a.avgPct}${ordinalSuffix(a.avgPct)} %ile`, STR_START + PAD + labelW, y);
+  });
+  weaknesses.forEach((a, i) => {
+    const y = listTop + i * rowSpacing;
+    const fs = fitFont(a.label, labelW - 10, rowFontSize, 12);
+    ctx.font = `700 ${fs}px 'Lora', serif`;
+    ctx.fillStyle = '#ECECEC'; ctx.fillText(a.label, WEAK_START + PAD, y);
+    ctx.font = `700 ${rowFontSize}px 'Lora', serif`;
+    ctx.fillStyle = '#D81F2A'; ctx.fillText(`${a.avgPct}${ordinalSuffix(a.avgPct)} %ile`, WEAK_START + PAD + labelW, y);
+  });
+
+  // Footnote Y position computed from the actual taller column, not a fixed
+  // guess — a roster with many more strengths than weaknesses (or vice versa)
+  // can produce a much longer list than expected, and a fixed position
+  // collided with it (confirmed: this happened for real).
+  const footnoteY = Math.min(listTop + maxRows * rowSpacing + 20, H - 40);
+  ctx.fillStyle = '#ECECEC';
+  ctx.font = "700 14px 'Lora', serif";
+  ctx.textAlign = 'right';
+  ctx.fillText(`*Strengths/Weaknesses relative to the ${cachedPlayers.length}-player pool`, W - 30, footnoteY);
+  ctx.textAlign = 'left';
+
+  // Site credit, bottom-right
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6A6A6A';
+  ctx.font = "700 13px 'Lora', serif";
+  ctx.fillText('Hilton Hub', W - 20, H - 26);
+  ctx.fillStyle = '#4A4A4A';
+  ctx.font = "400 11px 'Lora', serif";
+  ctx.fillText('Iowa State Offseason Dashboard', W - 20, H - 12);
+  ctx.textAlign = 'left';
+
+  try {
+    const link = document.createElement('a');
+    const filename = (nameInput.value.trim() || 'hilton_hub_mock_roster').replace(/[^a-z0-9_-]/gi, '_');
+    link.download = filename + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch (e) {
+    alert('Export failed — likely a photo host blocking cross-origin export. Try again; failed photos fall back to initials automatically.');
+    console.error(e);
+  }
+
+  status.textContent = originalLabel;
+  status.disabled = false;
+}
+
+document.getElementById('mockSaveBtn').addEventListener('click', exportMockRosterPng);
+
+function fetchJsonOrThrow(path) {
+  return fetch(path + '?v=' + Date.now()).then(r => {
+    if (!r.ok) throw new Error(`${path} returned HTTP ${r.status} — check it exists at that exact path in the repo`);
+    return r.json().catch(() => { throw new Error(`${path} responded but wasn't valid JSON`); });
+  });
+}
+Promise.all([
+  fetchJsonOrThrow('data/players_index.json'),
+  fetchJsonOrThrow('data/players_detail.json'),
+])
+  .then(([indexData, detailData]) => {
+    const detailById = new Map(detailData.map(d => [d.id, d]));
+    const players = indexData.map(p => ({ ...p, ...(detailById.get(p.id) || {}) }));
+    cachedPlayers = players;
+    const roster = renderRoster(players);
+    mockRosterIds = roster.map(r => r.id);
+    renderBoards(players); renderNotes(players); renderIncompleteData(players); setupSearch(players); renderTeamStrengthsWeaknesses(players);
+    renderStaffNotes();
+    renderAvailabilityChart(Number(document.getElementById('availChartNumber').value) || 120);
+  })
+  .catch(err => {
+    console.error('Could not load player data', err);
+    document.getElementById('boards').innerHTML = `<div class="board-empty">Could not load player data: ${err.message}</div>`;
+  });
+</script>
+<style>
+  .watermark-layer { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+  .watermark-tile {
+    position: absolute; transform: rotate(-30deg); opacity: 0.05; color: #FFFFFF;
+    font-family: 'Lora', serif; white-space: nowrap; text-align: center; line-height: 1.3;
+  }
+  .watermark-tile .wm-main { font-size: 22px; font-weight: 700; }
+  .watermark-tile .wm-sub { font-size: 11px; font-weight: 400; }
+  .site-credit {
+    position: fixed; bottom: 6px; right: 10px; font-family: 'Lora', serif; font-size: 11px;
+    color: #4A4A4A; text-align: right; z-index: 1000; pointer-events: none; line-height: 1.3;
+  }
+  .site-credit .sc-sub { display: block; font-size: 9px; color: #333; }
+</style>
+<div class="site-credit">Hilton Hub<span class="sc-sub">Iowa State Offseason Dashboard</span></div>
+<script>
+(function injectWatermark() {
+  const layer = document.createElement('div');
+  layer.className = 'watermark-layer';
+  const spacingX = 300, spacingY = 170;
+  const cols = Math.ceil(window.innerWidth / spacingX) + 2;
+  const rows = Math.ceil(window.innerHeight / spacingY) + 2;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const tile = document.createElement('div');
+      tile.className = 'watermark-tile';
+      tile.style.left = (c * spacingX - spacingX) + 'px';
+      tile.style.top = (r * spacingY - spacingY) + 'px';
+      tile.innerHTML = '<div class="wm-main">Hilton Hub</div><div class="wm-sub">Iowa State Offseason Dashboard</div>';
+      layer.appendChild(tile);
+    }
+  }
+  document.body.appendChild(layer);
+})();
+</script>
+
+<script>
+Promise.all([
+  fetch('data/league_roster_2026-27.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch('data/players_index.json?v=' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => [])
+]).then(([ros, idx]) => {
+  const b = document.getElementById('rosterAuditBadge');
+  if (!b || !ros) return;
+  const tok = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v|de|del|dos|da)$/.test(w));
+  const same = (a, bName) => {
+    const at = tok(a), bt = tok(bName);
+    if (!at.length || !bt.length) return false;
+    if (at.join(' ') === bt.join(' ')) return true;
+    const as = new Set(at), bs = new Set(bt);
+    return (bt.length >= 2 && bt.every(w => as.has(w))) || (at.length >= 2 && at.every(w => bs.has(w)));
+  };
+  const dbItems = Array.isArray(idx) ? idx : Object.values(idx || {});
+  const isu = (ros.players || []).filter(p => p.team === 'ISU' && p.name);
+  const missing = isu.filter(mp => !dbItems.some(dp => dp && dp.name && same(mp.name, dp.name)));
+  if (missing.length) {
+    b.style.display = 'inline-block';
+    b.textContent = 'Needs DB profile: ' + missing.map(x => x.name).join(', ');
+  } else {
+    b.style.display = 'none';
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/* Hilton Hub theme: the one place brand colours are defined.
+   Loaded last in every page <head>, so these win over page-level palettes.
+
+   --primary  Iowa State cardinal. Chrome only: buttons, tabs, borders, headings.
+   --accent   Iowa State gold. Highlights and secondary buttons.
+   --ink      Emphasised text and data values. Deliberately not cardinal, so a
+              highlighted number is never mistaken for the red used for negatives.
+
+   A few canvas and SVG drawings cannot read CSS variables and carry the hex
+   values directly. Search the site folder for C8102E, F1BE48 and 1F3A5F if
+   the palette ever changes. */
+:root {
+  --primary: #C8102E;
+  --primary-dark: #9B0D23;
+  --accent: #F1BE48;
+  --ink: #1F3A5F;
+  --on-primary: #FFFFFF;
+  --on-accent: #1A1A1A;
+}
+
+/* Pages with a dark background need a light ink. */
+.theme-dark {
+  --ink: #F1BE48;
+}
+
+/* Page and section headings carry the brand colour. */
+.big-label, .bap-big-title, .sc-title-main, .tm-title { color: var(--primary); }
+.tx-hdr { border-bottom-color: var(--primary); }
+
+/* Sliders, checkboxes and radio buttons. */
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
+
+/* "No data loaded yet" note, shown while data/status.json is a placeholder. */
+.data-status-note {
+  position: fixed; left: 12px; bottom: 12px; z-index: 9999;
+  max-width: 330px; padding: 6px 10px;
+  background: var(--accent); color: var(--on-accent); border: 1px solid var(--on-accent);
+  font: 700 11px/1.35 Arial, Helvetica, sans-serif;
+}
+@media print { .data-status-note { display: none; } }

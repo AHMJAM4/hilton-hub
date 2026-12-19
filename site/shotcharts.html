@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iowa State Shot Charts</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/inseason.css">
+<style>
+  html, body { margin:0; padding:0; max-width:100vw; overflow-x:hidden; background:var(--bg); }
+  .sc-top-bar { display:flex; align-items:stretch; justify-content:space-between; padding:4px 8px; border-bottom:1px solid var(--border); background:var(--bg); gap:8px; }
+  .sc-title-box { display:flex; flex-direction:column; justify-content:center; min-width:112px; border-right:1px solid var(--border); padding-right:8px; }
+  .sc-title-main { font-family:'Oswald',sans-serif; font-weight:700; font-size:15px; color:var(--ink); line-height:1.1; }
+  .sc-nav-links { font-family:'Oswald',sans-serif; font-weight:700; font-size:10px; display:flex; gap:7px; margin-top:4px; }
+
+  /* 2-Row Player Headshot Grid */
+  .sc-roster-strip { display:grid; grid-template-rows:repeat(2, auto); grid-auto-flow:column; gap:3px; align-items:center; overflow-x:auto; flex:0 1 auto; }
+  .sc-pcard { width:48px; border:1px solid var(--border); padding:2px 1px; text-align:center; background:var(--bg); }
+  .sc-pcard.is-on { border:2px solid var(--green); background:rgba(24,175,74,0.08); }
+  .sc-pcard.is-off { border:2px solid var(--red); background:rgba(216,31,42,0.08); }
+  .sc-pcard img, .sc-pcard svg { width:20px; height:20px; object-fit:cover; border-radius:50%; display:block; margin:0 auto 1px; background:var(--surface); }
+  .sc-pname { font-size:8px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; margin-bottom:1px; cursor:pointer; }
+  .sc-pname:hover { color:var(--ink); text-decoration:underline; }
+  .sc-toggles { display:flex; gap:1px; }
+  .sc-tbtn { flex:1; font-family:'Oswald',sans-serif; font-size:7px; font-weight:700; padding:1px 0; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; }
+  .sc-tbtn.on-active { background:var(--green); color:#fff; border-color:var(--green); }
+  .sc-tbtn.off-active { background:var(--red); color:#fff; border-color:var(--red); }
+
+  /* Center Filters + Quick Splits */
+  .sc-mid-controls { display:flex; flex-direction:column; justify-content:center; gap:4px; border-left:1px solid var(--border); padding-left:8px; flex:0 1 auto; }
+  .sc-ctrl-row { display:flex; flex-wrap:wrap; gap:4px 5px; align-items:center; }
+  .sc-control { display:flex; flex-direction:column; gap:0; position:relative; }
+  .sc-control label { font-family:'Oswald',sans-serif; font-size:7.5px; font-weight:700; color:var(--muted); letter-spacing:0.03em; text-transform:uppercase; }
+  .sc-control select, .sc-game-btn { font-family:'Lora',serif; font-size:9.5px; padding:1px 4px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; text-align:left; }
+  .sc-game-menu { display:none; position:absolute; top:100%; left:0; width:260px; max-height:280px; overflow-y:auto; background:var(--bg); border:1px solid var(--border); box-shadow:0 4px 12px rgba(0,0,0,0.12); z-index:999; padding:4px; }
+  .sc-game-menu.open { display:block; }
+  .sc-game-row { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:2px 4px; border-bottom:1px solid var(--border); font-size:10px; }
+  .sc-gbtn { font-family:'Oswald',sans-serif; font-size:9px; font-weight:700; padding:0 5px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; }
+  .sc-gbtn.inc-active { background:var(--green); color:#fff; border-color:var(--green); }
+  .sc-gbtn.exc-active { background:var(--red); color:#fff; border-color:var(--red); }
+
+  .sc-split-group { display:flex; gap:2px; flex-wrap:wrap; }
+  .sc-pill { font-family:'Oswald',sans-serif; font-size:8.5px; font-weight:700; padding:2px 5px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; }
+  .sc-pill.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+  /* Top-Right Live Macro Summary */
+  .sc-top-macro { display:flex; flex-direction:column; justify-content:center; border-left:1px solid var(--border); padding-left:10px; min-width:295px; flex:1; background:var(--surface); padding:4px 8px; }
+
+  .sc-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:6px 8px; align-items:start; }
+  .sc-stack { display:flex; flex-direction:column; gap:8px; }
+  .sc-card { border:1px solid var(--border); padding:6px 8px; background:var(--bg); }
+  .sc-card-title { font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; color:var(--ink); line-height:1.15; }
+  .sc-card-sub { font-size:10px; font-weight:600; color:var(--dim); margin:2px 0 5px; line-height:1.25; }
+  .sc-card-body { display:flex; gap:8px; align-items:flex-start; }
+  .sc-court-wrap { flex:0 0 46%; max-width:295px; }
+  .sc-table-wrap { flex:1; min-width:0; overflow-x:auto; }
+  .sc-svg-lbl { paint-order:stroke; stroke-width:2.5px; stroke-linejoin:round; }
+  @media (max-width: 1380px) { .sc-top-bar { flex-wrap:wrap; } }
+  @media (max-width: 1050px) { .sc-grid { grid-template-columns:1fr; } }
+</style>
+  <link rel="stylesheet" href="css/mobile.css?v=1">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/site-config.js"></script>
+</head>
+<body>
+<div class="sc-top-bar">
+  <div class="sc-title-box">
+    <div class="sc-title-main">Iowa State Shot Charts</div>
+    <div class="sc-nav-links">
+      <a href="inseason.html" style="color:var(--ink);">← Dashboard</a>
+      <a href="index.html" style="color:var(--muted);">Home</a>
+      <a href="#" onclick="clearLineupToggles();return false;" style="color:var(--red);">Reset</a>
+    </div>
+  </div>
+
+  <div id="scRosterStrip" class="sc-roster-strip"></div>
+
+  <div class="sc-mid-controls">
+    <div class="sc-ctrl-row">
+      <div class="sc-control"><label>Season</label><select id="scSeason" onchange="loadShotSeason()"><option value="2025-26" selected>2025-26</option><option value="2026-27">2026-27</option></select></div>
+      <div class="sc-control"><label>Mode</label><select id="scMode" onchange="renderShotPage()"><option value="auto">Auto</option><option value="ind">Individual</option><option value="team_off">Cyclones Offense</option><option value="team_def">Cyclones Defense</option></select></div>
+      <div class="sc-control"><label>Shooter</label><select id="scPlayer" onchange="onShooterSelect()" style="max-width:115px;"><option value="ALL">All Cyclones</option></select></div>
+      <div class="sc-control"><label>Baseline</label><select id="scBaseline" onchange="renderShotPage()"><option value="lg" selected>vs. LG Avg</option><option value="team">vs. ISU Avg</option><option value="freq">Share%</option></select></div>
+      <div class="sc-control"><label>Style</label><select id="scView" onchange="renderShotPage()"><option value="zones" selected>Zones</option><option value="hybrid">Zones+Dots</option><option value="dots">Dots</option></select></div>
+      <div class="sc-control">
+        <label>Games</label>
+        <button type="button" id="scGameBtn" class="sc-game-btn" onclick="toggleGameMenu(event)">All Games (51) ▾</button>
+        <div id="scGameMenu" class="sc-game-menu" onclick="event.stopPropagation()"></div>
+      </div>
+      <div class="sc-control"><label>Last N</label><select id="scLastN" onchange="renderShotPage()"><option value="ALL">Season</option><option value="3">Last 3</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option></select></div>
+      <div class="sc-control"><label>Shot Type</label><select id="scShotType" onchange="renderShotPage()"><option value="ALL">All</option><option value="RIM">Rim</option><option value="CATCH">Catch&amp;Shoot</option><option value="PULLUP">Pullup</option><option value="FLOATER">Floater</option></select></div>
+      <div class="sc-control"><label>Leverage</label><select id="scLeverage" onchange="renderShotPage()"><option value="COMP" selected>Comp (No Low)</option><option value="ALL">All Lev</option><option value="med">Medium</option><option value="high">High</option><option value="vhigh">Very High</option><option value="low">Low (Garbage)</option></select></div>
+      <div class="sc-control"><label>Shot Clock</label><select id="scShotClock" onchange="renderShotPage()"><option value="ALL" selected>All Clock</option><option value="early">24-18s Early</option><option value="mid">17-7s Mid</option><option value="late">6-0s Late</option></select></div>
+    </div>
+    <div class="sc-ctrl-row">
+      <div class="sc-control">
+        <label>Quick Splits</label>
+        <div class="sc-split-group">
+          <button type="button" class="sc-pill" data-grp="seg" data-val="Regular Season" onclick="toggleQuickPill(this)">Reg Season</button>
+          <button type="button" class="sc-pill" data-grp="seg" data-val="Showcase" onclick="toggleQuickPill(this)">Showcase</button>
+          <button type="button" class="sc-pill" data-grp="loc" data-val="Home" onclick="toggleQuickPill(this)">Home</button>
+          <button type="button" class="sc-pill" data-grp="loc" data-val="Away" onclick="toggleQuickPill(this)">Away</button>
+          <button type="button" class="sc-pill" data-grp="wl" data-val="W" onclick="toggleQuickPill(this)">Wins</button>
+          <button type="button" class="sc-pill" data-grp="wl" data-val="L" onclick="toggleQuickPill(this)">Losses</button>
+          <button type="button" class="sc-pill" data-grp="per" data-val="H1" onclick="toggleQuickPill(this)">1H</button>
+          <button type="button" class="sc-pill" data-grp="per" data-val="H2" onclick="toggleQuickPill(this)">2H</button>
+          <button type="button" class="sc-pill" data-grp="per" data-val="4" onclick="toggleQuickPill(this)">Q4</button>
+          <button type="button" class="sc-pill" onclick="resetAllFilters()" style="color:var(--red);">All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scTopMacro" class="sc-top-macro"></div>
+</div>
+
+<div id="scGrid" class="sc-grid"><div style="color:var(--muted);font-size:12px;">Loading shot chart data...</div></div>
+<script src="js/shot-charts.js?v=2153"></script>
+</body>
+</html>

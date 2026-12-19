@@ -1,0 +1,14 @@
+# Raw source files the pipeline reads. Licensed data (KenPom, Synergy, Evan Miya,
+# Hoop-Explorer) stays on the PC and is never committed.
+data_raw/
+*.xlsx
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Page-check output and Node packages for tools/
+tools/node_modules/
+tools/shots/

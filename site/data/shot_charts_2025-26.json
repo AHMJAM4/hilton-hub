@@ -1,0 +1,21 @@
+{
+ "meta": {
+  "season": "2025-26",
+  "team": "",
+  "total_games": null,
+  "total_poss": null,
+  "total_shots": null,
+  "total_fts": null,
+  "total_turnovers": null,
+  "placeholder": true
+ },
+ "games": [],
+ "players": [],
+ "leagueZones": [],
+ "poss": [],
+ "shots": [],
+ "fts": [],
+ "turnovers": [],
+ "events": [],
+ "boxPlayers": []
+}

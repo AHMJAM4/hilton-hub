@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en" class="theme-dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hilton Hub — Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #000000;
+    color: #ECECEC;
+    font-family: 'Lora', serif;
+    font-weight: 700;
+  }
+  a { color: inherit; }
+
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(11, minmax(40px, 1fr)) minmax(220px, 1.4fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "name  name  name  name  name  name  name  ranktop ranktop ranktop ranktop sidebar"
+      "video1 video1 video1 video2 video2 video2 video2 ranks ranks ranks ranks sidebar"
+      "main main main main main main main main main main main sidebar";
+    height: 100vh;
+  }
+
+  .name    { grid-area: name;    background: var(--primary); display:flex; align-items:center; padding: 14px 24px; }
+  .ranktop { grid-area: ranktop; background: #000; padding: 14px 18px; }
+  .video1  { grid-area: video1;  background: #000; padding: 14px; border-top: 1px solid #222; }
+  .video2  { grid-area: video2;  background: #000; padding: 14px; border-top: 1px solid #222; border-left: 1px solid #222; }
+  .ranks   { grid-area: ranks;   background: #000; padding: 10px 14px; border-top: 1px solid #222; overflow-y: auto; max-height: 240px; min-height: 0; }
+  .ranks .box-title { font-size: 14px; margin: 6px 0 2px; }
+  .main    { grid-area: main;    overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
+  .stats   { background: #000; padding: 14px 18px; border-top: 1px solid #222; }
+  .prostints { background: #000; padding: 14px 18px; border-top: 1px solid #222; }
+  .swrow   { display: flex; }
+  .strong  { flex: 1; background: #128A3E; padding: 14px 18px; }
+  .weak    { flex: 1; background: #D81F2A; padding: 14px 18px; border-left: 1px solid #000; }
+  .crowd   { margin-top: 8px; }
+  .sidebar { grid-area: sidebar; background: #000; display: flex; flex-direction: column; overflow-y: auto; min-height: 0; }
+
+  .name h1 { font-size: clamp(30px, 4.4vw, 64px); margin: 0; color: #ECECEC; line-height: 1; }
+  .x-logo-link { color: #ECECEC; margin-left: 14px; display: inline-flex; vertical-align: middle; opacity: 0.85; }
+  .x-logo-link:hover { opacity: 1; }
+  .roster-tag { background: var(--accent); color: var(--on-accent); padding: 0 4px; }
+
+  .line { font-size: 21px; margin: 2px 0; }
+  .small-label { font-size: 15px; font-weight: 600; }
+
+  .yt-slot {
+    background: #0A0A0A;
+    border: 1px dashed #333;
+    color: #8A8A8A;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px;
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .yt-slot iframe { width: 100%; height: 160px; border: 0; }
+  .yt-custom-row { display: flex; gap: 4px; margin-top: 6px; }
+  .yt-custom-row input {
+    flex: 1; background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 11px; padding: 4px;
+  }
+  .yt-custom-row button {
+    font-family: 'Lora', serif; font-weight: 700; font-size: 11px;
+    background: #ECECEC; color: #000; border: none; padding: 4px 8px; cursor: pointer;
+  }
+  .yt-custom-status { font-size: 10px; color: #8A8A8A; margin-top: 2px; }
+
+
+  .stats-head { font-size: 24px; margin-bottom: 8px; }
+  .stat-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 4px 14px; font-size: 13px; font-weight: 400; }
+  .stat-table .k { color: #9A9A9A; }
+  .stat-table .v { color: #ECECEC; font-weight: 600; }
+
+  .box-title { font-size: 20px; margin: 0 0 6px; }
+  .box-sub { font-size: 13px; font-weight: 400; margin-bottom: 8px; }
+  .pbar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+  .pbar-label { width: 76px; flex-shrink: 0; font-weight: 700; }
+  .pbar-track { flex: 1; height: 12px; background: rgba(0,0,0,0.3); position: relative; }
+  .pbar-fill { display: block; height: 100%; background: #ECECEC; }
+  .pbar-value { width: 60px; flex-shrink: 0; text-align: right; font-weight: 400; }
+  .pbar-value sub { margin-left: 3px; opacity: 0.75; }
+
+  .shotdiet-wrap { margin: 10px 0 14px; }
+  .shotdiet-bar { display: flex; height: 22px; overflow: hidden; border: 1px solid #262626; }
+  .shotdiet-seg.rim { background: #D8641F; }
+  .shotdiet-seg.mid { background: #6A6A6A; }
+  .shotdiet-seg.three { background: #1B6FD1; }
+  .shotdiet-legend { display: flex; gap: 16px; margin-top: 6px; font-size: 12px; font-weight: 400; flex-wrap: wrap; }
+  .shotdiet-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .shotdiet-legend .dot.rim { background: #D8641F; }
+  .shotdiet-legend .dot.mid { background: #6A6A6A; }
+  .shotdiet-legend .dot.three { background: #1B6FD1; }
+  .shotdiet-legend sub { margin-left: 3px; opacity: 0.7; }
+
+  .prostint-card { border: 1px solid #262626; padding: 8px 10px; margin-bottom: 8px; }
+  .prostint-league { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; }
+  .prostint-league .strength { font-size: 11px; font-weight: 400; color: #8A8A8A; }
+  .prostint-stats { font-size: 12px; font-weight: 400; color: #ECECEC; margin-top: 4px; line-height: 1.5; }
+  .prostint-stats .k { color: #9A9A9A; }
+  .no-prostints { font-size: 12px; color: #6A6A6A; padding: 8px 0; }
+
+
+  /* ---- sidebar internals ---- */
+  .sb-search { padding: 10px; }
+  .sb-search input {
+    width: 100%; background: #FFFFFF; color: #000; border: none;
+    font-family: 'Lora', serif; font-weight: 700; font-size: 14px; padding: 8px;
+  }
+  .sb-search-results a { display: block; font-size: 12px; font-weight: 600; color: #ECECEC; padding: 2px 0; }
+
+  .sb-fields { padding: 4px 10px 10px; font-size: 15px; line-height: 1.6; }
+  .sb-fields .lab { color: #ECECEC; }
+  .sb-fields .val { color: #9A9A9A; font-weight: 400; }
+  .avail-edit-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; }
+  .avail-edit-row select {
+    background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 12px; padding: 3px;
+  }
+  .avail-edit-row input[type=text] {
+    background: #000; color: #ECECEC; border: 1px solid #444;
+    font-family: 'Lora', serif; font-size: 12px; padding: 3px; width: 120px;
+  }
+  .avail-edit-row button {
+    font-family: 'Lora', serif; font-weight: 700; font-size: 11px;
+    background: #ECECEC; color: #000; border: none; padding: 3px 8px; cursor: pointer;
+  }
+  .avail-edit-row #availStatus { font-size: 11px; font-weight: 400; color: #9A9A9A; }
+
+  .compare-section { padding: 10px; border-top: 1px solid #222; }
+  .compare-title { font-size: 14px; font-weight: 700; color: #ECECEC; margin-bottom: 8px; }
+  .compare-group { margin-bottom: 12px; }
+  .compare-group-label { font-size: 11px; font-weight: 700; color: #8A8A8A; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .compare-players { display: flex; gap: 6px; }
+  .compare-player { width: 32%; text-align: center; }
+  .compare-player img, .compare-player .noimg {
+    width: 100%; aspect-ratio: 1; object-fit: cover; background: #1A1A1A; display: block;
+  }
+  .compare-player .noimg { display: flex; align-items: center; justify-content: center; font-size: 16px; color: #6A6A6A; }
+  .compare-player .cname { font-size: 10px; font-weight: 600; margin-top: 2px; line-height: 1.2; }
+  .compare-empty { font-size: 11px; font-weight: 400; color: #6A6A6A; }
+
+  .sb-logo {
+    padding: 10px;
+    font-size: 13px;
+    text-align: right;
+    color: #ECECEC;
+  }
+
+  .notfound { padding: 40px; font-size: 22px; }
+</style>
+  <link rel="stylesheet" href="css/mobile.css?v=1">
+<link rel="stylesheet" href="css/theme.css">
+<script src="js/site-config.js"></script>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ---- Repo this page saves availability edits to ----
+const REPO_OWNER = SITE.repo.owner;
+const REPO_NAME = SITE.repo.name;
+const INDEX_PATH_IN_REPO = 'data/players_index.json';
+const DETAIL_PATH_IN_REPO = 'data/players_detail.json';
+
+// UTF-8-safe base64 helpers (plain btoa/atob mishandle non-ASCII names)
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  bytes.forEach(b => binary += String.fromCharCode(b));
+  return btoa(binary);
+}
+function base64ToUtf8(b64) {
+  const binary = atob(b64);
+  const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+let githubToken = null; // held in memory only for this page load — never stored
+
+// Generic: fetch a given file, let `mutate(target)` change one player's fields,
+// then commit. Data is split into players_index.json (identity/rank/
+// availability) and players_detail.json (stats/advanced/biography/proStints/
+// videos) — callers pass whichever file holds the field(s) they're changing.
+async function commitPlayerUpdate(path, playerId, mutate, commitMessage) {
+  if (!githubToken) {
+    githubToken = SITE.requestEditToken();
+    if (!githubToken) return { ok: false, message: 'Saving from the browser is not connected yet.' };
+  }
+
+  const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`;
+  const headers = {
+    'Authorization': `Bearer ${githubToken}`,
+    'Accept': 'application/vnd.github+json',
+  };
+
+  try {
+    const getResp = await fetch(apiUrl, { headers });
+    if (!getResp.ok) return { ok: false, message: `Could not read file (${getResp.status}). Check token permissions.` };
+    const fileData = await getResp.json();
+    const content = base64ToUtf8(fileData.content);
+    const allPlayers = JSON.parse(content);
+
+    const target = allPlayers.find(p => p.id === playerId);
+    if (!target) return { ok: false, message: 'Player not found in remote file.' };
+    mutate(target);
+
+    const updatedContent = JSON.stringify(allPlayers);
+    const putResp = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: commitMessage(target),
+        content: utf8ToBase64(updatedContent),
+        sha: fileData.sha,
+      }),
+    });
+    if (!putResp.ok) {
+      const err = await putResp.json().catch(() => ({}));
+      return { ok: false, message: `Save failed (${putResp.status}): ${err.message || 'unknown error'}` };
+    }
+    return { ok: true, message: 'Saved — live site updates in ~1 min.' };
+  } catch (e) {
+    return { ok: false, message: `Network error: ${e.message}` };
+  }
+}
+
+function saveAvailabilityToGitHub(playerId, newSimple, newNote) {
+  return commitPlayerUpdate(
+    INDEX_PATH_IN_REPO, playerId,
+    (target) => { target.availabilitySimple = newSimple; target.availabilityNote = newNote || null; },
+    (target) => `Update availability: ${target.name} -> ${newSimple}${newNote ? ' (' + newNote + ')' : ''}`
+  );
+}
+
+// Accepts a full YouTube URL (watch?v=, youtu.be/, embed/) or a bare 11-char video ID.
+function extractYouTubeId(input) {
+  const s = input.trim();
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=)([\w-]{11})/,
+    /(?:youtu\.be\/)([\w-]{11})/,
+    /(?:youtube\.com\/embed\/)([\w-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = s.match(p);
+    if (m) return m[1];
+  }
+  if (/^[\w-]{11}$/.test(s)) return s;
+  return null;
+}
+
+function saveCustomVideo(playerId, slotIndex, videoId) {
+  return commitPlayerUpdate(
+    DETAIL_PATH_IN_REPO, playerId,
+    (target) => {
+      target.videos = target.videos || [null, null];
+      while (target.videos.length <= slotIndex) target.videos.push(null);
+      target.videos[slotIndex] = {
+        id: videoId,
+        title: 'Custom pick',
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      };
+    },
+    (target) => `Set custom video ${slotIndex + 1} for ${target.name}`
+  );
+}
+
+// Precise age to 2 decimals when we have a clean, unqualified birthdate;
+// falls back to the stored whole-year age for fuzzy/uncertain birthdates.
+function computeDecimalAge(bio) {
+  if (!bio) return null;
+  if (bio.born && /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(bio.born.trim())) {
+    const d = new Date(bio.born);
+    if (!isNaN(d.getTime())) {
+      const msPerYear = 365.25 * 24 * 60 * 60 * 1000;
+      return ((Date.now() - d.getTime()) / msPerYear).toFixed(2);
+    }
+  }
+  return bio.age != null ? Number(bio.age).toFixed(2) : null;
+}
+
+const STAT_LABELS = {
+  gp:"GP", minPct:"Min%", prpg:"PRPG!", dPrpg:"D-PRPG", bpm:"BPM", obpm:"OBPM", dbpm:"DBPM",
+  ortg:"ORtg", drtg:"D-Rtg", usg:"Usg", efg:"eFG", ts:"TS", orb:"OR", drb:"DR", ast:"Ast",
+  tov:"TO", astToRatio:"A/TO", blk:"Blk", stl:"Stl", ftr:"FTR", fc40:"FC/40",
+  dunks:"Dunks", dunkAttempts:"Dunk Att", dunkPct:"Dunk%", rimMakes:"Rim M", rimAttempts:"Rim A",
+  rimPct:"Rim%", nonRim2Makes:"NonRim2 M", nonRim2Attempts:"NonRim2 A", nonRim2Pct:"NonRim2%",
+  ftMakes:"FT", ftAttempts:"FTA", ftPct:"FT%", twoPM:"2PM", twoPA:"2PA", twoPct:"2P%",
+  threePRate:"3PR", threePer100:"3P/100", threePM:"3P", threePA:"3PA", threePct:"3P%", fga:"FGA",
+};
+
+// Which direction is "good" for percentile purposes (used by Strengths/Weaknesses).
+const LOWER_IS_BETTER = new Set(['tov', 'drtg']);
+// min%/dunk%/fc40 removed per request; dunksPerGame and bmi added as computed
+// (non-`stats`-object) getters. scale100:true = raw value is already 0-100;
+// pct:true + no scale100 = stored as a 0-1 fraction (×100 before display).
+const SW_STATS = [
+  { key: 'prpg', label: 'PRPG!' }, { key: 'dPrpg', label: 'D-PRPG' },
+  { key: 'bpm', label: 'BPM' }, { key: 'obpm', label: 'OBPM' }, { key: 'dbpm', label: 'DBPM' },
+  { key: 'ortg', label: 'ORtg' }, { key: 'drtg', label: 'D-Rtg' },
+  { key: 'usg', label: 'Usg', pct: true, scale100: true },
+  { key: 'efg', label: 'eFG', pct: true, scale100: true },
+  { key: 'ts', label: 'TS', pct: true, scale100: true },
+  { key: 'orb', label: 'OR', pct: true, scale100: true },
+  { key: 'drb', label: 'DR', pct: true, scale100: true },
+  { key: 'ast', label: 'Ast', pct: true, scale100: true },
+  { key: 'tov', label: 'TO', pct: true, scale100: true },
+  { key: 'astToRatio', label: 'A/TO', suffix: 'x' },
+  { key: 'blk', label: 'Blk', pct: true, scale100: true },
+  { key: 'stl', label: 'Stl', pct: true, scale100: true },
+  { key: 'ftr', label: 'FTR', pct: true, scale100: true },
+  { key: 'rimPct', label: 'Rim%', pct: true },
+  { key: 'nonRim2Pct', label: 'NonRim2%', pct: true },
+  { key: 'ftPct', label: 'FT%', pct: true },
+  { key: 'twoPct', label: '2P%', pct: true },
+  { key: 'threePRate', label: '3PR', pct: true, scale100: true },
+  { key: 'threePct', label: '3P%', pct: true },
+  { key: 'dunksPerGame', label: 'Dunks/G' },
+  { key: 'bmi', label: 'BMI' },
+];
+
+function getSwValue(player, key) {
+  if (key === 'dunksPerGame') {
+    const d = player.stats?.dunks, gp = player.stats?.gp;
+    return (d != null && gp) ? d / gp : null;
+  }
+  if (key === 'bmi') {
+    const w = player.biography?.weight, h = player.heightIn;
+    if (!w || !h) return null;
+    const lbs = parseFloat(String(w).match(/^\d+/)?.[0]);
+    return lbs ? 703 * lbs / (h * h) : null;
+  }
+  return player.stats?.[key];
+}
+function formatSwValue(descriptor, value) {
+  if (value == null) return '';
+  let v = value;
+  if (descriptor.pct && !descriptor.scale100) v = v * 100;
+  let s = v.toFixed(1);
+  if (descriptor.pct) s += '%';
+  if (descriptor.suffix) s += descriptor.suffix;
+  return s;
+}
+
+function percentileRank(players, position, key, value) {
+  const peers = players.map(p => ({ p, v: getSwValue(p, key) })).filter(x => x.p.position === position && x.v != null);
+  if (peers.length < 5 || value == null) return null;
+  const better = LOWER_IS_BETTER.has(key)
+    ? peers.filter(x => x.v >= value).length
+    : peers.filter(x => x.v <= value).length;
+  return better / peers.length;
+}
+
+// Shot diet: where a player's shots come from (rim / mid-range / three),
+// each with its percentile vs. same-position peers, subscripted.
+function rimRatePct(p) { return p.advanced?.rimRate != null ? p.advanced.rimRate * 100 : null; }
+function midRangeRate(p) {
+  const rim = rimRatePct(p), three = p.stats?.threePRate;
+  return (rim != null && three != null) ? Math.max(0, 100 - rim - three) : null;
+}
+function pctRankGeneric(players, position, value, getter) {
+  const peers = players.map(p => ({ p, v: getter(p) })).filter(x => x.p.position === position && x.v != null);
+  if (peers.length < 5 || value == null) return null;
+  return peers.filter(x => x.v <= value).length / peers.length;
+}
+// Percentile for a stint stat, computed across the flattened pool of ALL
+// stints from same-position players (not narrowed to the same league — with
+// most leagues having only a handful of tracked players, a same-league-only
+// sample would be too small to mean anything; this is a broader "how does
+// this compare to other tracked players' pro-level production" signal).
+const STINT_LOWER_IS_BETTER = new Set(['tov40']);
+function stintPercentile(players, position, key, value) {
+  if (value == null) return null;
+  const pool = [];
+  for (const p of players) {
+    if (p.position !== position) continue;
+    for (const s of (p.proStints || [])) {
+      if (s[key] != null) pool.push(s[key]);
+    }
+  }
+  if (pool.length < 5) return null;
+  const better = STINT_LOWER_IS_BETTER.has(key)
+    ? pool.filter(v => v >= value).length
+    : pool.filter(v => v <= value).length;
+  return Math.round((better / pool.length) * 100);
+}
+function proStintsHtml(players, player) {
+  const stints = player.proStints || [];
+  if (!stints.length) return '<div class="no-prostints">No pro/other-league stints on file.</div>';
+  return stints.map(s => {
+    const leaguePctile = s.leagueStrengthPctile != null ? Math.round(s.leagueStrengthPctile * 100) : null;
+    const fmt = (key, isPct) => {
+      const v = s[key];
+      if (v == null) return '—';
+      const display = isPct ? (v * 100).toFixed(1) + '%' : v.toFixed(1);
+      const pct = stintPercentile(players, player.position, key, v);
+      return `${display}${pct != null ? `<sub style="color:#8A8A8A;">${pct}</sub>` : ''}`;
+    };
+    return `
+      <div class="prostint-card">
+        <div class="prostint-league">
+          <span class="strength">${leaguePctile != null ? `${leaguePctile}th %ile (${s.league}${s.season ? ', ' + s.season : ''})` : `League strength n/a (${s.league}${s.season ? ', ' + s.season : ''})`}</span>
+        </div>
+        <div class="prostint-stats">
+          <span class="k">PTS/40:</span> ${fmt('pts40')}
+          &nbsp; <span class="k">ORB/40:</span> ${fmt('orb40')}
+          &nbsp; <span class="k">DRB/40:</span> ${fmt('drb40')}
+          &nbsp; <span class="k">AST/40:</span> ${fmt('ast40')}<br>
+          <span class="k">TOV/40:</span> ${fmt('tov40')}
+          &nbsp; <span class="k">STL/40:</span> ${fmt('stl40')}
+          &nbsp; <span class="k">BLK/40:</span> ${fmt('blk40')}
+          &nbsp; <span class="k">PER:</span> ${s.per ?? '—'}<br>
+          <span class="k">2P%:</span> ${fmt('2p_pct', true)}
+          &nbsp; <span class="k">3P%:</span> ${fmt('3p_pct', true)}
+          &nbsp; <span class="k">FT%:</span> ${fmt('ft_pct', true)}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// Shot diet as one proportional stacked bar (Cleaning the Glass style) —
+// the shape of shot selection reads faster as one bar than three separate
+// percentile lines, since the three always sum to 100% of shot attempts.
+function shotDietHtml(players, player) {
+  const rim = rimRatePct(player), mid = midRangeRate(player), three = player.stats?.threePRate;
+  if (rim == null || mid == null || three == null) return '';
+  const rimPct = pctRankGeneric(players, player.position, rim, rimRatePct);
+  const midPct = pctRankGeneric(players, player.position, mid, midRangeRate);
+  const threePct = pctRankGeneric(players, player.position, three, p => p.stats?.threePRate);
+  const r = (v) => v != null ? Math.round(v * 100) : null;
+  return `
+    <div class="shotdiet-wrap">
+      <div class="shotdiet-bar">
+        <span class="shotdiet-seg rim" style="width:${rim}%;" title="Rim Rate: ${rim.toFixed(1)}%"></span>
+        <span class="shotdiet-seg mid" style="width:${mid}%;" title="NonRim2 Rate: ${mid.toFixed(1)}%"></span>
+        <span class="shotdiet-seg three" style="width:${three}%;" title="3PAr: ${three.toFixed(1)}%"></span>
+      </div>
+      <div class="shotdiet-legend">
+        <span><span class="dot rim"></span>Rim Rate ${rim.toFixed(1)}%${r(rimPct)!=null?`<sub>${r(rimPct)}</sub>`:''}</span>
+        <span><span class="dot mid"></span>NonRim2 Rate ${mid.toFixed(1)}%${r(midPct)!=null?`<sub>${r(midPct)}</sub>`:''}</span>
+        <span><span class="dot three"></span>3PAr ${three.toFixed(1)}%${r(threePct)!=null?`<sub>${r(threePct)}</sub>`:''}</span>
+      </div>
+    </div>`;
+}
+
+// Percentile bars (Basketball-Reference / Cleaning the Glass style) — every
+// qualifying stat, not just outliers, bar length = percentile, color-graded.
+// Split at the 50th percentile into the existing Strengths/Weaknesses boxes
+// rather than one combined list, to keep the established two-box layout.
+// For players with no usable NCAA stats at all (non-D1 players like Agapy
+// Santos, tracked only via pro-league per-40 stints) — S/W falls back to
+// comparing their per-40 pro numbers against other players' per-40 pro
+// numbers, using the same stintPercentile pool as the Pro Stints cards.
+const STINT_SW_STATS = [
+  { key: 'pts40', label: 'PTS/40' }, { key: 'orb40', label: 'ORB/40' }, { key: 'drb40', label: 'DRB/40' },
+  { key: 'ast40', label: 'AST/40' }, { key: 'tov40', label: 'TOV/40' },
+  { key: 'stl40', label: 'STL/40' }, { key: 'blk40', label: 'BLK/40' },
+  { key: '2p_pct', label: '2P%', pct: true }, { key: '3p_pct', label: '3P%', pct: true }, { key: 'ft_pct', label: 'FT%', pct: true },
+];
+function computeStrengthsWeaknessesFromStint(players, player) {
+  const stints = player.proStints || [];
+  if (!stints.length) return { strengths: [], weaknesses: [], source: null };
+  const primary = stints.reduce((best, s) => (s.mins || 0) > (best.mins || 0) ? s : best, stints[0]);
+  const strengths = [], weaknesses = [];
+  for (const d of STINT_SW_STATS) {
+    const value = primary[d.key];
+    if (value == null) continue;
+    const pct = stintPercentile(players, player.position, d.key, value);
+    if (pct == null) continue;
+    const valueDisplay = d.pct ? (value * 100).toFixed(1) + '%' : value.toFixed(1);
+    const row = { key: d.key, label: d.label, pct, valueDisplay };
+    if (pct >= 50) strengths.push(row); else weaknesses.push(row);
+  }
+  strengths.sort((a, b) => b.pct - a.pct);
+  weaknesses.sort((a, b) => a.pct - b.pct);
+  const source = primary.league + (primary.season ? ` (${primary.season})` : '');
+  return { strengths, weaknesses, source };
+}
+
+function computeStrengthsWeaknesses(players, player) {
+  const hasUsableStats = player.stats && Object.values(player.stats).some(v => v != null);
+  if (!hasUsableStats) return computeStrengthsWeaknessesFromStint(players, player);
+  const strengths = [], weaknesses = [];
+  for (const d of SW_STATS) {
+    const value = getSwValue(player, d.key);
+    const pct = percentileRank(players, player.position, d.key, value);
+    if (pct == null) continue;
+    const row = { key: d.key, label: d.label, pct: Math.round(pct * 100), valueDisplay: formatSwValue(d, value) };
+    if (row.pct >= 50) strengths.push(row); else weaknesses.push(row);
+  }
+  strengths.sort((a, b) => b.pct - a.pct);
+  weaknesses.sort((a, b) => a.pct - b.pct);
+  return { strengths, weaknesses, source: null };
+}
+function pbarRow(row) {
+  return `
+    <div class="pbar-row">
+      <span class="pbar-label">${row.label}</span>
+      <span class="pbar-track"><span class="pbar-fill" style="width:${row.pct}%;"></span></span>
+      <span class="pbar-value">${row.valueDisplay}<sub>${row.pct}</sub></span>
+    </div>`;
+}
+
+// Derived ranks: the source sheet doesn't have explicit "Available Rank" or
+// "Latino Rank" columns, so both are computed here from Overall Rank.
+function computeDerivedRanks(players, player) {
+  const availablePool = players.filter(p => p.availabilitySimple === 'yes' && p.overallRank != null)
+    .sort((a, b) => a.overallRank - b.overallRank);
+  const availableRank = player.availabilitySimple === 'yes'
+    ? availablePool.findIndex(p => p.id === player.id) + 1 : null;
+
+  const latinoPool = players.filter(p => p.latino === true && p.overallRank != null)
+    .sort((a, b) => a.overallRank - b.overallRank);
+  const latinoRank = player.latino === true
+    ? latinoPool.findIndex(p => p.id === player.id) + 1 : null;
+
+  return { availableRank: availableRank || null, latinoRank: latinoRank || null };
+}
+
+function videoSlot(video, label, slotIndex) {
+  const player = video
+    ? `<div class="yt-slot"><iframe src="https://www.youtube.com/embed/${video.id}" title="${video.title}" allowfullscreen></iframe></div>`
+    : `<div class="yt-slot">Youtube Embed of<br>"'${label}' highlight"<br>(populated by the fetch-videos Action)</div>`;
+  const customRow = `
+    <div class="yt-custom-row">
+      <input type="text" placeholder="Paste YouTube URL or ID" data-slot="${slotIndex}" class="yt-custom-input">
+      <button data-slot="${slotIndex}" class="yt-custom-btn">Set</button>
+    </div>
+    <div class="yt-custom-status" data-slot="${slotIndex}"></div>`;
+  return player + customRow;
+}
+
+let _mexSchema = null;
+async function getMexSchema() {
+  if (_mexSchema) return _mexSchema;
+  try {
+    const r = await fetch('data/stats_schema.json');
+    if (r.ok) _mexSchema = await r.json();
+  } catch(e) {}
+  return _mexSchema;
+}
+
+function fmtStatVal(key, val) {
+  if (val == null) return null;
+  const v = Number(val);
+  if (isNaN(v)) return String(val);
+  // Percentage fields stored as 0-1
+  const pctFields = new Set(['2PT%','3P%','FT%','3PAr','FTR','TS%','eFG%','ORB%','DRB%','TRB%','AST%','TOV%','STL%','BLK%','USG%']);
+  if (pctFields.has(key)) return (v * 100).toFixed(1) + '%';
+  if (['AST/TO','Stl+Blk/min'].includes(key)) return v.toFixed(2);
+  if (Number.isInteger(v)) return v;
+  return v.toFixed(1);
+}
+
+function renderInSeasonStats(stats, schema) {
+  if (!stats) return '';
+  const groups = schema?.playerStats?.groups || {
+    'Shooting': ['MIN','FGM','FGA','2PT%','3P%','FT%','3PAr','FTR','TS%','eFG%'],
+    'Rebounding': ['ORB%','DRB%'],
+    'Playmaking': ['AST%','TOV%','AST/TO'],
+    'Defense': ['STL%','BLK%'],
+    'Impact': ['USG%','ORtg','DRtg','PER'],
+  };
+
+  const groupHtml = Object.entries(groups).map(([groupName, keys]) => {
+    const rows = keys.map(k => {
+      const val = stats[k];
+      const display = fmtStatVal(k, val);
+      if (display == null) return '';
+      const color = '';
+      return `<div><span class="k">${k}:</span> <span class="v" style="${color}">${display}</span></div>`;
+    }).filter(Boolean).join('');
+    if (!rows) return '';
+    return `<div style="margin-bottom:6px;">
+      <div style="font-size:11px;font-weight:700;color:#888;margin-bottom:2px;text-transform:uppercase;letter-spacing:.05em;">${groupName}</div>
+      <div class="stat-table">${rows}</div>
+    </div>`;
+  }).join('');
+
+  return `<div class="stats" style="margin-bottom:12px;">
+    <div class="stats-head">2025-26 In-Season Stats</div>
+    ${groupHtml || '<div style="font-size:12px;color:#888;">No stats available.</div>'}
+  </div>`;
+}
+
+function render(player, players, inSeasonStats, mexSchema) {
+  const { strengths, weaknesses, source: swSource } = computeStrengthsWeaknesses(players, player);
+  const { availableRank, latinoRank } = computeDerivedRanks(players, player);
+  const videos = player.videos || [];
+
+  document.getElementById('app').innerHTML = `
+    <div class="grid">
+      <div class="name">
+        <a href="index.html" style="font-size:15px; text-decoration:underline; margin-right:16px;">&larr; Main Menu</a>
+        <h1 style="display:inline;">${player.onRoster ? `<span class="roster-tag">${player.name}</span>` : player.name}</h1>
+        <a class="x-logo-link" href="https://x.com/search?q=${encodeURIComponent(player.name + ' basketball')}&f=live" target="_blank" rel="noopener" title="Search &quot;${player.name}&quot; on X">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        </a>
+      </div>
+
+      <div class="ranktop">
+        <div class="line"><a href="rankings.html?pos=overall">Overall Rank: ${player.overallRank ? '#' + player.overallRank : 'N/A'}</a></div>
+        <div class="line"><a href="rankings.html?pos=${player.position ? player.position.toLowerCase() : 'overall'}">Positional Rank: ${player.positionalRank ? '#' + player.positionalRank : 'N/A'}</a></div>
+        <div class="line"><a href="rankings.html?pos=overall&availability=available">Available Rank: ${availableRank ? '#' + availableRank : 'N/A'}</a></div>
+        <div class="line"><a href="rankings.html?pos=overall&latino=yes">Latino Rank: ${latinoRank ? '#' + latinoRank : 'N/A'}</a></div>
+      </div>
+
+      <div class="sidebar">
+        <div class="sb-search">
+          <input id="searchInput" placeholder="Search:" autocomplete="off">
+          <div class="sb-search-results" id="searchResults"></div>
+        </div>
+        <div class="sb-fields">
+          <div><span class="lab">Position: </span><span class="val">${player.position || '—'}</span></div>
+          <div><span class="lab">Age: </span><span class="val">${computeDecimalAge(player.biography) ?? '—'}</span></div>
+          <div><span class="lab">Height: </span><span class="val">${player.heightDisplay || '—'}</span></div>
+          <div><span class="lab">Weight: </span><span class="val">${player.biography?.weight ?? '—'}</span></div>
+          <div><span class="lab">Last Team: </span><span class="val">${player.team || '—'}</span></div>
+          <div><span class="lab">Agency: </span><span class="val">${player.biography?.agent ?? '—'}</span></div>
+          <div class="avail-edit-row">
+            <span class="lab">Available: </span>
+            <select id="availSelect">
+              <option value="yes" ${player.availabilitySimple === 'yes' ? 'selected' : ''}>Yes</option>
+              <option value="no" ${player.availabilitySimple === 'no' ? 'selected' : ''}>No</option>
+              <option value="unknown" ${player.availabilitySimple === 'unknown' ? 'selected' : ''}>Unknown</option>
+            </select>
+            <input id="availNote" type="text" placeholder="Note (optional)" value="${player.availabilityNote || ''}">
+            <button id="saveAvailBtn">Save</button>
+            <span id="availStatus"></span>
+          </div>
+          <div><span class="lab">Latino: </span><span class="val">${player.latino === true ? 'Yes' : player.latino === false ? 'No' : '—'}</span></div>
+        </div>
+        ${player.biography?.hometown ? `<div class="sb-fields" style="padding-top:0;"><span class="lab">Hometown: </span><span class="val">${player.biography.hometown}</span></div>` : ''}
+        <div id="liteShotCard" style="margin:14px 0;"></div>
+        <div class="compare-section" id="compareSection"></div>
+        <div class="sb-logo">Iowa State<br>Offseason Site</div>
+      </div>
+
+      <div class="video1">${videoSlot(videos[0], player.name, 0)}</div>
+      <div class="video2">${videoSlot(videos[1], player.name, 1)}</div>
+
+      <div class="ranks">
+        <div class="crowd">
+          <div class="box-title">Staff Notes</div>
+          <div id="giscusContainer"></div>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="swrow">
+          <div class="strong">
+            <div class="box-title">Stat Strengths</div>
+            <div class="box-sub">${swSource ? `Per-40, vs. other players\u2019 pro stints (${swSource})` : 'Relative to the position group'}</div>
+            ${strengths.map(pbarRow).join('') || '<div class="box-sub">No standout strengths yet.</div>'}
+          </div>
+
+          <div class="weak">
+            <div class="box-title">Stat Weaknesses</div>
+            <div class="box-sub">${swSource ? `Per-40, vs. other players\u2019 pro stints (${swSource})` : 'Relative to the position group'}</div>
+            ${weaknesses.map(pbarRow).join('') || '<div class="box-sub">No notable weaknesses yet.</div>'}
+          </div>
+        </div>
+
+        ${renderInSeasonStats(inSeasonStats, mexSchema)}
+
+        <div class="stats">
+          <div class="stats-head">NCAA Career Stats/Metrics</div>
+          ${shotDietHtml(players, player)}
+          <div class="stat-table">
+            ${Object.entries(STAT_LABELS).map(([key, label]) => {
+              const v = player.stats?.[key];
+              return v == null ? '' : `<div><span class="k">${label}:</span> <span class="v">${v}</span></div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="prostints">
+          <div class="stats-head" style="font-size:18px;">Pro/Other League Stints (Per-40)</div>
+          ${proStintsHtml(players, player)}
+        </div>
+      </div>
+    </div>
+  `;
+
+  setupSearch(players);
+  loadGiscus(player);
+  setupAvailabilitySave(player);
+  setupCustomVideo(player);
+  renderCompareTo(players, player);
+}
+
+// ---- Compare To: best-available / best-available-Latino / Last Season /
+// Current Roster, each filtered to this player's own position, top 3 by rank.
+function compareGroupHtml(label, list) {
+  const cards = list.map(p => `
+    <a class="compare-player" href="player.html?id=${p.id}">
+      ${p.photoUrl ? `<img src="${p.photoUrl}" alt="${p.name}">` : `<div class="noimg">?</div>`}
+      <div class="cname">${p.name.split(' ').pop()}</div>
+    </a>`).join('');
+  return `
+    <div class="compare-group">
+      <div class="compare-group-label">${label}</div>
+      ${list.length ? `<div class="compare-players">${cards}</div>` : `<div class="compare-empty">None yet.</div>`}
+    </div>`;
+}
+
+// Explicit, deliberate list — not derived from any stat or bio-text match,
+// since that previously matched anyone whose bio happened to mention
+// "Iowa State Cyclones" (including unrelated context like a verbal-agreement
+// note), not the actual intended group.
+const PRIOR_ROSTER_IDS = new Set(SITE.priorRosterIds || []);
+
+function renderCompareTo(players, player) {
+  const pos = player.position;
+  const samePos = players.filter(p => p.position === pos && p.id !== player.id);
+
+  const top3 = (arr, key) => arr.filter(p => p[key] != null).sort((a, b) => a[key] - b[key]).slice(0, 3);
+
+  const bestAvailable = top3(samePos.filter(p => p.availabilitySimple === 'yes'), 'positionalRank');
+  const bestAvailableLatino = top3(samePos.filter(p => p.availabilitySimple === 'yes' && p.latino === true), 'positionalRank');
+  const priorRoster = top3(samePos.filter(p => PRIOR_ROSTER_IDS.has(p.id)), 'positionalRank');
+  const currentRoster = samePos.filter(p => p.onRoster).slice(0, 3);
+
+  document.getElementById('compareSection').innerHTML = `
+    <div class="compare-title">Compare To (${pos || '—'})</div>
+    ${compareGroupHtml('Best Available', bestAvailable)}
+    ${compareGroupHtml('Best Available Latino', bestAvailableLatino)}
+    ${compareGroupHtml('Last Season', priorRoster)}
+    ${compareGroupHtml('Current Roster', currentRoster)}
+  `;
+}
+
+function setupCustomVideo(player) {
+  document.querySelectorAll('.yt-custom-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const slot = parseInt(btn.dataset.slot, 10);
+      const input = document.querySelector(`.yt-custom-input[data-slot="${slot}"]`);
+      const status = document.querySelector(`.yt-custom-status[data-slot="${slot}"]`);
+      const videoId = extractYouTubeId(input.value);
+      if (!videoId) { status.textContent = "Couldn't read a video ID from that."; return; }
+      status.textContent = 'Saving...';
+      const result = await saveCustomVideo(player.id, slot, videoId);
+      status.textContent = result.message;
+    });
+  });
+}
+
+function setupAvailabilitySave(player) {
+  document.getElementById('saveAvailBtn').addEventListener('click', async () => {
+    const select = document.getElementById('availSelect');
+    const noteInput = document.getElementById('availNote');
+    const status = document.getElementById('availStatus');
+    const newSimple = select.value;
+    const newNote = noteInput.value.trim();
+    status.textContent = 'Saving...';
+    const result = await saveAvailabilityToGitHub(player.id, newSimple, newNote);
+    status.textContent = result.message;
+    if (result.ok) {
+      player.availabilitySimple = newSimple;
+      player.availabilityNote = newNote || null;
+    }
+  });
+}
+
+// ---- Community notes: real, shared comments via giscus (GitHub Discussions) ----
+// Requires one-time setup on github.com before this works:
+//   1. Repo Settings -> General -> Features -> check "Discussions"
+//   2. On the repo's Discussions tab, create a category (e.g. "Player Comments"),
+//      format = Announcement, so only giscus's bot can open new threads
+//   3. Install the giscus app for this repo: https://github.com/apps/giscus
+//   4. Go to https://giscus.app, enter ${SITE.repo.owner}/${SITE.repo.name}, pick that category
+//      -> it generates real values for GISCUS_REPO_ID / GISCUS_CATEGORY_ID below
+const GISCUS_REPO_ID = '';
+const GISCUS_CATEGORY = 'Player Comments';        // must match the category name from step 2
+const GISCUS_CATEGORY_ID = '';
+
+function loadGiscus(player) {
+  const container = document.getElementById('giscusContainer');
+  if (!container) return;
+  if (!SITE.staffNotes.giscus) { container.textContent = SITE.staffNotes.offMessage; return; }
+  container.innerHTML = '';
+  const script = document.createElement('script');
+  script.src = 'https://giscus.app/client.js';
+  script.setAttribute('data-repo', `${REPO_OWNER}/${REPO_NAME}`);
+  script.setAttribute('data-repo-id', GISCUS_REPO_ID);
+  script.setAttribute('data-category', GISCUS_CATEGORY);
+  script.setAttribute('data-category-id', GISCUS_CATEGORY_ID);
+  // "specific" + a per-player term (not the default "pathname") — every player
+  // shares the same physical file (player.html?id=X), so pathname mapping would
+  // incorrectly dump every player's comments into one shared thread.
+  script.setAttribute('data-mapping', 'specific');
+  script.setAttribute('data-term', `player-${player.id}`);
+  script.setAttribute('data-strict', '1'); // avoid fuzzy-matching similar player names to the wrong thread
+  script.setAttribute('data-reactions-enabled', '0');
+  script.setAttribute('data-emit-metadata', '0');
+  script.setAttribute('data-input-position', 'top');
+  script.setAttribute('data-theme', 'dark_dimmed');
+  script.setAttribute('data-lang', 'en');
+  script.crossOrigin = 'anonymous';
+  script.async = true;
+  container.appendChild(script);
+}
+
+function setupSearch(players) {
+  const input = document.getElementById('searchInput');
+  const results = document.getElementById('searchResults');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { results.innerHTML = ''; return; }
+    const matches = players.filter(p => p.name.toLowerCase().includes(q)).slice(0, 6);
+    results.innerHTML = matches.map(p => `<a href="player.html?id=${p.id}">${p.onRoster ? `<span class="roster-tag">${p.name}</span>` : p.name}</a>`).join('');
+  });
+}
+
+const playerId = new URLSearchParams(location.search).get('id');
+function fetchJsonOrThrow(path) {
+  return fetch(path + '?v=' + Date.now()).then(r => {
+    if (!r.ok) throw new Error(`${path} returned HTTP ${r.status} — check it exists at that exact path in the repo`);
+    return r.json().catch(() => { throw new Error(`${path} responded but wasn't valid JSON`); });
+  });
+}
+Promise.all([
+  fetchJsonOrThrow('data/players_index.json'),
+  fetchJsonOrThrow('data/players_detail.json'),
+  fetch('data/team_data.json').then(r => r.ok ? r.json() : null).catch(() => null),
+])
+  .then(([indexData, detailData, mexData]) => {
+    const detailById = new Map(detailData.map(d => [d.id, d]));
+    const players = indexData.map(p => ({ ...p, ...(detailById.get(p.id) || {}) }));
+    const player = players.find(p => p.id === playerId);
+    if (!player) {
+      document.getElementById('app').innerHTML = `<div class="notfound">Player not found: ${playerId || '(no id given)'}</div>`;
+      return;
+    }
+
+    // Cross-reference against team_data.json by name
+    let inSeasonStats = null;
+    if (mexData?.players) {
+      const lookup = mexData.nameLookup || {};
+      const pname = player.name?.toLowerCase();
+      // Try exact name match first, then abbreviated (e.g. "J. Smith")
+      const parts = player.name?.split(/\s+/) || [];
+      const abbrevKey = parts.length >= 2
+        ? `${parts[0][0].toLowerCase()}. ${parts[parts.length - 1].toLowerCase()}`
+        : null;
+      const matchedName = lookup[pname] || (abbrevKey && lookup[abbrevKey]);
+      if (matchedName) {
+        inSeasonStats = mexData.players.find(p => p.Player === matchedName) || null;
+      }
+    }
+
+    getMexSchema().then(schema => render(player, players, inSeasonStats, schema));
+  })
+  .catch(err => {
+    console.error('Could not load player data', err);
+    document.getElementById('app').innerHTML = `<div class="notfound">Could not load player data: ${err.message}</div>`;
+  });
+</script>
+<style>
+  .site-credit {
+    position: fixed; bottom: 6px; right: 10px; font-family: 'Lora', serif; font-size: 11px;
+    color: #4A4A4A; text-align: right; z-index: 1000; pointer-events: none; line-height: 1.3;
+  }
+  .site-credit .sc-sub { display: block; font-size: 9px; color: #333; }
+</style>
+<div class="site-credit">Hilton Hub<span class="sc-sub">Iowa State Basketball</span></div>
+<script>
+function normName(s) {
+  return String(s || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[.,'’\-]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w))
+    .join(' ');
+}
+
+(async function initPlayerLiteShotChart() {
+  const ZONES_CFG = {
+    "Restricted Area":        { lx: 0,    ly: 18,  path: "M -40 -47.5 L -40 0 A 40 40 0 0 0 40 0 L 40 -47.5 Z" },
+    "Paint (Non-RA)":         { lx: 0,    ly: 98,  path: "M -80 -47.5 L -80 142.5 L 80 142.5 L 80 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 1 -40 0 L -40 -47.5 Z" },
+    "Left Baseline Mid":      { lx: -145, ly: 20,  path: "M -220 -47.5 L -80 -47.5 L -80 85 L -220 85 Z" },
+    "Right Baseline Mid":     { lx: 145,  ly: 20,  path: "M 80 -47.5 L 220 -47.5 L 220 85 L 80 85 Z" },
+    "Left Elbow / Wing Mid":  { lx: -135, ly: 145, path: "M -220 85 L -80 85 L -80 142.5 L -75 225 L -165 170 A 237.5 237.5 0 0 1 -220 92.5 Z" },
+    "Right Elbow / Wing Mid": { lx: 135,  ly: 145, path: "M 80 85 L 220 85 L 220 92.5 A 237.5 237.5 0 0 1 165 170 L 75 225 L 80 142.5 Z" },
+    "Center Mid-Range":       { lx: 0,    ly: 190, path: "M -80 142.5 L 80 142.5 L 75 225 A 237.5 237.5 0 0 1 -75 225 Z" },
+    "Left Corner 3":          { lx: -235, ly: 22,  path: "M -250 -47.5 L -220 -47.5 L -220 92.5 L -250 92.5 Z" },
+    "Right Corner 3":         { lx: 235,  ly: 22,  path: "M 220 -47.5 L 250 -47.5 L 250 92.5 L 220 92.5 Z" },
+    "Left Wing 3":            { lx: -175, ly: 255, path: "M -250 92.5 L -220 92.5 A 237.5 237.5 0 0 0 -165 170 L -85 222 L -115 422.5 L -250 422.5 Z" },
+    "Right Wing 3":           { lx: 175,  ly: 255, path: "M 220 92.5 L 250 92.5 L 250 422.5 L 115 422.5 L 85 222 L 165 170 A 237.5 237.5 0 0 0 220 92.5 Z" },
+    "Center / Top 3":         { lx: 0,    ly: 300, path: "M -85 222 A 237.5 237.5 0 0 0 85 222 L 115 422.5 L -115 422.5 Z" }
+  };
+
+  function getHeat(diff) {
+    if (diff >= 5) return { fill: '#D81F2A', txt: '#FFFFFF' };
+    if (diff >= 2) return { fill: '#F07D7B', txt: '#111111' };
+    if (diff > -2) return { fill: '#EAECEF', txt: '#111111' };
+    if (diff > -5) return { fill: '#7BAFD4', txt: '#111111' };
+    return { fill: '#004B8D', txt: '#FFFFFF' };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const qName = params.get('name');
+  const qId = params.get('id');
+
+  const [d27, d26, idxResp] = await Promise.all([
+    fetch('data/league_lite_shots_2026-27.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('data/league_lite_shots_2025-26.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('data/players_index.json?v=' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => [])
+  ]);
+
+  let targetName = (qName || '').trim();
+  if (!targetName && qId) {
+    const arr = Array.isArray(idxResp) ? idxResp : Object.values(idxResp);
+    const hit = arr.find(p => String(p.id) === String(qId));
+    if (hit) targetName = hit.name;
+  }
+  if (!targetName) {
+    const h1 = document.querySelector('#app h1, #app .player-name');
+    if (h1) targetName = h1.textContent.trim();
+  }
+  if (!targetName) return;
+
+  const findIn = (ds) => ds?.players?.find(p => normName(p.name) === normName(targetName));
+  const p27 = findIn(d27);
+  const p26 = findIn(d26);
+  if (!p27 && !p26) return;
+
+  const appEl = document.getElementById('app');
+  if (qName && appEl && (!appEl.innerHTML.trim() || appEl.textContent.includes('not found'))) {
+    const pObj = p27 || p26;
+    appEl.innerHTML = `<div style="max-width:1050px;margin:16px auto;padding:0 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--primary);padding-bottom:6px;margin-bottom:10px;">
+        <div>
+          <h1 style="margin:0;font-family:'Oswald',sans-serif;font-size:22px;color:var(--primary);">${pObj.name}</h1>
+          <div style="font-size:12px;color:#555;font-weight:600;">${pObj.team} (${pObj.abbrev || 'D-I'})</div>
+        </div>
+        <div style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;display:flex;gap:10px;">
+          <a href="team.html?team=${encodeURIComponent(pObj.abbrev || pObj.team)}" style="color:var(--ink);">Team Shot Profile</a>
+          <a href="index.html" style="color:#666;">← Home</a>
+        </div>
+      </div>
+      <div id="liteShotCard"></div>
+    </div>`;
+  }
+  function renderSeason(szn) {
+    const ds = szn === '2026-27' ? d27 : d26;
+    const pObj = szn === '2026-27' ? p27 : p26;
+    const host = document.getElementById('liteShotCard');
+    if (!host || !ds || !pObj) return;
+
+    const lgZ = ds.leagueZones || {};
+    let totM = 0, totA = 0, m3 = 0, a3 = 0;
+    Object.entries(pObj.zones).forEach(([z, [m, a]]) => {
+      totM += m; totA += a;
+      if (z.includes('3')) { m3 += m; a3 += a; }
+    });
+    const m2 = totM - m3, a2 = totA - a3;
+    const efg = totA ? (((totM + 0.5 * m3) / totA) * 100).toFixed(1) : '0.0';
+    const threePar = totA ? ((a3 / totA) * 100).toFixed(1) : '0.0';
+
+    let poly = '', lbl = '', rows = '';
+    Object.entries(ZONES_CFG).forEach(([z, cfg]) => {
+      const [m, a] = pObj.zones[z] || [0, 0];
+      const [lm, la] = lgZ[z] || [0, 0];
+      const pct = a > 0 ? (m / a) * 100 : 0;
+      const lgPct = la > 0 ? (lm / la) * 100 : 40;
+      const diff = a > 0 ? (pct - lgPct) : 0;
+      const share = totA > 0 ? (a / totA) * 100 : 0;
+      const c = a > 0 ? getHeat(diff) : { fill: '#F4F4F4', txt: '#888' };
+      const isCorner = z.includes('Corner');
+
+      poly += `<path d="${cfg.path}" fill="${c.fill}" stroke="#FFFFFF" stroke-width="1.5"/>`;
+      lbl += `<g transform="translate(${cfg.lx},${cfg.ly})" pointer-events="none">
+        <text x="0" y="-3" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${isCorner ? 12 : 15}" font-weight="700" fill="${c.txt}">${a ? pct.toFixed(1)+'%' : '—'}</text>
+        <text x="0" y="9" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${isCorner ? 9 : 10.5}" font-weight="600" fill="${c.txt}">${isCorner ? share.toFixed(0)+'% sh' : m+'/'+a+' ('+share.toFixed(0)+'%)'}</text>
+      </g>`;
+
+      const dCol = diff >= 2 ? '#18AF4A' : (diff <= -2 ? '#D81F2A' : '#666');
+      rows += `<tr>
+        <td style="padding:2px 5px;border-bottom:1px solid #E2E5E9;font-weight:600;">${z}</td>
+        <td style="padding:2px 5px;border-bottom:1px solid #E2E5E9;text-align:right;">${m}-${a}</td>
+        <td style="padding:2px 5px;border-bottom:1px solid #E2E5E9;text-align:right;font-weight:700;">${a ? pct.toFixed(1)+'%' : '—'}</td>
+        <td style="padding:2px 5px;border-bottom:1px solid #E2E5E9;text-align:right;">${share.toFixed(1)}%</td>
+        <td style="padding:2px 5px;border-bottom:1px solid #E2E5E9;text-align:right;color:${dCol};font-weight:700;">${a ? (diff>=0?'+':'')+diff.toFixed(1)+'%' : '—'}</td>
+      </tr>`;
+    });
+
+    const court = `<g fill="none" stroke="#222" stroke-width="1.5">
+      <rect x="-250" y="-47.5" width="500" height="470"/>
+      <rect x="-80" y="-47.5" width="160" height="190"/>
+      <circle cx="0" cy="142.5" r="60"/>
+      <path d="M -220 -47.5 L -220 92.5 A 237.5 237.5 0 0 0 220 92.5 L 220 -47.5"/>
+      <circle cx="0" cy="0" r="7.5" stroke="#D81F2A" stroke-width="2"/>
+    </g>`;
+
+    const toggleHtml = (p27 && p26) ? `
+      <select id="liteSznSel" style="font-family:'Lora',serif;font-size:11px;padding:1px 5px;border:1px solid #CCC;">
+        <option value="2026-27" ${szn==='2026-27'?'selected':''}>2026-27</option>
+        <option value="2025-26" ${szn==='2025-26'?'selected':''}>2025-26</option>
+      </select>` : `<span style="font-size:11px;color:#666;">${szn}</span>`;
+
+    host.innerHTML = `
+      <div style="border:1px solid #D5D9DF;padding:10px 12px;background:#FFF;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;color:var(--ink);">D-I Shot Chart (${pObj.team})</div>
+          ${toggleHtml}
+        </div>
+        <div style="font-size:11px;color:#444;font-weight:600;margin-bottom:8px;">
+          FGM-FGA: ${totM}-${totA} (${totA ? ((totM/totA)*100).toFixed(1) : 0}%) · eFG%: ${efg}% · 2PT: ${m2}-${a2} (${a2 ? ((m2/a2)*100).toFixed(1) : 0}%) · 3PT: ${m3}-${a3} (${a3 ? ((m3/a3)*100).toFixed(1) : 0}%) · 3PAr: ${threePar}%
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
+          <div style="flex:0 0 300px;max-width:100%;">
+            <svg viewBox="-250 -47.5 500 470" style="width:100%;height:auto;display:block;border:1px solid #E2E5E9;background:#FAFAFA;">
+              ${poly}${court}${lbl}
+            </svg>
+          </div>
+          <div style="flex:1;min-width:260px;overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+              <thead>
+                <tr style="background:#F5F7FA;color:#666;font-family:'Oswald',sans-serif;">
+                  <th style="padding:3px 5px;text-align:left;border-bottom:1px solid #E2E5E9;">Zone</th>
+                  <th style="padding:3px 5px;text-align:right;border-bottom:1px solid #E2E5E9;">FGM-FGA</th>
+                  <th style="padding:3px 5px;text-align:right;border-bottom:1px solid #E2E5E9;">FG%</th>
+                  <th style="padding:3px 5px;text-align:right;border-bottom:1px solid #E2E5E9;">Share%</th>
+                  <th style="padding:3px 5px;text-align:right;border-bottom:1px solid #E2E5E9;">vs LG</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      </div>`;
+
+    const sel = document.getElementById('liteSznSel');
+    if (sel) sel.addEventListener('change', () => renderSeason(sel.value));
+  }
+
+  renderSeason(p27 ? '2026-27' : '2025-26');
+})();
+</script>
+</body>
+</html>
