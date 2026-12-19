@@ -1,12 +1,133 @@
 {
  "meta": {
   "season": "2026-27",
-  "focusTeam": "",
-  "focusTeamId": null,
-  "fetched_at": "",
+  "focusTeam": "ISU",
+  "focusTeamId": 66,
+  "fetched_at": "2026-12-19T23:51:16Z",
   "placeholder": true
  },
- "playerXref": {},
+ "playerXref": {
+  "T. Singleton": {
+   "id": "tre-singleton",
+   "espnId": 5226071,
+   "name": "Tre Singleton",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5226071.png",
+   "position": "Forward",
+   "overallRank": null
+  },
+  "R. Prather Jr.": {
+   "id": "ryan-prather-jr",
+   "espnId": 5108062,
+   "name": "Ryan Prather Jr.",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5108062.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "T. Lipsey": {
+   "id": "tamin-lipsey",
+   "espnId": 5106254,
+   "name": "Tamin Lipsey",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5106254.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "J. Batemon": {
+   "id": "jamarion-batemon",
+   "espnId": 5217196,
+   "name": "Jamarion Batemon",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5217196.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "B. Buchanan": {
+   "id": "blake-buchanan",
+   "espnId": 5079838,
+   "name": "Blake Buchanan",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5079838.png",
+   "position": "Forward",
+   "overallRank": null
+  },
+  "L. Bond III": {
+   "id": "leon-bond-iii",
+   "espnId": 4838704,
+   "name": "Leon Bond III",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/4838704.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "J. Johnson": {
+   "id": "jaquan-johnson",
+   "espnId": 5241360,
+   "name": "Jaquan Johnson",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5241360.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "D. Pleta": {
+   "id": "dominykas-pleta",
+   "espnId": 5281369,
+   "name": "Dominykas Pleta",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5281369.png",
+   "position": "Forward",
+   "overallRank": null
+  },
+  "T. Manning": {
+   "id": "taj-manning",
+   "espnId": 5106266,
+   "name": "Taj Manning",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5106266.png",
+   "position": "Forward",
+   "overallRank": null
+  },
+  "X. Mitchell": {
+   "id": "xzavion-mitchell",
+   "espnId": 5101856,
+   "name": "Xzavion Mitchell",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5101856.png",
+   "position": "Forward",
+   "overallRank": null
+  },
+  "D. Rinaldo-Komlan": {
+   "id": "dorian-rinaldo-komlan",
+   "espnId": 5326116,
+   "name": "Dorian Rinaldo-Komlan",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5326116.png",
+   "position": "Forward",
+   "overallRank": null
+  },
+  "Y. Gray Jr.": {
+   "id": "yusef-gray-jr",
+   "espnId": 5210825,
+   "name": "Yusef Gray Jr.",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5210825.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "A. Rise": {
+   "id": "anthony-rise",
+   "espnId": 5311915,
+   "name": "Anthony Rise",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5311915.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "C. Wiggins": {
+   "id": "christian-wiggins",
+   "espnId": 5308434,
+   "name": "Christian Wiggins",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5308434.png",
+   "position": "Guard",
+   "overallRank": null
+  },
+  "K. Toure": {
+   "id": "killyan-toure",
+   "espnId": 5248302,
+   "name": "Killyan Toure",
+   "photoUrl": "https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/5248302.png",
+   "position": "Guard",
+   "overallRank": null
+  }
+ },
  "duos": [],
  "trios": [],
  "quads": [],

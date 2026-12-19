@@ -548,12 +548,12 @@ async function renderSeasonSplits() {
         { lbl: '1st H', keys: ['h1', 'half1', '1st_half', 'first_half'], sep: true },
         { lbl: '2nd H', keys: ['h2', 'half2', '2nd_half', 'second_half'] }
       ], r5, false) +
-      buildSection('BY QUARTER', [
+      (SITE.periods.regulation === 4 ? buildSection('BY QUARTER', [
         { lbl: 'Q1', keys: ['q1', 'Q1', 'period_1'] },
         { lbl: 'Q2', keys: ['q2', 'Q2', 'period_2'] },
         { lbl: 'Q3', keys: ['q3', 'Q3', 'period_3'] },
         { lbl: 'Q4', keys: ['q4', 'Q4', 'period_4'] }
-      ], r5.slice(0, 3), false) +
+      ], r5.slice(0, 3), false) : '') +
       buildSection('OPPONENT STRENGTH', [
         { lbl: 'vs Elite', keys: ['vs_elite', 'elite', 'top'] },
         { lbl: 'vs Mid', keys: ['vs_mid', 'mid', 'middle'] },
@@ -4315,7 +4315,7 @@ async function buildRotationPlaceholders() {
       if (priTot > 0) {
         const risers = merged.filter(x => x.delta >= 4).sort((a, b) => b.delta - a.delta).slice(0, 3);
         const fallers = merged.filter(x => x.delta <= -4).sort((a, b) => a.delta - b.delta).slice(0, 3);
-        const fmtShort = nm => { const pts = (nameLookup[nm] || nm).split(' '); return pts.length > 1 ? pts.at(0).at(0) + '. ' + pts.at(-1) : nm; };
+        const fmtShort = nm => SITE.shortName(nameLookup[nm] || nm);
         const upTxt = risers.length ? ('<span style="color:var(--ink);font-weight:700;">&#9650;</span> ' + risers.map(r => `${esc(fmtShort(r.fullName))} (+${r.delta.toFixed(0)}%)`).join(', ')) : '';
         const dnTxt = fallers.length ? ('<span style="color:var(--red);font-weight:700;">&#9660;</span> ' + fallers.map(f => `${esc(fmtShort(f.fullName))} (${f.delta.toFixed(0)}%)`).join(', ')) : '';
         if (upTxt || dnTxt) {
@@ -4328,7 +4328,7 @@ async function buildRotationPlaceholders() {
       function rotCard(item) {
         const displayName = nameLookup[item.fullName] || item.fullName;
         const parts = displayName.split(' ');
-        const shortName = parts.length > 1 ? `${parts.at(0).at(0)}. ${parts.at(-1)}` : (parts.at(0) || '');
+        const shortName = SITE.shortName(displayName);
         const cleanDisp = normKey(displayName);
         const dPts = cleanDisp.split(' ');
         const flDisp = dPts.length >= 2 ? `${dPts.at(0)} ${dPts.at(-1)}` : cleanDisp;
@@ -5378,7 +5378,7 @@ async function renderLastGameRecap() {
 
     const avatarNode = (fullNm, size = 24) => {
       const u = getPhoto(fullNm);
-      const last = String(fullNm || '').replace(/,\s*(jr|sr|ii|iii|iv|v)\.?$/i, '').split(' ').pop();
+      const last = SITE.lastName(fullNm);
       const wrap = h('div', 'text-align:center;min-width:0;');
       if (u) {
         const img = h('img', 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;object-position:top;border:1.5px solid var(--border);display:block;margin:0 auto;');
@@ -5703,7 +5703,7 @@ const mPts = gShots.filter(s => Number(s.p) === pNum && s.side === 'off' && Numb
 const oPts = gShots.filter(s => Number(s.p) === pNum && s.side === 'def' && Number(s.made) === 1).reduce((a, s) => a + (Number(s.val) || 2), 0)
 + gFts.filter(f => Number(f.p) === pNum && f.side === 'def' && Number(f.made) === 1).length;
 isuTot += mPts; oppTot += oPts;
-return { lbl: pNum <= 4 ? ('Q' + pNum) : ('OT' + (pNum - 4)), mPts, oPts };
+return { lbl: SITE.periods.label(pNum), mPts, oPts };
 });
 const calc4F = (side) => {
 const pA = gPoss.filter(p => p.side === side);
@@ -5791,7 +5791,7 @@ logoNode(oppAb)
 ));
 el.appendChild(h('table', 'width:100%;border-collapse:collapse;font-size:9.5px;text-align:right;margin-bottom:6px;',
 h('thead', '', h('tr', 'border-bottom:1px solid var(--border);color:var(--muted);',
-h('th', 'text-align:left;', 'QTR'), ...qCols.map(q => h('th', '', q.lbl)), h('th', '', 'TOT')
+h('th', 'text-align:left;', SITE.periods.name.toUpperCase()), ...qCols.map(q => h('th', '', q.lbl)), h('th', '', 'TOT')
 )),
 h('tbody', '',
 h('tr', '', h('td', 'text-align:left;font-weight:700;color:var(--ink);', 'ISU'), ...qCols.map(q => h('td', '', q.mPts)), h('td', 'font-weight:700;', isuTot)),
@@ -6167,7 +6167,7 @@ async function runWowy() {
   const roster = window._wowyRosterList || new Array();
   const selectedObjs = selectedKeys.map(k => {
     const found = roster.find(r => r.key === k) || { key: k, name: k, scIds: new Set() };
-    const last = String(found.name || '').replace(/,\s*(jr|sr|ii|iii|iv|v)\.?$/i, '').split(' ').pop();
+    const last = SITE.lastName(found.name);
     return { ...found, last, photo: getPhoto(found.name), ids: Array.from(found.scIds) };
   });
 

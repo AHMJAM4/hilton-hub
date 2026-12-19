@@ -59,8 +59,8 @@ function buildQuickSplitInsights(shots, fts, tovs, poss, isTeam) {
 
   evalPair('Home', x => x.loc === 'Home', 'Away', x => x.loc === 'Away');
   evalPair('Wins', x => x.wl === 'W', 'Losses', x => x.wl === 'L');
-  evalPair('Reg Season', x => x.st === 'Regular Season', 'Showcase', x => x.st === 'Showcase');
-  evalPair('1st Half', x => x.p <= 2, '2nd Half', x => x.p >= 3 && x.p <= 4);
+  evalPair('Non-Conference', x => x.st === 'Non-Conference', 'Conference', x => x.st === 'Conference');
+  evalPair('1st Half', x => SITE.periods.matches('H1', x.p), '2nd Half', x => SITE.periods.matches('H2', x.p));
 
   if (!bullets.length) return '';
   return `
@@ -75,7 +75,7 @@ function buildQuickSplitInsights(shots, fts, tovs, poss, isTeam) {
 function buildShotTypeTableHtml(shots) {
   const buckets = [
     { name: 'Rim / Layups / Dunks', fn: s => /(layup|dunk|tip|alley)/i.test(s.sub || '') },
-    { name: 'Catch & Shoot Jumpers', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
+    { name: 'Jumpers (no dribble tag)', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
     { name: 'Pullup / Step-Back', fn: s => /(pullup|step back|fadeaway)/i.test(s.sub || '') },
     { name: 'Floaters / Hooks / Post', fn: s => /(floating|hook|bank|turnaround)/i.test(s.sub || '') },
   ];
@@ -481,7 +481,7 @@ function buildGameMenu() {
   const rows = games.map(g => {
     const isInc = _incGames.has(g.id);
     const isExc = _excGames.has(g.id);
-    const bsLink = `<a href="boxscore.html?game=${encodeURIComponent(g.id)}&season=${encodeURIComponent(typeof currentSeason !== 'undefined' ? currentSeason : '2025-26')}" onclick="event.stopPropagation()" style="margin-left:auto;color:var(--accent);font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;padding:1px 5px;border:1px solid #444;">Box ?</a>`;
+    const bsLink = `<a href="boxscore.html?game=${encodeURIComponent(g.id)}&season=${encodeURIComponent(typeof currentSeason !== 'undefined' ? currentSeason : SITE.currentSeason)}" onclick="event.stopPropagation()" style="margin-left:auto;color:var(--accent);font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;padding:1px 5px;border:1px solid #444;">Box ?</a>`;
       return `<div class="sc-game-row" style="display:flex;align-items:center;gap:6px;">
       <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isExc ? 'var(--muted);text-decoration:line-through' : 'var(--text)'};" title="${g.label}">${g.label}</span>
       <div style="display:flex;gap:3px;flex-shrink:0;">
@@ -526,7 +526,7 @@ function buildPlayerExtraCards(pid, playerName, playerShots, allOffShots, allOff
 
   const buckets = [
     { name: 'Rim / Layups / Dunks', fn: s => /(layup|dunk|tip|alley)/i.test(s.sub || '') },
-    { name: 'Catch & Shoot Jumpers', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
+    { name: 'Jumpers (no dribble tag)', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
     { name: 'Pullup / Step-Back', fn: s => /(pullup|step back|fadeaway)/i.test(s.sub || '') },
     { name: 'Floaters / Hooks / Post', fn: s => /(floating|hook|bank|turnaround)/i.test(s.sub || '') },
   ];
@@ -720,6 +720,8 @@ function classifyCbbZone(s) {
   return 'Top of Key 3';
 }
 
+// Fallback values from the source site's league (G League). The pipeline's
+// Division I numbers replace them when the shot data loads.
 const LG_ZONE_BENCH = {
   'Restricted Area': 0.655, 'Paint (Non-RA)': 0.435,
   'Left Baseline Mid': 0.405, 'Right Baseline Mid': 0.405,
@@ -765,7 +767,7 @@ async function loadShotSeason() {
     window._seasonUrlApplied = true;
     _sznEl.value = _reqSzn;
   }
-  const season = _sznEl?.value || '2025-26';
+  const season = _sznEl?.value || SITE.currentSeason;
   const grid = document.getElementById('scGrid');
   grid.innerHTML = `<div style="color:var(--muted);font-size:12px;">Loading ${season} shot data...</div>`;
 
@@ -776,6 +778,8 @@ async function loadShotSeason() {
     ]);
     if (!sResp.ok) throw new Error(`HTTP ${sResp.status}`);
     _shotData = await sResp.json();
+    // League zone benchmarks come with the data; the table above is only the fallback.
+    if (_shotData && _shotData.zoneBench) Object.assign(LG_ZONE_BENCH, _shotData.zoneBench);
 
     _teamOffBench = computeTeamBenchmarks(_shotData.shots || [], 'off');
     _teamDefBench = computeTeamBenchmarks(_shotData.shots || [], 'def');
@@ -1209,10 +1213,7 @@ function renderShotPage() {
     if (locVal !== 'ALL' && s.loc && s.loc !== locVal) return false;
     if (outVal !== 'ALL' && s.wl && s.wl !== outVal) return false;
     if (lastNVal !== 'ALL' && s.gord && s.gord < minOrder) return false;
-    if (periodVal === 'H1' && s.p > 2) return false;
-    if (periodVal === 'H2' && (s.p < 3 || s.p > 4)) return false;
-    if (periodVal === 'OT' && s.p <= 4) return false;
-    if (['1', '2', '3', '4'].includes(periodVal) && s.p !== Number(periodVal)) return false;
+    if (!SITE.periods.matches(periodVal, s.p)) return false;
 
     if (shotTypeVal !== 'ALL') {
       const sub = (s.sub || '').toLowerCase();
@@ -1476,10 +1477,7 @@ function matchBaseFilters(item, gameVal, segVal, locVal, outVal, minOrder, perio
   if (locVal !== 'ALL' && item.loc && item.loc !== locVal) return false;
   if (outVal !== 'ALL' && item.wl && item.wl !== outVal) return false;
   if (minOrder > 0 && item.gord && item.gord < minOrder) return false;
-  if (periodVal === 'H1' && item.p > 2) return false;
-  if (periodVal === 'H2' && (item.p < 3 || item.p > 4)) return false;
-  if (periodVal === 'OT' && item.p <= 4) return false;
-  if (['1', '2', '3', '4'].includes(periodVal) && item.p !== Number(periodVal)) return false;
+  if (!SITE.periods.matches(periodVal, item.p)) return false;
   return true;
 }
 

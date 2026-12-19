@@ -140,6 +140,13 @@
   .board-row .n { margin-right: 6px; }
   .board-empty { font-size: 14px; font-weight: 400; color: #6A6A6A; }
   .roster-tag { background: var(--accent); color: var(--on-accent); padding: 0 3px; }
+  /* A roster of more than 12 is shown eight to a row. */
+  .roster-block.roster-wide { width: 580px; }
+  .top:has(.roster-wide) .wordmark-wrap { width: calc(100% - 694px); }
+  .roster-wide .roster-photos, .roster-wide .roster-names { grid-template-columns: repeat(8, 1fr); max-width: 520px; }
+  .roster-wide .roster-photos .noimg { font-size: 20px; }
+  .roster-wide .roster-names { font-size: 11px; }
+  .roster-wide .roster-names > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Training camp invites: inverse of the regular yellow-bg/blue-text tag
      and dark photo square — blue box, yellow letters, so they read as a
      distinct status at a glance. */
@@ -706,17 +713,27 @@
 // the original draft-guide site used (no image is re-hosted, just referenced).
 // Agapy Santos plays in Brazil's NBB, not ESPN's NCAA system, so there's no
 // ESPN headshot to hotlink — his cell falls back to a blank tile.
-const ROSTER_SLOTS = 12; // 6x2 grid matching the header layout
+const ROSTER_SLOTS = 12; // 6x2 grid matching the header layout; a roster past 12 uses 8 per row
+function rosterPhotoFailed(img) {
+  const tile = document.createElement('div');
+  tile.className = 'noimg';
+  tile.textContent = img.dataset.initials || '';
+  img.replaceWith(tile);
+}
 function renderRoster(players) {
   const roster = players.filter(p => p.onRoster);
+  const perRow = roster.length > ROSTER_SLOTS ? 8 : 6;
+  const slots = Math.max(ROSTER_SLOTS, Math.ceil(roster.length / perRow) * perRow);
+  const block = document.querySelector('.roster-block');
+  if (block) block.classList.toggle('roster-wide', perRow === 8);
   const camp = players.filter(p => p.trainingCampInvite);
   const placeholderSvg = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>`;
   const photoSlots = [];
   const nameSlots = [];
-  for (let i = 0; i < ROSTER_SLOTS; i++) {
+  for (let i = 0; i < slots; i++) {
     const r = roster[i];
     if (r) {
-      photoSlots.push(r.photoUrl ? `<img src="${r.photoUrl}" alt="${r.name}">` : `<div class="noimg">${getInitials(r.name)}</div>`);
+      photoSlots.push(r.photoUrl ? `<img src="${r.photoUrl}" alt="${r.name}" title="${r.name}" data-initials="${getInitials(r.name)}" onerror="rosterPhotoFailed(this)">` : `<div class="noimg" title="${r.name}">${getInitials(r.name)}</div>`);
       const inner = `<span class="roster-tag">${r.name.split(' ')[0]}</span>`;
       nameSlots.push(r.id ? `<a href="player.html?id=${r.id}">${inner}</a>` : `<span>${inner}</span>`);
     } else {

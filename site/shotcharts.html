@@ -77,7 +77,7 @@
 
   <div class="sc-mid-controls">
     <div class="sc-ctrl-row">
-      <div class="sc-control"><label>Season</label><select id="scSeason" onchange="loadShotSeason()"><option value="2025-26" selected>2025-26</option><option value="2026-27">2026-27</option></select></div>
+      <div class="sc-control"><label>Season</label><select id="scSeason" onchange="loadShotSeason()"><option value="2026-27" selected>2026-27</option><option value="2025-26">2025-26</option></select></div>
       <div class="sc-control"><label>Mode</label><select id="scMode" onchange="renderShotPage()"><option value="auto">Auto</option><option value="ind">Individual</option><option value="team_off">Cyclones Offense</option><option value="team_def">Cyclones Defense</option></select></div>
       <div class="sc-control"><label>Shooter</label><select id="scPlayer" onchange="onShooterSelect()" style="max-width:115px;"><option value="ALL">All Cyclones</option></select></div>
       <div class="sc-control"><label>Baseline</label><select id="scBaseline" onchange="renderShotPage()"><option value="lg" selected>vs. LG Avg</option><option value="team">vs. ISU Avg</option><option value="freq">Share%</option></select></div>
@@ -88,7 +88,7 @@
         <div id="scGameMenu" class="sc-game-menu" onclick="event.stopPropagation()"></div>
       </div>
       <div class="sc-control"><label>Last N</label><select id="scLastN" onchange="renderShotPage()"><option value="ALL">Season</option><option value="3">Last 3</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="15">Last 15</option></select></div>
-      <div class="sc-control"><label>Shot Type</label><select id="scShotType" onchange="renderShotPage()"><option value="ALL">All</option><option value="RIM">Rim</option><option value="CATCH">Catch&amp;Shoot</option><option value="PULLUP">Pullup</option><option value="FLOATER">Floater</option></select></div>
+      <div class="sc-control"><label>Shot Type</label><select id="scShotType" onchange="renderShotPage()"><option value="ALL">All</option><option value="RIM">Rim</option><option value="CATCH">Jumper (no dribble tag)</option><option value="PULLUP">Pullup</option><option value="FLOATER">Floater</option></select></div>
       <div class="sc-control"><label>Leverage</label><select id="scLeverage" onchange="renderShotPage()"><option value="COMP" selected>Comp (No Low)</option><option value="ALL">All Lev</option><option value="med">Medium</option><option value="high">High</option><option value="vhigh">Very High</option><option value="low">Low (Garbage)</option></select></div>
       <div class="sc-control"><label>Shot Clock</label><select id="scShotClock" onchange="renderShotPage()"><option value="ALL" selected>All Clock</option><option value="early">24-18s Early</option><option value="mid">17-7s Mid</option><option value="late">6-0s Late</option></select></div>
     </div>
@@ -96,15 +96,16 @@
       <div class="sc-control">
         <label>Quick Splits</label>
         <div class="sc-split-group">
-          <button type="button" class="sc-pill" data-grp="seg" data-val="Regular Season" onclick="toggleQuickPill(this)">Reg Season</button>
-          <button type="button" class="sc-pill" data-grp="seg" data-val="Showcase" onclick="toggleQuickPill(this)">Showcase</button>
+          <button type="button" class="sc-pill" data-grp="seg" data-val="Non-Conference" onclick="toggleQuickPill(this)">Non-Conf</button>
+          <button type="button" class="sc-pill" data-grp="seg" data-val="Conference" onclick="toggleQuickPill(this)">Conference</button>
           <button type="button" class="sc-pill" data-grp="loc" data-val="Home" onclick="toggleQuickPill(this)">Home</button>
           <button type="button" class="sc-pill" data-grp="loc" data-val="Away" onclick="toggleQuickPill(this)">Away</button>
+          <button type="button" class="sc-pill" data-grp="loc" data-val="Neutral" onclick="toggleQuickPill(this)">Neutral</button>
           <button type="button" class="sc-pill" data-grp="wl" data-val="W" onclick="toggleQuickPill(this)">Wins</button>
           <button type="button" class="sc-pill" data-grp="wl" data-val="L" onclick="toggleQuickPill(this)">Losses</button>
           <button type="button" class="sc-pill" data-grp="per" data-val="H1" onclick="toggleQuickPill(this)">1H</button>
           <button type="button" class="sc-pill" data-grp="per" data-val="H2" onclick="toggleQuickPill(this)">2H</button>
-          <button type="button" class="sc-pill" data-grp="per" data-val="4" onclick="toggleQuickPill(this)">Q4</button>
+          <button type="button" class="sc-pill" data-grp="per" data-val="OT" onclick="toggleQuickPill(this)">OT</button>
           <button type="button" class="sc-pill" onclick="resetAllFilters()" style="color:var(--red);">All</button>
         </div>
       </div>

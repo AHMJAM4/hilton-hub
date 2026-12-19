@@ -15,6 +15,27 @@ window.SITE = {
 
   league: { short: 'D-I', name: 'NCAA Division I' },
 
+  // Men's Division I plays two 20-minute halves; period 3 and up are overtimes.
+  periods: {
+    regulation: 2,
+    name: 'Half',
+    label(p) {
+      p = Number(p);
+      if (p > this.regulation) return 'OT' + (p - this.regulation > 1 ? (p - this.regulation) : '');
+      return p === 1 ? '1st' : '2nd';
+    },
+    // Does period p pass a period filter ('H1', 'H2', 'OT' or a period number)?
+    matches(filter, p) {
+      p = Number(p);
+      const half = this.regulation / 2;
+      if (filter === 'H1') return p <= half;
+      if (filter === 'H2') return p > half && p <= this.regulation;
+      if (filter === 'OT') return p > this.regulation;
+      if (/^\d+$/.test(String(filter))) return p === Number(filter);
+      return true;
+    }
+  },
+
   seasons: ['2026-27', '2025-26'],
   currentSeason: '2026-27',
 
@@ -50,17 +71,46 @@ window.SITE = {
   }
 };
 
-// While site/data/status.json still says "placeholder", every page shows a small
-// note so nobody reads an empty table or a zero as a real number. The pipeline
-// rewrites status.json with placeholder false and the time of its last run.
+// Player names. "Leon Bond III" has the last name "Bond III" and the short
+// form "L. Bond III", so a suffix is never mistaken for the last name.
+SITE.nameParts = function (full) {
+  var parts = String(full || '').trim().split(/\s+/).filter(Boolean);
+  var suffix = '';
+  if (parts.length > 2 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(parts[parts.length - 1])) suffix = parts.pop();
+  return {
+    first: parts.length > 1 ? parts[0] : '',
+    last: parts.length ? parts[parts.length - 1] : '',
+    suffix: suffix
+  };
+};
+SITE.lastName = function (full) {
+  var n = SITE.nameParts(full);
+  return n.suffix ? n.last + ' ' + n.suffix : n.last;
+};
+SITE.shortName = function (full) {
+  var n = SITE.nameParts(full);
+  return n.first ? n.first.charAt(0) + '. ' + SITE.lastName(full) : SITE.lastName(full);
+};
+
+// Every page shows a small note while data is missing, so nobody reads an empty
+// table or a zero as a real number. site/data/status.json is written by the
+// pipeline: "placeholder" is true before its first run, and "pending" lists the
+// parts of the site it does not fill yet.
 SITE.showDataStatus = function () {
   fetch('data/status.json?v=' + Date.now())
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (st) {
-      if (!st || !st.placeholder || !document.body) return;
+      if (!st || !document.body) return;
+      var text = '';
+      if (st.placeholder) {
+        text = 'No data loaded yet. Anything shown on this page is empty until the pipeline runs.';
+      } else if (st.pending && st.pending.length) {
+        text = 'Data through ' + (st.through || 'the last update') + '. Not built yet: ' + st.pending.join(', ') + '.';
+      }
+      if (!text) return;
       var el = document.createElement('div');
       el.className = 'data-status-note';
-      el.textContent = 'No data loaded yet. Anything shown on this page is empty until the pipeline runs.';
+      el.textContent = text;
       document.body.appendChild(el);
     })
     .catch(function () {});
