@@ -54,7 +54,7 @@
     <button class="ls-lbtn active" data-lev="vhigh" onclick="toggleLsLev('vhigh')" style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11.5px;padding:3px 10px;border:1px solid var(--border);background:var(--primary);color:#fff;cursor:pointer;">Very High (Clutch)</button>
     <button onclick="resetLsLev()" style="font-family:'Oswald',sans-serif;font-weight:600;font-size:11px;padding:3px 8px;border:1px solid var(--border);background:#fff;color:var(--muted);cursor:pointer;margin-left:2px;">Reset All</button>
   </div>
-  <span style="font-family:'Lora',serif;font-size:11px;color:var(--muted);">Filters ISU deployment, quarter splits, trajectory, and lineup timelines by win-probability swing.</span>
+  <span style="font-family:'Lora',serif;font-size:11px;color:var(--muted);">Filters ISU deployment, half splits, trajectory, and lineup timelines by win-probability swing.</span>
 </div>
 
 <div class="ls-wrap">
@@ -63,7 +63,7 @@
     <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:16px;">
       <div>
         <div style="font-family:'Oswald',sans-serif;font-size:11.5px;font-weight:700;color:var(--ink);text-transform:uppercase;margin-bottom:4px;">1 · The League-Wide Sample</div>
-        <p class="ls-p" style="margin-bottom:6px;">This study was first built on G League lineups. The league-wide sample and the stabilization floors will be recomputed from D-I lineup data before any numbers are shown here.</p>
+        <p class="ls-p" style="margin-bottom:6px;">This study was first built on G League lineups. The numbers below are Iowa State's own, from this season's play-by-play. The possessions-per-game floors that separate a practiced unit from a scramble (1.5, 3.5, 6.5 and 7.5) still come from the G League study and have not been re-fit for Division I, and there is no Division I comparison yet.</p>
       </div>
       <div style="border-left:1px solid var(--border);padding-left:16px;">
         <p class="ls-p" style="margin-bottom:0;">Pontificating about rotation chemistry in the abstract misses the mechanism. Every unpracticed pairing starts in an immediate execution deficit and burns several minutes per game just to reach break-even. When a staff treats bench substitutions like a random number generator (tossing cold five-man units together for three-possession cameos), it spots the opponent free runs before the core rotation gets back on the floor.</p>
@@ -100,12 +100,12 @@
 
   <div class="ls-card" style="margin-bottom:18px;">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-      <h2 class="ls-h2" id="lsQtrTitle" style="border:none;margin:0;padding:0;">Quarter-by-Quarter Deployment: Sustained vs. Unsustained Lineups (Q1-Q4)</h2>
+      <h2 class="ls-h2" id="lsQtrTitle" style="border:none;margin:0;padding:0;">Half-by-Half Deployment: Sustained vs. Unsustained Lineups</h2>
       <div style="font-family:'Oswald',sans-serif;font-size:11px;color:var(--muted);">Blue/Red = ISU Unsustained Share% · Grey = D-I Avg% (All D-I Teams) · Top Label = Delta vs. League</div>
     </div>
     <div style="display:grid;grid-template-columns:minmax(320px,1.35fr) minmax(260px,1fr);gap:16px;align-items:center;">
       <canvas id="lsQtrCanvas" width="680" height="175" style="width:100%;height:175px;display:block;"></canvas>
-      <div id="lsQtrNote" class="ls-insight-box" style="border-left-color:var(--red);margin-bottom:0;">Computing quarter-by-quarter deployment...</div>
+      <div id="lsQtrNote" class="ls-insight-box" style="border-left-color:var(--red);margin-bottom:0;">Computing deployment by half...</div>
     </div>
   </div>
 
@@ -341,7 +341,7 @@ function drawQuarterChart(cur) {
   const qTitle = document.getElementById('lsQtrTitle');
   const qNote = document.getElementById('lsQtrNote');
   if (!cq || !cur || !cur.qList) return;
-  if (qTitle) qTitle.textContent = `Quarter-by-Quarter Deployment vs. D-I: Unsustained ${cur.short} (Q1-Q4)`;
+  if (qTitle) qTitle.textContent = `${SITE.periods.name}-by-${SITE.periods.name} Deployment vs. D-I: Unsustained ${cur.short}`;
 
   const lgArr = (window._lsQtrBaselines && window._lsQtrBaselines[_lsSeason] && window._lsQtrBaselines[_lsSeason][String(cur.sz)]) || new Array();
   const merged = cur.qList.map(item => {
@@ -356,7 +356,7 @@ function drawQuarterChart(cur) {
   const W = cq.width, H = cq.height;
   ctx.clearRect(0, 0, W, H);
   const pad = { l: 42, r: 20, t: 26, b: 28 };
-  const colW = (W - pad.l - pad.r) / 4;
+  const colW = (W - pad.l - pad.r) / Math.max(1, merged.length);
   const maxShare = Math.max(55, ...merged.flatMap(x => new Array(x.lowShare + 12, (x.lgShare || 0) + 12)));
   const sy = pct => H - pad.b - (pct / maxShare) * (H - pad.t - pad.b);
 
@@ -404,9 +404,9 @@ function drawQuarterChart(cur) {
     const worstDamageQ = merged.reduce((best, q) => (!best || q.lowDiff < best.lowDiff) ? q : best, null);
     if (worstRelQ && worstDamageQ) {
       const dStr = `${worstRelQ.relShare >= 0 ? '+' : ''}${worstRelQ.relShare.toFixed(1)}%`;
-      qNote.innerHTML = `<strong>Relative to D-I Baseline (${_lsSeason} ${cur.short}):</strong> Iowa State's sharpest deviation from the D-I norm lands in <strong>${worstRelQ.lbl}</strong>, where unsustained &lt;${cur.cutPg} poss/g ${cur.short.toLowerCase()} take <strong>${worstRelQ.lowShare.toFixed(1)}%</strong> of quarter possessions against a <strong>${worstRelQ.lgShare.toFixed(1)}%</strong> league average (<strong>${dStr}</strong>). Cumulative damage peaks in <strong>${worstDamageQ.lbl}</strong> at <strong>${worstDamageQ.lowNet >= 0 ? '+' : ''}${worstDamageQ.lowNet.toFixed(1)} NetRtg</strong> (<strong>${(worstDamageQ.lowDiff / cur.tmGp) >= 0 ? '+' : ''}${(worstDamageQ.lowDiff / cur.tmGp).toFixed(1)} pts/game</strong>).`;
+      qNote.innerHTML = `<strong>Relative to D-I Baseline (${_lsSeason} ${cur.short}):</strong> Iowa State's sharpest deviation from the D-I norm lands in <strong>${worstRelQ.lbl}</strong>, where unsustained &lt;${cur.cutPg} poss/g ${cur.short.toLowerCase()} take <strong>${worstRelQ.lowShare.toFixed(1)}%</strong> of that period's possessions against a <strong>${worstRelQ.lgShare.toFixed(1)}%</strong> league average (<strong>${dStr}</strong>). Cumulative damage peaks in <strong>${worstDamageQ.lbl}</strong> at <strong>${worstDamageQ.lowNet >= 0 ? '+' : ''}${worstDamageQ.lowNet.toFixed(1)} NetRtg</strong> (<strong>${(worstDamageQ.lowDiff / cur.tmGp) >= 0 ? '+' : ''}${(worstDamageQ.lowDiff / cur.tmGp).toFixed(1)} pts/game</strong>).`;
     } else if (worstDamageQ) {
-      qNote.innerHTML = `<strong>Quarter Breakdown (${_lsSeason} ${cur.short}):</strong> Iowa State takes its steepest unsustained &lt;${cur.cutPg} poss/g damage in <strong>${worstDamageQ.lbl}</strong> (<strong>${worstDamageQ.lowShare.toFixed(1)}%</strong> of quarter possessions at <strong>${worstDamageQ.lowNet >= 0 ? '+' : ''}${worstDamageQ.lowNet.toFixed(1)} NetRtg</strong>).`;
+      qNote.innerHTML = `<strong>${SITE.periods.name} Breakdown (${_lsSeason} ${cur.short}):</strong> ${worstDamageQ.lowNet < 0 ? 'Iowa State takes its steepest unsustained' : 'Iowa State\'s unsustained'} &lt;${cur.cutPg} poss/g ${worstDamageQ.lowNet < 0 ? 'damage in' : 'units are weakest in'} <strong>${worstDamageQ.lbl}</strong> (<strong>${worstDamageQ.lowShare.toFixed(1)}%</strong> of that period's possessions at <strong>${worstDamageQ.lowNet >= 0 ? '+' : ''}${worstDamageQ.lowNet.toFixed(1)} NetRtg</strong>).`;
     }
   }
 }
@@ -606,13 +606,13 @@ function renderLsAll() {
           else { qStats[q].hiP += qp; qStats[q].hiD += qDiff; }
         });
       });
-      const qList = new Array(1, 2, 3, 4).map(q => {
+      const qList = Array.from({ length: SITE.periods.regulation }, (_, i) => i + 1).map(q => {
         const qs = qStats[q];
         const totQ = qs.lowP + qs.hiP;
         const lowShare = totQ > 0 ? (qs.lowP / totQ) * 100 : 0;
         const lowNet = qs.lowP > 0 ? (qs.lowD / qs.lowP) * 100 : 0;
         const hiNet = qs.hiP > 0 ? (qs.hiD / qs.hiP) * 100 : 0;
-        return { q, lbl: 'Q' + q, lowShare, lowNet, hiNet, lowDiff: qs.lowD, hiDiff: qs.hiD };
+        return { q, lbl: SITE.periods.short(q), lowShare, lowNet, hiNet, lowDiff: qs.lowD, hiDiff: qs.hiD };
       });
       const combMult = sz === 5 ? 1 : (sz === 4 ? 5 : 10);
       const trueLowPoss = lowPoss / combMult;
@@ -941,7 +941,7 @@ function renderAuditSegment(sz) {
   const negLow = cur.units.filter(u => u.possPg < cur.cutPg && u.net < 0).length;
   document.getElementById('lsCard1Title').textContent = `Every ISU ${cur.short} Unit: Reps/G vs. Net Rating`;
   document.getElementById('lsCard1Text').innerHTML = `Through <strong>${tmGp} games</strong> in <strong>${_lsSeason}</strong>, Iowa State has deployed <strong>${cur.units.length}</strong> distinct ${cur.lbl.toLowerCase()}, and <strong>${cur.lowUnits}</strong> of them never even clear <strong>${cur.cutPg} poss/g</strong> (shaded red).`;
-  document.getElementById('lsCard1Note').innerHTML = `<strong>Case-by-Case Receipt (${tmGp} GP):</strong> ${negLow} of ISU's ${cur.lowUnits} low-rep ${cur.short.toLowerCase()} (&lt;${cur.cutPg} poss/g) are underwater, dragging the roster at <strong>${cur.lowNet >= 0 ? '+' : ''}${cur.lowNet.toFixed(1)} NetRtg</strong> (<strong>${(cur.lowDiff / tmGp) >= 0 ? '+' : ''}${(cur.lowDiff / tmGp).toFixed(1)} pts/game</strong> across ${cur.lowPossPg.toFixed(1)} poss/g).`;
+  document.getElementById('lsCard1Note').innerHTML = `<strong>Case-by-Case Receipt (${tmGp} GP):</strong> ${negLow} of ISU's ${cur.lowUnits} low-rep ${cur.short.toLowerCase()} (&lt;${cur.cutPg} poss/g) are underwater. ${cur.lowNet < 0 ? 'Together they drag the roster at' : 'Together they still play at'} <strong>${cur.lowNet >= 0 ? '+' : ''}${cur.lowNet.toFixed(1)} NetRtg</strong> (<strong>${(cur.lowDiff / tmGp) >= 0 ? '+' : ''}${(cur.lowDiff / tmGp).toFixed(1)} pts/game</strong> across ${cur.lowPossPg.toFixed(1)} poss/g).`;
 
   document.getElementById('lsCard2Text').innerHTML = `Top bar = ISU NetRtg in one-off per-game units; bottom bar = ISU NetRtg once a unit actually gets rotation reps (<strong>${tmGp} GP</strong>):`;
   document.getElementById('lsCard2Note').innerHTML = `<strong>The Self-Inflicted Gap (${tmGp} GP):</strong> When Iowa State commits to ${cur.short.toLowerCase()} (${cur.cutPg}+ poss/g), they play at <strong>${cur.hiNet >= 0 ? '+' : ''}${cur.hiNet.toFixed(1)} NetRtg</strong>, while the &lt;${cur.cutPg} poss/g scrambles sit at <strong>${cur.lowNet >= 0 ? '+' : ''}${cur.lowNet.toFixed(1)}</strong> (a <strong>${(cur.hiNet - cur.lowNet) >= 0 ? '+' : ''}${(cur.hiNet - cur.lowNet).toFixed(1)}-point</strong> swing).`;

@@ -310,7 +310,8 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
             "source": "ESPN play-by-play via hoopR",
             "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         },
-        "games": [{"id": str(g.id), "label": g.label} for g in reversed(games)],
+        "games": [{"id": str(g.id), "label": g.label, "date": g.date, "opp": g.opp_abbr,
+                   "oppName": g.opp_name, "loc": g.loc, "wl": g.wl} for g in reversed(games)],
         "players": sorted(({"id": a, "name": names[a]} for a in on_floor), key=lambda p: p["name"]),
         "leagueZones": [],
         # Division I field goal percentage by zone this season, for the "vs LG" columns.

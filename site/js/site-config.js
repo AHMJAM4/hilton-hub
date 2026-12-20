@@ -19,6 +19,28 @@ window.SITE = {
   periods: {
     regulation: 2,
     name: 'Half',
+    minutes: 20,      // length of a regulation period
+    otMinutes: 5,
+    // Length of period p in minutes.
+    length(p) { return Number(p) <= this.regulation ? this.minutes : this.otMinutes; },
+    // Minutes played before period p starts.
+    startMinute(p) {
+      p = Number(p);
+      if (p <= this.regulation) return (p - 1) * this.minutes;
+      return this.regulation * this.minutes + (p - this.regulation - 1) * this.otMinutes;
+    },
+    // Length in minutes of a game that reached period maxP.
+    gameMinutes(maxP) {
+      return this.regulation * this.minutes + Math.max(0, Number(maxP) - this.regulation) * this.otMinutes;
+    },
+    // Short tag for tight spaces: H1, H2, OT, OT2 (Q1 to Q4 when there are four periods).
+    short(p) {
+      p = Number(p);
+      if (p > this.regulation) return 'OT' + (p - this.regulation > 1 ? (p - this.regulation) : '');
+      return (this.regulation === 2 ? 'H' : 'Q') + p;
+    },
+    // True for the first half of regulation.
+    firstHalf(p) { return Number(p) <= this.regulation / 2; },
     label(p) {
       p = Number(p);
       if (p > this.regulation) return 'OT' + (p - this.regulation > 1 ? (p - this.regulation) : '');
@@ -34,6 +56,19 @@ window.SITE = {
       if (/^\d+$/.test(String(filter))) return p === Number(filter);
       return true;
     }
+  },
+
+  // Percentile (1 to 99) of one game's rate against this season's Division I single-game spread.
+  // norms is shot_charts.gameNorms and value is a fraction (0.414, not 41.4). Null without a norm.
+  gamePercentile(norms, key, value, higherIsBetter = true) {
+    const n = norms && norms[key];
+    if (!n || !(n.sd > 0) || value == null || Number.isNaN(Number(value))) return null;
+    let z = (Number(value) - n.mean) / n.sd;
+    if (!higherIsBetter) z = -z;
+    const t = 1 / (1 + 0.2316419 * Math.abs(z));
+    const d = 0.3989423 * Math.exp(-z * z / 2);
+    const tail = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return Math.max(1, Math.min(99, Math.round((z > 0 ? 1 - tail : tail) * 100)));
   },
 
   seasons: ['2026-27', '2025-26'],

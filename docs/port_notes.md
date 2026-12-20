@@ -71,9 +71,18 @@ These were not changed. Each needs a decision or a rebuild as college data arriv
 the page changes.
 
 **Periods.** Men's Division I plays two halves. `SITE.periods` in `js/site-config.js` holds the
-labels and filters. The in-season page and the shot chart page use it. The box score, the game
-report and the lineup study still label periods Q1 to Q4, and the box score still assumes a
-48-minute game with 12-minute periods in its totals row and rotation timeline.
+period count, lengths, labels and filters, and the in-season page, the shot chart page, the box
+score, the game report and the lineup study all read it. Set `regulation` to 4 and `minutes` to 10
+for a team that plays quarters. The box score's rotation timeline and the game flow charts place
+possessions evenly inside a period, as the Capitanes pages did, so their minutes and stint
+plus-minus are estimates. The box score table's plus-minus comes from the pipeline and is exact
+to the play.
+
+**Four factor conventions differ by page.** The in-season recap shows the opponent row from Iowa
+State's side (a high opponent turnover rate is a high percentile). The box score and the game
+report show each team from its own side. Offensive rebound rate is rebounds over rebound chances
+on the recap and player rebounds over both teams' player rebounds on the other two pages, which
+can differ by a point. Pick one convention when the season tables are built.
 
 **Court and zones.** Shot charts draw the NBA court and NBA zones. ESPN's shot coordinates are
 converted to the pages' units by the pipeline, but the college three-point line (22 feet 1.75
@@ -96,7 +105,8 @@ shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)
 **Numbers fitted on G League data.** These are constants in the scripts, not read from data files:
 
 - Lineup stabilization floors in `lineupstudies.html` (1.5, 3.5, 6.5 and 7.5 possessions a game).
-  The league-wide paragraph that quoted G League results was replaced with a note.
+  The league-wide paragraph that quoted G League results was replaced with a note that says so,
+  and the generated notes no longer call a positive net rating "damage".
 - The minute-share-by-rotation-rank curve in the mock roster builder (`index.html`), from 93 G League team-seasons.
 - Passing and scoring turnover shares in `js/shot-charts.js`, from 558 G League games.
 - "5-season" extremes wording in `boxscore.html` and `report.html`, which says "since 2022-23".
