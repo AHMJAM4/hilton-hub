@@ -302,6 +302,8 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
     norms = league.game_norms(team_box, league_shots)
 
     on_floor = {athlete for p in out["poss"] for athlete in p["on"]}
+    with_photo = box.dropna(subset=["athlete_id", "athlete_headshot_href"])
+    photos = {int(a): str(url) for a, url in zip(with_photo["athlete_id"], with_photo["athlete_headshot_href"])}
     payload = {
         "meta": {
             "season": config.SEASON_LABEL, "team": config.TEAM_ABBR,
@@ -312,7 +314,9 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
         },
         "games": [{"id": str(g.id), "label": g.label, "date": g.date, "opp": g.opp_abbr,
                    "oppName": g.opp_name, "loc": g.loc, "wl": g.wl} for g in reversed(games)],
-        "players": sorted(({"id": a, "name": names[a]} for a in on_floor), key=lambda p: p["name"]),
+        # photoUrl is ESPN's headshot link from the box score, when ESPN has one.
+        "players": sorted(({"id": a, "name": names[a], **({"photoUrl": photos[a]} if a in photos else {})}
+                           for a in on_floor), key=lambda p: p["name"]),
         "leagueZones": [],
         # Division I field goal percentage by zone this season, for the "vs LG" columns.
         "zoneBench": bench["pct"],

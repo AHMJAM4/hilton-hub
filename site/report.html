@@ -263,6 +263,8 @@ function drawCourtSvg(shots) {
 }
 
 function renderReport(b, gid) {
+  // Headshot links come with the player list the pipeline writes into shot_charts.
+  (b.sc.players || []).forEach(pl => { if (pl.photoUrl) HS_MAP[String(pl.id)] = pl.photoUrl; });
   const games = b.sc.games || [];
   const gm = games.find(g => String(g.id || g.gid) === String(gid)) || games[games.length - 1];
   if (!gm) return;

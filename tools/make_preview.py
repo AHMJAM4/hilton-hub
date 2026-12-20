@@ -18,6 +18,7 @@ anyone who should not see what those files hold.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 from pathlib import Path
@@ -118,10 +119,17 @@ def attribute(tag: str, name: str) -> str | None:
 def inline_styles(html: str) -> str:
     def swap(match: re.Match) -> str:
         tag = match.group(0)
-        if (attribute(tag, "rel") or "").lower() != "stylesheet":
-            return tag
-        path = local_file(attribute(tag, "href") or "")
+        rel = (attribute(tag, "rel") or "").lower()
+        href = attribute(tag, "href") or ""
+        path = local_file(href)
         if path is None:
+            return tag
+        if "icon" in rel.split():
+            # The tab icon is a file beside the page, so carry it inside the copy.
+            kind = "image/png" if path.suffix.lower() == ".png" else "image/x-icon"
+            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+            return tag.replace(href, f"data:{kind};base64,{encoded}")
+        if rel != "stylesheet":
             return tag
         css = path.read_text(encoding="utf-8").replace("</style", "<\\/style")
         return f"<style>\n/* {path.relative_to(SITE).as_posix()} */\n{css}\n</style>"
