@@ -62,13 +62,34 @@ Page text such as "ISU" and "Cyclones" is written into the pages directly.
 When browser saving comes back through a signed-in service, repo paths need the `site/` prefix
 (`SITE.repo.sitePrefix`). The old code assumed the site sat at the repo root.
 
+## Rebuilt for college data
+
+Done since the port. `pipeline/README.md` has the method and the checks.
+
+- **In-season page.** Recap, season splits (home, away, neutral, by opponent tier, by half, with or
+  without garbage time) ranked against all 365 Division I teams, the next-opponent preview, shot
+  charts, lineups and the on/off tool all read this season's files.
+- **Team page.** Works for any Division I team (`team.html?team=KU`): rates and shot zones at both
+  ends, roster, most used lineups, rotation cards, and an exact with-or-without tool from the team's
+  own file in `data/team_floor_<season>/`.
+- **Player stats page.** Iowa State or all of Division I. Percentiles rank against rotation players
+  (at least 20% of team minutes). Rebound, steal and block rates use each team's own totals. Iowa
+  State rows are recounted from play-by-play and follow the "Low-Lev" switch; other teams' rows are
+  full-season box score lines. The game and streak finder reads `league_games_<season>.json`.
+- **Player page.** `player.html?pid=<ESPN id>` shows a season line and shot zones for any Division I
+  player. `player.html?id=<roster id>` is the fuller Iowa State profile, still with Capitanes
+  offseason fields (see below).
+- **One zone rule.** `SITE.shotZone` in `js/site-config.js` sorts a shot into its zone for every
+  page, and `pipeline/zones.py` mirrors it. `SITE.zoneGroups` maps the two spellings of the zone
+  names (shot chart page and league file) onto rim, paint, mid-range, corner three and above the
+  break.
+
 ## Still G League-shaped
 
-These were not changed. Each needs a decision or a rebuild as college data arrives.
+These were not changed. Each needs a decision or a rebuild.
 
 **Data field names.** The pages read field names from the NBA stats feed (`TEAM_ABBREVIATION`,
-`GROUP_NAME`, `OFF_RATING` and so on). See `data_shapes.md`. The pipeline writes these names, or
-the page changes.
+`GROUP_NAME`, `OFF_RATING` and so on). See `data_shapes.md`. The pipeline writes these names.
 
 **Periods.** Men's Division I plays two halves. `SITE.periods` in `js/site-config.js` holds the
 period count, lengths, labels and filters, and the in-season page, the shot chart page, the box
@@ -94,10 +115,19 @@ boundaries. `pipeline/zones.py` mirrors the page's zone rules and must change wi
 
 **League comparisons.** Converted to this season's Division I numbers from the pipeline: zone
 field goal percentages on the shot chart page and the in-season zone maps, the recap's four
-factor percentiles, the recap's outlier notes (now against Iowa State's own season), and the
-on/off tool's league averages. Still on G League fallbacks wherever a page reads `team_stats` or
-`league_lite_shots` and finds them empty. The recap's upcoming-game panel says that opponent
-numbers are not built, and the opponent strength split stays blank, until those files exist.
+factor percentiles, the recap's outlier notes (now against Iowa State's own season), the on/off
+tool's league averages, every rank on the splits panel and the team page, and the player stats
+percentiles. Still waiting: the "rare game" notes on the box score and the game report
+(`league_game_extremes.json`, with thresholds tuned on G League games), the league lineup
+distribution behind the lineup profile card (`lineup_league_<season>.json`), and the lineup
+study's half-by-half league bars (`league_qtr_baselines.json`). Earlier seasons are not built, so
+the 2025-26 buttons show empty pages.
+
+**Opponent strength.** Opponent tiers (Top 50, 51-150, 151+) come from the site's own
+schedule-adjusted net rating, not the NET or KenPom. The cut points are a first choice.
+
+**Per-75 rates.** Player counting stats are per 75 possessions, as on the Capitanes site. Per 100
+possessions or per 40 minutes is one constant in `pipeline/build_league.py` plus the page labels.
 
 **Jumper labels.** ESPN's play-by-play tags a dribble move on about one jumper in seven, so the
 shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)".
@@ -114,7 +144,6 @@ shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)
 - The lineup panel's minimum-possession floors (`dynamicFloor` in `js/app.js`), sized for a
   50-game season. The panel also lists every combination when sorted by a rating, so a
   one-possession unit can top the list. Sort by possessions, or raise the floors.
-- The opponent strength cutoffs (net rating above 2 or below minus 2) on the in-season page.
 
 The "Low-Lev" toggle now follows hoopR's garbage-time and clutch flags (`lev` on every record).
 
@@ -128,9 +157,17 @@ the portal tracker.
 **Team trait comparison.** It compares a mock roster to historical G League team-seasons. It needs
 college team-season profiles.
 
-**Team names, colours and logos.** The G League lookup tables are gone. `SITE.teamIds` knows only
-Iowa State until the pipeline writes a team lookup, so opponents show as ESPN abbreviations
-("MOST" for Missouri State). `schedule_<season>.json` already carries the full name in `oppName`.
+**Player page profile.** The Iowa State profile on `player.html` still shows Capitanes offseason
+fields (a Latino rank, agency, video embeds, pro and other-league stints). It becomes the portal
+profile.
+
+**Player sizes and classes.** Height, weight, age and class are not in hoopR's files, so those
+columns are hidden on the player stats page and blank elsewhere.
+
+**Team names, colours and logos.** The G League lookup tables are gone. `SITE.learnTeams` fills the
+team lookup from the league file, and the box score and report use full opponent names. The
+in-season page still shows ESPN abbreviations in places ("MOST" for Missouri State), and there are
+no opponent colours or logos.
 
 **Code condition.** `js/app.js` repeats some blocks three times and most styling is inline.
 Clean each page as it is rewired, not all at once.
