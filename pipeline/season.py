@@ -51,7 +51,7 @@ def load(raw_dir: Path = config.RAW_DIR) -> Season:
 
     latest = games.sort_values("game_date").groupby("team_id")["game_id"].apply(
         lambda ids: set(int(g) for g in ids.tail(STINT_GAMES)))
-    plays = source.read("pbp", raw_dir, columns=floor.PLAY_COLUMNS, filters=[("game_id", "in", game_ids)])
+    plays = source.plays(raw_dir, columns=floor.PLAY_COLUMNS, game_ids=game_ids)
     box = source.read("player_box", raw_dir, columns=floor.BOX_COLUMNS, filters=[("game_id", "in", game_ids)])
     floors = floor.track_season(plays, box, keep_stints=latest.to_dict())
 

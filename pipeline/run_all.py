@@ -10,8 +10,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import (build_league, build_lineups, build_roster, build_schedule, build_shot_charts, build_team_data,
-               build_team_stats, config, hoopr_fetch, season as season_mod, source)
+from . import (build_game_log, build_league, build_lineups, build_roster, build_schedule, build_shot_charts,
+               build_team_data, build_team_stats, config, hoopr_fetch, season as season_mod, source)
 
 # Parts of the site this pipeline does not fill yet, each with the pages it
 # leaves empty. Those pages say so in a note; take an entry out when its step
@@ -66,10 +66,14 @@ def main() -> None:
     tracked = season.team_games
     print(f'Division I: {len(season.directory)} teams, {len(season.game_ids)} games, '
           f'{sum(1 for g in tracked if g.clean)} of {len(tracked)} team-games with clean lineups')
+    repairs = source.feed_repairs(args.raw).lines(season.game_ids)
+    for line in repairs:
+        print("feed: " + line)
     schedule = build_schedule.build(args.raw, args.out, season.ratings)
     print(f'schedule: {schedule["played"]} played, {schedule["upcoming"]} upcoming')
     shots = build_shot_charts.build(args.raw, args.out, season)
     warnings = game_warnings(shots["games"])
+    warnings += [f"{label}: no usable play-by-play in the feed, so the game is left out" for label in shots["missing"]]
     print(f'games: {len(shots["games"])} built, {len(warnings)} flagged')
     for line in warnings:
         print("  CHECK", line)
@@ -85,6 +89,9 @@ def main() -> None:
     own = season.ratings.loc[config.TEAM_ID] if config.TEAM_ID in season.ratings.index else None
     print(f'team splits: {team_stats["payload"]["meta"]["teams"]} teams'
           + (f', {config.TEAM_NAME} ranked {int(own["rank"])} in adjusted net rating' if own is not None else ""))
+    game_log = build_game_log.build(args.raw, args.out, season)
+    print(f'game log: {len(game_log["payload"]["teamGames"])} team lines, '
+          f'{len(game_log["payload"]["playerGames"])} player lines')
 
     played = [g for g in source.team_games(source.read("schedule", args.raw)) if g.final]
     through = ""
@@ -102,6 +109,7 @@ def main() -> None:
         "games": len(shots["games"]),
         "pending": PENDING,
         "warnings": warnings,
+        "feed_repairs": repairs,
     }
     (args.out / "status.json").write_text(json.dumps(status, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 

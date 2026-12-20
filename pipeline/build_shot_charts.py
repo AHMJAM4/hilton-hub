@@ -243,7 +243,7 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
     season = season or season_mod.load(raw_dir)
     games = [g for g in source.team_games(season.schedule) if g.final]
     ids = [g.id for g in games]
-    plays = source.game_rows("pbp", ids, raw_dir)
+    plays = source.plays(raw_dir, game_ids=ids)
     box = source.game_rows("player_box", ids, raw_dir)
     box = box.assign(team_id=box["team_id"].astype(int), athlete_id=box["athlete_id"].astype(int))
     names = dict(zip(box["athlete_id"], box["athlete_display_name"]))
@@ -251,6 +251,11 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
     out = {key: [] for key in ("poss", "shots", "fts", "turnovers", "events", "boxPlayers")}
     stints: list = []
     reports = []
+    # A finished game the feed has no usable play-by-play for (not posted yet, or
+    # set aside by source.plays) is left out and named in the run's warnings.
+    with_plays = set(plays["game_id"].astype(int))
+    missing = [g for g in games if g.id not in with_plays]
+    games = [g for g in games if g.id in with_plays]
     for game in games:
         records = game_records(game, plays[plays["game_id"] == game.id], box[box["game_id"] == game.id], names)
         reports.append(records.pop("report"))
@@ -260,9 +265,8 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
 
     # Division I baselines: every game between two Division I teams this season.
     league_games = season.games
-    league_shots = source.read(
-        "pbp", raw_dir,
-        filters=[("is_field_goal", "==", True), ("game_id", "in", season.game_ids)],
+    league_shots = source.plays(
+        raw_dir, game_ids=season.game_ids, field_goals=True,
         columns=["game_id", "team_id", "scoring_play", "points_attempted", "shot_distance",
                  "coordinate_x_raw", "coordinate_y_raw"])
     bench = zones.league_benchmarks(league_shots)
@@ -300,7 +304,8 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
     }
     path = out_dir / f"shot_charts_{config.SEASON_LABEL}.json"
     path.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    return {"path": str(path), "games": reports, "bench": bench, "payload": payload, "stints": stints}
+    return {"path": str(path), "games": reports, "bench": bench, "payload": payload, "stints": stints,
+            "missing": [g.label for g in missing]}
 
 
 def main() -> None:

@@ -371,8 +371,7 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
 
     box = source.read("player_box", raw_dir, columns=PLAYER_COLUMNS, filters=[("game_id", "in", game_ids)])
     players = player_lines(box)
-    shots = source.read("pbp", raw_dir, columns=SHOT_COLUMNS,
-                        filters=[("is_field_goal", "==", True), ("game_id", "in", game_ids)])
+    shots = source.plays(raw_dir, columns=SHOT_COLUMNS, game_ids=game_ids, field_goals=True)
     shot = shot_tables(shots)
     sums = team_lines(games)
     meta = game_meta(games, directory)
