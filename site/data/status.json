@@ -1,6 +1,6 @@
 {
  "placeholder": false,
- "updated": "2026-12-20T01:44:56Z",
+ "updated": "2026-12-20T02:18:04Z",
  "source": "ESPN play-by-play and box scores via hoopR",
  "source_updated": "2026-12-19T12:23:16Z",
  "through": "Dec 18 vs. Missouri State",
@@ -26,5 +26,9 @@
    ]
   }
  ],
- "warnings": []
+ "warnings": [],
+ "feed_repairs": [
+  "1 game entered twice in the feed, 467 extra plays dropped",
+  "941 shots in 20 games given their value from score_value"
+ ]
 }
