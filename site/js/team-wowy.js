@@ -15,16 +15,15 @@
     return (100 / poss) * (0.792 * pts - 0.719 * fga - 0.299 * fta + 0.145 * reb + 0.369 * ast + 1.662 * stl + 0.696 * blk - 0.844 * tov);
   };
 
-  window.initTeamWowy = async function (active, allTeams, szn, idxJson) {
+  window.initTeamWowy = async function (active, allTeams, szn, idxJson, floorFile) {
     const host = document.getElementById('tmWowyHost');
     if (!host || !active) return;
 
-    const v = '?v=' + Date.now();
-    const [llJson, ldJson, rosJson] = await Promise.all([
-      fetch('data/lineup_league_' + szn + '.json' + v).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('data/lineup_data_' + szn + '.json' + v).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('data/league_roster_' + szn + '.json' + v).then(r => r.ok ? r.json() : null).catch(() => null)
-    ]);
+    // Every five-man unit this team has used, with what happened while it was
+    // on the floor. Any with-or-without combination is a sum over those units,
+    // so the numbers below are counted, not estimated.
+    const floorJson = floorFile || await fetch('data/team_floor_' + szn + '/' + encodeURIComponent(active.id) + '.json?v=' + Date.now())
+      .then(r => r.ok ? r.json() : null).catch(() => null);
 
     const photoMap = {}, jerseyMap = {};
     (Array.isArray(idxJson) ? idxJson : Object.values(idxJson || {})).forEach(p => {
@@ -40,14 +39,11 @@
         }
       }
     });
-    const rosList = Array.isArray(rosJson?.players) ? rosJson.players : (Array.isArray(rosJson) ? rosJson : Object.values(rosJson?.players || {}));
-    rosList.forEach(p => {
-      if (p && p.name) {
-        const j = p.num || p.jersey || p.number || p.JERSEY;
-        if (j != null && String(j).trim() !== '') {
-          jerseyMap[norm(p.name)] = '#' + String(j).replace(/^#/, '').trim();
-          jerseyMap[shortInit(p.name)] = '#' + String(j).replace(/^#/, '').trim();
-        }
+    // Faces for this team's players: the team file says who has an ESPN headshot.
+    (active.rosterStats || []).forEach(p => {
+      if (p && p.name && p.id && p.photo && !photoMap[norm(p.name)]) {
+        photoMap[norm(p.name)] = SITE.headshot(p.id);
+        photoMap[shortInit(p.name)] = SITE.headshot(p.id);
       }
     });
     (active.rosterStats || []).forEach(p => {
@@ -88,90 +84,57 @@
       o3p: avgField(allTeams || [], t => Number(t.offStats?.fg3Pct)),
       d3p: avgField(allTeams || [], t => Number(t.defStats?.fg3Pct)),
     };
-    const roster = (active.rosterStats || []).slice().sort((a, b) => (b.poss || 0) - (a.poss || 0));
-    const teamGp = Number(active.offStats?.gp || 0);
-    const estTeamPoss = roster.length ? Math.max(teamGp * 102, Math.round(roster.reduce((s, p) => s + Number(p.poss || 0), 0) / 5)) : (teamGp * 102);
-
-    const mergeTier = tier => {
-      const base = (active.lineups?.[tier] || []).map(x => ({ ...x }));
-      const srcRows = [...(llJson?.[tier] || []), ...(ldJson?.[tier] || [])].filter(x => x.TEAM_ABBREVIATION === active.abbrev || !x.TEAM_ABBREVIATION);
-      srcRows.forEach(x => {
-        const pStr = String(x.GROUP_NAME || x.players || '');
-        if (!pStr) return;
-        const fga = Number(x.FGA || 0), fta = Number(x.FTA || 0), pts = Number(x.PTS || 0);
-        const tsCalc = (x.TS_PCT != null) ? Number(x.TS_PCT) * 100 : ((fga + 0.44 * fta) > 0 ? (pts / (2 * (fga + 0.44 * fta))) * 100 : null);
-        const extra = {
-          tsPct: tsCalc,
-          tovPct: x.TM_TOV_PCT != null ? Number(x.TM_TOV_PCT) * 100 : null,
-          orebPct: x.OREB_PCT != null ? Number(x.OREB_PCT) * 100 : null,
-          fg3Pct: x.FG3_PCT != null ? Number(x.FG3_PCT) * 100 : null,
-          dTsPct: x.OPP_TS_PCT != null ? Number(x.OPP_TS_PCT) * 100 : null,
-          dTovPct: x.OPP_TOV_PCT != null ? Number(x.OPP_TOV_PCT) * 100 : null,
-          dOrbPct: x.OPP_OREB_PCT != null ? Number(x.OPP_OREB_PCT) * 100 : (x.DREB_PCT != null ? (1 - Number(x.DREB_PCT)) * 100 : null),
-          d3pPct: x.OPP_FG3_PCT != null ? Number(x.OPP_FG3_PCT) * 100 : null
-        };
-        const hit = base.find(u => norm(u.players) === norm(pStr));
-        if (hit) Object.entries(extra).forEach(([k, val]) => { if (val != null && !isNaN(val)) hit[k] = val; });
-        else if (x.TEAM_ABBREVIATION === active.abbrev) base.push({ players: pStr, poss: Number(x.POSS || 0), ortg: Number(x.OFF_RATING || 0), drtg: Number(x.DEF_RATING || 0), ...extra });
-      });
-      return base.map(lu => {
-        const names = String(lu.players || '').split(/\s+-\s+/).map(x => x.trim()).filter(Boolean);
-        const keys = new Set();
-        names.forEach(nm => { keys.add(norm(nm)); keys.add(shortInit(nm)); });
-        return { ...lu, names, keys, poss: Number(lu.poss || 0), ortg: Number(lu.ortg || 0), drtg: Number(lu.drtg || 0) };
-      }).filter(x => x.poss > 0);
-    };
-
-    const tiers = { 2: mergeTier('duos'), 3: mergeTier('trios'), 4: mergeTier('quads'), 5: mergeTier('fiveman') };
+    const F = {};
+    (floorJson?.unitFields || []).forEach((name, i) => { F[name] = 5 + i; });
+    const units = floorJson?.units || [];
+    const width = 5 + (floorJson?.unitFields || []).length;
+    const seat = {};          // player id -> position in the floor file's player list
+    (floorJson?.players || []).forEach((p, i) => { seat[String(p.id)] = i; });
+    // Only players who appear in a unit can be switched on or off.
+    const roster = (active.rosterStats || []).filter(p => seat[String(p.id)] != null)
+      .sort((a, b) => (b.poss || 0) - (a.poss || 0));
+    const seatOf = nm => { const r = roster.find(x => x.name === nm); return r ? seat[String(r.id)] : null; };
     const selected = roster.slice(0, Math.min(2, roster.length)).map(r => r.name);
 
-    const getAllOnStats = onIndices => {
-      const k = onIndices.length;
-      const allTeamLus = Object.values(tiers).flat();
-const tmWAvg = fld => { let num = 0, den = 0; allTeamLus.forEach(lu => { if (lu[fld] != null && !isNaN(lu[fld])) { num += lu[fld] * lu.poss; den += lu.poss; } }); return den > 0 ? num / den : null; };
-const tmOreb = active.offStats?.orebPct ?? tmWAvg('orebPct');
-const tmDorb = active.defStats?.orebPct ?? (active.offStats?.drebPct != null ? 100 - Number(active.offStats.drebPct) : tmWAvg('dOrbPct'));
-if (k === 0) return { poss: estTeamPoss, ptsFor: (Number(active.offStats?.rtg || 0) * estTeamPoss) / 100, ptsAg: (Number(active.defStats?.rtg || 0) * estTeamPoss) / 100, tsPct: active.offStats?.tsPct ?? null, tovPct: active.offStats?.tovPct ?? null, orebPct: tmOreb, fg3Pct: active.offStats?.fg3Pct ?? null, dTsPct: active.defStats?.tsPct ?? null, dTovPct: active.defStats?.tovPct ?? null, dOrbPct: tmDorb, d3pPct: active.defStats?.fg3Pct ?? null };
-if (k === 1) {
-const p = roster.find(r => r.name === selected[onIndices]);
-if (!p || !p.poss) return null;
-const pPoss = Number(p.poss), tovPct = (p.fga + 0.44 * (p.fta || 0) + (p.tov || 0)) > 0 ? ((p.tov || 0) / (p.fga + 0.44 * (p.fta || 0) + (p.tov || 0))) * 100 : (active.offStats?.tovPct ?? null);
-const pKey = norm(p.name), pSi = shortInit(p.name), pLus = allTeamLus.filter(lu => lu.keys.has(pKey) || lu.keys.has(pSi));
-const wAvg = fld => { let num = 0, den = 0; pLus.forEach(lu => { if (lu[fld] != null && !isNaN(lu[fld])) { num += lu[fld] * lu.poss; den += lu.poss; } }); return den > 0 ? num / den : null; };
-return { poss: pPoss, ptsFor: (Number(p.ortg) * pPoss) / 100, ptsAg: (Number(p.drtg) * pPoss) / 100, tsPct: wAvg('tsPct') ?? p.tsPct ?? active.offStats?.tsPct ?? null, tovPct: wAvg('tovPct') ?? tovPct, orebPct: wAvg('orebPct') ?? tmOreb, fg3Pct: wAvg('fg3Pct') ?? p.fg3Pct ?? active.offStats?.fg3Pct ?? null, dTsPct: wAvg('dTsPct') ?? active.defStats?.tsPct ?? null, dTovPct: wAvg('dTovPct') ?? active.defStats?.tovPct ?? null, dOrbPct: wAvg('dOrbPct') ?? tmDorb, d3pPct: wAvg('d3pPct') ?? active.defStats?.fg3Pct ?? null };
-}
-      const list = tiers[k] || [], req = onIndices.map(idx => ({ k1: norm(selected[idx]), k2: shortInit(selected[idx]) }));
-      const hit = list.find(lu => req.every(q => lu.keys.has(q.k1) || lu.keys.has(q.k2)));
-      if (!hit) return null;
-      return { poss: hit.poss, ptsFor: (hit.ortg * hit.poss) / 100, ptsAg: (hit.drtg * hit.poss) / 100, tsPct: hit.tsPct ?? active.offStats?.tsPct ?? null, tovPct: hit.tovPct ?? active.offStats?.tovPct ?? null, orebPct: hit.orebPct ?? active.offStats?.orebPct ?? null, fg3Pct: hit.fg3Pct ?? active.offStats?.fg3Pct ?? null, dTsPct: hit.dTsPct ?? active.defStats?.tsPct ?? null, dTovPct: hit.dTovPct ?? active.defStats?.tovPct ?? null, dOrbPct: hit.dOrbPct ?? active.defStats?.orebPct ?? (active.offStats?.drebPct != null ? 100 - Number(active.offStats.drebPct) : null), d3pPct: hit.d3pPct ?? active.defStats?.fg3Pct ?? null };
+    // Totals over the units that fit an on/off pattern, and how many of those
+    // possessions (both ends) each player in them was on the floor for.
+    const sumUnits = mask => {
+      const on = [], off = [];
+      selected.forEach((nm, i) => (((mask >> i) & 1) ? on : off).push(seatOf(nm)));
+      const tot = new Array(width).fill(0), shared = {};
+      units.forEach(u => {
+        const five = u.slice(0, 5);
+        if (!on.every(p => five.includes(p)) || off.some(p => five.includes(p))) return;
+        for (let k = 5; k < width; k++) tot[k] += Number(u[k] || 0);
+        const both = Number(u[F.offPoss] || 0) + Number(u[F.defPoss] || 0);
+        five.forEach(p => { shared[p] = (shared[p] || 0) + both; });
+      });
+      return { tot, shared };
     };
-    const STAT_KEYS = ['tsPct', 'tovPct', 'orebPct', 'fg3Pct', 'dTsPct', 'dTovPct', 'dOrbPct', 'd3pPct'];
+    const pctOf = (part, whole) => (whole > 0 ? (100 * part) / whole : null);
     const computePermutations = () => {
       const n = selected.length;
-      if (!n) return [];
+      if (!n || !units.length) return [];
       const rows = [];
       for (let mask = (1 << n) - 1; mask >= 0; mask--) {
-        const onIdx = [], offIdx = [];
-        for (let i = 0; i < n; i++) (((mask >> i) & 1) ? onIdx : offIdx).push(i);
-        let poss = 0, ptsFor = 0, ptsAg = 0, valid = true;
-        const wSums = {}, wPoss = {};
-        STAT_KEYS.forEach(k => { wSums[k] = 0; wPoss[k] = 0; });
-        const m = offIdx.length;
-        for (let sub = 0; sub < (1 << m); sub++) {
-          const subset = onIdx.slice();
-          let bits = 0;
-          for (let j = 0; j < m; j++) { if ((sub >> j) & 1) { subset.push(offIdx[j]); bits++; } }
-          const st = getAllOnStats(subset);
-          if (!st) { valid = false; break; }
-          const sign = (bits % 2 === 0) ? 1 : -1;
-          poss += sign * st.poss; ptsFor += sign * st.ptsFor; ptsAg += sign * st.ptsAg;
-          STAT_KEYS.forEach(fk => { if (st[fk] != null && !isNaN(st[fk])) { wSums[fk] += sign * st[fk] * st.poss; wPoss[fk] += sign * st.poss; } });
-        }
-        const direct = offIdx.length === 0 ? getAllOnStats(onIdx) : (mask === 0 ? getAllOnStats([]) : null);
-        const extra = direct ? { ...direct } : {};
-        STAT_KEYS.forEach(fk => { if (extra[fk] == null && wPoss[fk] > 0) extra[fk] = wSums[fk] / wPoss[fk]; });
-        if (!valid || poss <= 0) rows.push({ mask, poss: 0, ortg: null, drtg: null, netRtg: null, extra });
-        else { const ortg = (ptsFor / poss) * 100, drtg = (ptsAg / poss) * 100; rows.push({ mask, poss: Math.round(poss), ortg, drtg, netRtg: ortg - drtg, extra }); }
+        const { tot, shared } = sumUnits(mask);
+        const g = name => tot[F[name]] || 0;
+        const offPoss = g('offPoss'), defPoss = g('defPoss');
+        if (!offPoss || !defPoss) { rows.push({ mask, poss: offPoss, ortg: null, drtg: null, netRtg: null, extra: {}, shared }); continue; }
+        const ortg = (100 * g('ptsFor')) / offPoss, drtg = (100 * g('ptsAgainst')) / defPoss;
+        rows.push({
+          mask, poss: offPoss, both: offPoss + defPoss, min: g('sec') / 60, ortg, drtg, netRtg: ortg - drtg, shared,
+          extra: {
+            tsPct: pctOf(g('ptsFor'), 2 * (g('fga') + 0.44 * g('fta'))),
+            tovPct: pctOf(g('tov'), offPoss),
+            orebPct: pctOf(g('orb'), g('orb') + g('oppDrb')),
+            fg3Pct: pctOf(g('fg3m'), g('fg3a')),
+            dTsPct: pctOf(g('ptsAgainst'), 2 * (g('oppFga') + 0.44 * g('oppFta'))),
+            dTovPct: pctOf(g('oppTov'), defPoss),
+            dOrbPct: pctOf(g('oppOrb'), g('oppOrb') + g('drb')),
+            d3pPct: pctOf(g('oppFg3m'), g('oppFg3a'))
+          }
+        });
       }
       return rows;
     };
@@ -192,35 +155,16 @@ return { poss: pPoss, ptsFor: (Number(p.ortg) * pPoss) / 100, ptsAg: (Number(p.d
       const onSet = new Set(onNames.flatMap(nm => [norm(nm), shortInit(nm)])), offSet = new Set(offNames.flatMap(nm => [norm(nm), shortInit(nm)]));
       const coMates = [];
       let wDre = 0, wSlots = 0;
-      if (onNames.length === 1 && row.poss > 0) {
-        roster.forEach(mate => {
-          const mk = norm(mate.name), mSi = shortInit(mate.name);
-          if (onSet.has(mk) || offSet.has(mk)) return;
-          const duo = Object.values(tiers).flat().find(lu => (lu.keys.has(norm(onNames)) || lu.keys.has(shortInit(onNames))) && (lu.keys.has(mk) || lu.keys.has(mSi)));
-          const sharedPoss = duo ? duo.poss : Object.values(tiers).flat().filter(lu => (lu.keys.has(norm(onNames)) || lu.keys.has(shortInit(onNames))) && (lu.keys.has(mk) || lu.keys.has(mSi))).reduce((s, u) => s + u.poss, 0);
-          if (sharedPoss > 0) {
-            const dRec = teamDreByKey[mk] || teamDreByKey[mSi];
-            coMates.push({ fullName: mate.name, share: Math.min(100, Math.round((sharedPoss / row.poss) * 100)), poss: sharedPoss, dre: dRec ? dRec.dre : null, photo: photoMap[mk] || photoMap[mSi] || '' });
-            if (dRec) { wDre += dRec.dre * sharedPoss; wSlots += sharedPoss; }
-          }
-        });
-      } else {
-        tiers.forEach(lu => {
-          for (let i = 0; i < selected.length; i++) if ((lu.keys.has(norm(selected[i])) || lu.keys.has(shortInit(selected[i]))) !== Boolean((mask >> i) & 1)) return;
-          lu.names.forEach(rawNm => {
-            const k = norm(rawNm), si = shortInit(rawNm);
-            if (onSet.has(k) || onSet.has(si) || offSet.has(k) || offSet.has(si)) return;
-            const hit = roster.find(r => norm(r.name) === k || shortInit(r.name) === si), full = hit ? hit.name : rawNm;
-            const prev = coMates.find(c => c.fullName === full);
-            if (prev) prev.poss += lu.poss;
-            else coMates.push({ fullName: full, poss: lu.poss, share: 0, dre: (teamDreByKey[norm(full)] || teamDreByKey[si])?.dre ?? null, photo: photoMap[norm(full)] || photoMap[si] || '' });
-            const dRec = teamDreByKey[norm(full)] || teamDreByKey[si];
-            if (dRec) { wDre += dRec.dre * lu.poss; wSlots += lu.poss; }
-          });
-        });
-        const denom = Object.values(tiers).flat().filter(lu => selected.every((nm, i) => (lu.keys.has(norm(nm)) || lu.keys.has(shortInit(nm))) === Boolean((mask >> i) & 1))).reduce((s, u) => s + u.poss, 0) || row.poss;
-        coMates.forEach(c => { c.share = denom > 0 ? Math.min(100, Math.round((c.poss / denom) * 100)) : 0; });
-      }
+      const rowBoth = row.both || 0;
+      roster.forEach(mate => {
+        const mk = norm(mate.name), mSi = shortInit(mate.name);
+        if (onSet.has(mk) || offSet.has(mk)) return;
+        const together = (row.shared || {})[seat[String(mate.id)]] || 0;
+        if (!together || !rowBoth) return;
+        const dRec = teamDreByKey[mk] || teamDreByKey[mSi];
+        coMates.push({ fullName: mate.name, share: Math.min(100, Math.round((together / rowBoth) * 100)), poss: together, dre: dRec ? dRec.dre : null, photo: photoMap[mk] || photoMap[mSi] || '' });
+        if (dRec) { wDre += dRec.dre * together; wSlots += together; }
+      });
       coMates.sort((a, b) => b.share - a.share);
       const topMates = coMates.slice(0, 7), supNet = wSlots > 0 ? (wDre / wSlots) : null;
       const supPctile = (supNet != null && allDre.length > 1) ? Math.round((allDre.filter(v => v <= supNet).length / allDre.length) * 100) : null;
@@ -279,7 +223,7 @@ return { poss: pPoss, ptsFor: (Number(p.ortg) * pPoss) / 100, ptsAg: (Number(p.d
         const fgs = cols.map(k => { const b = lgMap[k].n ? lgMap[k].fg / lgMap[k].n : null; return `<div><div style="font-size:12px;font-weight:700;">${cur[k].fg != null ? cur[k].fg.toFixed(1) : '-'}</div>${fmtD(cur[k].fg, b, isDef)}</div>`; }).join('');
         return `<div style="${borderL ? 'border-left:1px solid #263244;padding-left:12px;' : ''}"><div style="font-family:Oswald,sans-serif;font-size:10px;font-weight:700;color:#94a3b8;margin-bottom:6px;text-align:center;">${title}</div><div style="display:grid;grid-template-columns:34px repeat(4,1fr);align-items:center;text-align:center;gap:2px;"><div></div>${hdrs}<div style="font-size:8.5px;color:#94a3b8;text-align:left;">FREQ</div>${freqs}<div style="font-size:8.5px;color:#94a3b8;text-align:left;margin-top:4px;">FG%</div>${fgs}</div></div>`;
       };
-      const bShot = `<div style="background:#141b29;border-radius:10px;border:1px solid #283548;padding:12px 16px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#f8fafc;">${zBlock('SHOT LOCATION (OFF)', oZ, lgOz, false, false)}${zBlock('SHOT LOCATION (DEF)', dZ, lgDz, true, true)}</div>`;
+      const bShot = `<div style="background:#141b29;border-radius:10px;border:1px solid #283548;padding:12px 16px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#f8fafc;">${zBlock('TEAM SHOT LOCATION (OFF)', oZ, lgOz, false, false)}${zBlock('TEAM SHOT LOCATION (DEF)', dZ, lgDz, true, true)}<div style="grid-column:1 / -1;font-size:9px;color:#94a3b8;text-align:center;">Season totals for the whole team, not for this combination.</div></div>`;
       const b2 = `<div style="background:#1c2536;border-radius:10px;border:1.5px solid #94a3b8;padding:11px 16px;text-align:center;width:100%;display:block;color:#f8fafc;"><div style="font-family:Oswald,sans-serif;font-size:11.5px;font-weight:700;color:#e2e8f0;">LINEUP SUPPORT (${otherSlots}) &middot; <span style="color:#22d3ee;">${supPctile != null ? supPctile + 'th %ile' : '-'}</span></div><div style="font-size:10px;color:#94a3b8;margin:3px 0 5px;">Possession-weighted average DRE of other teammates on floor (vs. D-I)</div><div style="font-size:13.5px;font-weight:700;color:#38bdf8;">${supNet == null ? '-' : ((supNet >= 0 ? '+' : '') + supNet.toFixed(1) + ' DRE')}</div></div>`;
       const b3 = `<div style="background:#141b29;border-radius:10px;border:1px solid #283548;padding:12px 16px;text-align:center;width:100%;display:block;color:#f8fafc;"><div style="font-family:Oswald,sans-serif;font-size:9.5px;font-weight:700;color:#94a3b8;margin-bottom:8px;">SHARED FLOOR WITH LINEUP % | DRE</div><div style="display:flex;justify-content:center;align-items:flex-start;gap:12px;flex-wrap:wrap;">${matesHtml || '<span style="font-size:11px;color:#64748b;">No duo/lineup overlap logged for this split</span>'}</div></div>`;
       modal.innerHTML = `<style>#teamWowyProfileModal *{box-sizing:border-box}#teamWowyProfileModal .twm-wrap{width:560px;max-width:95vw;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-family:Lora,serif;color:#f8fafc}</style><div class="twm-wrap">${b1}${bShot}${b2}${b3}</div>`;
@@ -291,8 +235,13 @@ return { poss: pPoss, ptsFor: (Number(p.ortg) * pPoss) / 100, ptsAg: (Number(p.d
         return `<button type="button" data-nm="${r.name.replace(/"/g, '&quot;')}" style="padding:3px 8px;font-size:10.5px;font-family:'Lora',serif;font-weight:${activeSel ? '700' : '500'};border-radius:4px;cursor:pointer;border:1px solid ${activeSel ? 'var(--primary)' : 'var(--border)'};background:${activeSel ? 'var(--primary)' : '#fff'};color:${activeSel ? '#fff' : 'var(--ink)'};">${r.name}</button>`;
       }).join('');
 const perms = computePermutations(), fmtCell = v => v != null && !isNaN(v) ? v.toFixed(1) + '%' : '—';
+      const games = Number(floorJson?.gp || 0), clean = Number(floorJson?.floorGames || 0);
+      const coverage = !units.length
+        ? 'No lineup data for this team yet.'
+        : 'Counted from every five-man unit in ' + (clean === games ? 'all ' + games : clean + ' of ' + games) + ' games against Division I teams'
+          + (clean === games ? '.' : ' (the others had substitution records that do not add up).') + ' POSS is offensive possessions.';
 const rowsHtml = !perms.length
-? 'Select 1–4 players above to view WOWY combinations.'
+? '<tr><td colspan="11" style="padding:8px 6px;color:var(--muted);">' + (units.length ? 'Select 1–4 players above to view WOWY combinations.' : 'No lineup data for this team yet.') + '</td></tr>'
 : perms.map(r => {
 const tags = selected.map((nm, i) => {
 const isOn = Boolean((r.mask >> i) & 1);
@@ -316,7 +265,7 @@ return `<tr onclick="window._openTeamWowyProfile(${r.mask})" style="cursor:point
         }
         return '';
       })();
-host.innerHTML = `<div class="tm-card"  style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><div class="tm-card-title" style="margin:0;">Lineup WOWY Builder &amp; On/Off Combinations (Select up to 4 Players)</div><span style="font-size:10px;color:var(--muted);">Click any row or Profile ↗ for Lineup Support</span></div><div id="tmWowyChips" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">${chips}</div><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;"><th style="padding:3px 6px;text-align:left;border-bottom:1px solid var(--border);">LINEUP</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">POSS</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">NET</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF TS%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF TOV%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF ORB%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF TS%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF TOV%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF ORB%</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+host.innerHTML = `<div class="tm-card"  style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><div class="tm-card-title" style="margin:0;">Lineup WOWY Builder &amp; On/Off Combinations (Select up to 4 Players)</div><span style="font-size:10px;color:var(--muted);">Click any row or Profile ↗ for Lineup Support</span></div><div id="tmWowyChips" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;">${chips}</div><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;"><th style="padding:3px 6px;text-align:left;border-bottom:1px solid var(--border);">LINEUP</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">POSS</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">NET</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF TS%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF TOV%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">OFF ORB%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF TS%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF TOV%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">DEF ORB%</th></tr></thead><tbody>${rowsHtml}</tbody></table></div><div style="font-size:9.5px;color:var(--muted);margin-top:5px;">${coverage}</div></div>`;
 host.querySelectorAll('#tmWowyChips button').forEach(btn => {
 btn.onclick = () => {
 const nm = btn.dataset.nm, idx = selected.indexOf(nm);

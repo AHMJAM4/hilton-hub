@@ -325,10 +325,12 @@ function renderReport(b, gid) {
     const oppTotalPoss = Math.max(1, oppPoss.length);
     const teamFga = sideShots.length, teamFgm = sideShots.filter(x => x.made).length;
     const teamFta = sideFts.length, teamTov = sideTos.length;
-    const teamOrb = sideEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length || sidePoss.reduce((s, x) => s + (x.oreb || 0), 0);
-    const teamDrb = sideEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length || oppPoss.reduce((s, x) => s + (x.dreb || 0), 0);
-    const oppOrb = oppEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length || oppPoss.reduce((s, x) => s + (x.oreb || 0), 0);
-    const oppDrb = oppEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length || sidePoss.reduce((s, x) => s + (x.dreb || 0), 0);
+    // Team rebound totals come from the possession records, which include team rebounds and match the
+    // official box score; the events below only carry rebounds credited to a player.
+    const teamOrb = sidePoss.reduce((s, x) => s + (x.oreb || 0), 0) || sideEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length;
+    const teamDrb = oppPoss.reduce((s, x) => s + (x.dreb || 0), 0) || sideEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length;
+    const oppOrb = oppPoss.reduce((s, x) => s + (x.oreb || 0), 0) || oppEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length;
+    const oppDrb = sidePoss.reduce((s, x) => s + (x.dreb || 0), 0) || oppEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length;
     const opp2pa = gShots.filter(x => x.side !== side && x.val === 2).length;
     const playersMap = new Map();
     const ensureP = (pid, fallbackName) => {

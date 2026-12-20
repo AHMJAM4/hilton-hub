@@ -36,5 +36,16 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   max-width: 330px; padding: 6px 10px;
   background: var(--accent); color: var(--on-accent); border: 1px solid var(--on-accent);
   font: 700 11px/1.35 Arial, Helvetica, sans-serif;
+  display: flex; align-items: flex-start; gap: 8px;
 }
-@media print { .data-status-note { display: none; } }
+.data-status-close {
+  flex: none; margin: -3px -5px 0 0; padding: 0 4px; border: 0; background: none; cursor: pointer;
+  color: inherit; font: 700 16px/1 Arial, Helvetica, sans-serif;
+}
+.data-status-close:hover, .data-status-close:focus-visible { outline: 1px solid currentColor; }
+.data-fresh-tag {
+  position: fixed; right: 8px; bottom: 6px; z-index: 9998; pointer-events: none;
+  padding: 1px 6px; background: rgba(255, 255, 255, 0.88); border: 1px solid var(--border);
+  color: var(--muted); font: 600 10px/1.4 Arial, Helvetica, sans-serif;
+}
+@media print { .data-status-note, .data-fresh-tag { display: none; } }

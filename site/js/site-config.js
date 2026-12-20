@@ -98,13 +98,53 @@ window.SITE = {
   // Player ids from last season's roster, for the "Last Season" comparison group.
   priorRosterIds: [],
 
-  // ESPN ids by team code, filled by the pipeline's team lookup when it exists.
+  // ESPN ids by team code. A page that loads the Division I file hands its
+  // team list to learnTeams(), and every opponent's logo resolves from then on.
   teamIds: { ISU: 66 },
   teamLogo(code) {
     const id = this.teamIds[String(code || '').toUpperCase()];
     return id ? 'https://a.espncdn.com/i/teamlogos/ncaa/500/' + id + '.png' : '';
+  },
+  learnTeams(teams) {
+    (teams || []).forEach(t => {
+      if (t && t.abbrev && t.id) this.teamIds[String(t.abbrev).toUpperCase()] = Number(t.id);
+    });
+  },
+  // ESPN's headshot for a player id. The data files say which players have one.
+  headshot(id) {
+    return id ? 'https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/' + id + '.png' : '';
   }
 };
+
+// Each panel on a page fetches the data files it needs for itself, so a page
+// asks for the same file several times as it loads (the in-season page asked
+// for 34 MB to show 9). The files change once a day, so one download is shared
+// by every caller for the next few minutes, each getting its own copy of the
+// reply. Only this site's own data folder is covered, and only plain reads.
+(function () {
+  if (!window.fetch || window.__siteDataFetches) return;
+  var SHARE_FOR_MS = 5 * 60 * 1000;
+  var download = window.fetch.bind(window);
+  var shared = window.__siteDataFetches = {};
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : '';
+    var path = url.split('?')[0];
+    var plainRead = !init || !init.method || String(init.method).toUpperCase() === 'GET';
+    if (!plainRead || !/^(\.\/)?data\/[^\/]+\.json$/.test(path)) return download(input, init);
+    var entry = shared[path];
+    if (!entry || Date.now() - entry.at > SHARE_FOR_MS) {
+      entry = shared[path] = { at: Date.now(), reply: null };
+      entry.reply = download(input, init).then(function (reply) {
+        if (!reply.ok && shared[path] === entry) delete shared[path];
+        return reply;
+      }, function (error) {
+        if (shared[path] === entry) delete shared[path];
+        throw error;
+      });
+    }
+    return entry.reply.then(function (reply) { return reply.clone(); });
+  };
+})();
 
 // Player names. "Leon Bond III" has the last name "Bond III" and the short
 // form "L. Bond III", so a suffix is never mistaken for the last name.
@@ -127,25 +167,55 @@ SITE.shortName = function (full) {
   return n.first ? n.first.charAt(0) + '. ' + SITE.lastName(full) : SITE.lastName(full);
 };
 
-// Every page shows a small note while data is missing, so nobody reads an empty
-// table or a zero as a real number. site/data/status.json is written by the
-// pipeline: "placeholder" is true before its first run, and "pending" lists the
-// parts of the site it does not fill yet.
+// site/data/status.json is written by the pipeline. Every page shows how fresh
+// the data is in a small tag that never blocks a click. A page whose tables
+// would be empty also gets a note saying so, so nobody reads an empty table or
+// a zero as a real number: "placeholder" is true before the pipeline's first
+// run, and "pending" lists the parts of the site it does not fill yet, each
+// with the pages it leaves blank.
 SITE.showDataStatus = function () {
   fetch('data/status.json?v=' + Date.now())
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (st) {
       if (!st || !document.body) return;
+      var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      var gaps = (st.pending || []).filter(function (item) {
+        return typeof item === 'string' || !item.pages || item.pages.indexOf(here) >= 0;
+      }).map(function (item) { return typeof item === 'string' ? item : item.what; });
+
+      if (!st.placeholder && st.through) {
+        var tag = document.createElement('div');
+        tag.className = 'data-fresh-tag';
+        tag.textContent = 'Data through ' + st.through;
+        document.body.appendChild(tag);
+      }
+
       var text = '';
       if (st.placeholder) {
         text = 'No data loaded yet. Anything shown on this page is empty until the pipeline runs.';
-      } else if (st.pending && st.pending.length) {
-        text = 'Data through ' + (st.through || 'the last update') + '. Not built yet: ' + st.pending.join(', ') + '.';
+      } else if (gaps.length) {
+        text = 'Not built yet on this page: ' + gaps.join(', ') + '.';
       }
       if (!text) return;
+      // Hiding the note keeps it hidden on this page until the data is next updated.
+      var hiddenKey = 'hiltonhub_note_hidden_' + here + '_' + (st.updated || '');
+      try { if (sessionStorage.getItem(hiddenKey)) return; } catch (e) {}
       var el = document.createElement('div');
       el.className = 'data-status-note';
-      el.textContent = text;
+      var words = document.createElement('span');
+      words.textContent = text;
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'data-status-close';
+      close.setAttribute('aria-label', 'Hide this note');
+      close.title = 'Hide this note';
+      close.textContent = '\u00d7';
+      close.addEventListener('click', function () {
+        el.remove();
+        try { sessionStorage.setItem(hiddenKey, '1'); } catch (e) {}
+      });
+      el.appendChild(words);
+      el.appendChild(close);
       document.body.appendChild(el);
     })
     .catch(function () {});

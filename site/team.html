@@ -119,19 +119,21 @@ function buildInsightsAndTov(active, lgZ, allTeams) {
 
   const teamsArr = allTeams || new Array();
 
+  // A label is earned by standing out in Division I (top or bottom fifth or
+  // quarter), not by clearing a fixed line fitted to another league.
   // 1. Shot Diet (3PAr)
   if (o.threePar != null) {
     const p3 = o.threeParPctile ?? pctileOf(o.threePar, teamsArr.map(t => t.offStats?.threePar), false);
     const pTxt = p3 != null ? ` (${ord(p3)} percentile)` : '';
-    if (o.threePar >= 44) bullets.push(`<b>HIGH-VOLUME 3PT ATTACK:</b> Launches <b>${o.threePar}%</b> of shots from three (${o.fg3Pct}% 3PT)${pTxt}.`);
-    else if (o.threePar <= 33) bullets.push(`<b>PAINT-HEAVY SHOT DIET:</b> Only <b>${o.threePar}%</b> 3PAr; attacks the interior (${o.fg2Pct}% 2PT, ${o.ftr}% FTr)${pTxt}.`);
+    if (p3 != null && p3 >= 80) bullets.push(`<b>HIGH-VOLUME 3PT ATTACK:</b> Launches <b>${o.threePar}%</b> of shots from three (${o.fg3Pct}% 3PT)${pTxt}.`);
+    else if (p3 != null && p3 <= 20) bullets.push(`<b>PAINT-HEAVY SHOT DIET:</b> Only <b>${o.threePar}%</b> 3PAr; attacks the interior (${o.fg2Pct}% 2PT, ${o.ftr}% FTr)${pTxt}.`);
   }
 
-  // 2. Offensive Ball Security / Turnovers
+  // 2. Offensive Ball Security / Turnovers (percentile 100 = fewest turnovers)
   if (o.tovPct != null) {
     const pTov = o.tovPctile ?? pctileOf(o.tovPct, teamsArr.map(t => t.offStats?.tovPct), true);
     const pTxt = pTov != null ? ` (${ord(pTov)} percentile)` : '';
-    const lbl = o.tovPct >= 16.5 ? 'TURNOVER VULNERABILITY:' : (o.tovPct <= 13.5 ? 'BALL SECURITY STRENGTH:' : 'BALL SECURITY:');
+    const lbl = pTov != null && pTov <= 25 ? 'TURNOVER VULNERABILITY:' : (pTov != null && pTov >= 75 ? 'BALL SECURITY STRENGTH:' : 'BALL SECURITY:');
     bullets.push(`<b>${lbl}</b> Commits turnovers on <b>${o.tovPct}%</b> of offensive possessions${pTxt}.`);
   }
 
@@ -139,7 +141,23 @@ function buildInsightsAndTov(active, lgZ, allTeams) {
   if (d.tovPct != null) {
     const pDefTov = d.forcedTovPctile ?? pctileOf(d.tovPct, teamsArr.map(t => t.defStats?.tovPct), false);
     const pTxt = pDefTov != null ? ` (${ord(pDefTov)} percentile)` : '';
-    if (d.tovPct >= 16.0) bullets.push(`<b>BALL-PRESSURE DEFENSE:</b> Forces opponent turnovers on <b>${d.tovPct}%</b> of defensive possessions${pTxt}.`);
+    if (pDefTov != null && pDefTov >= 75) bullets.push(`<b>BALL-PRESSURE DEFENSE:</b> Forces opponent turnovers on <b>${d.tovPct}%</b> of defensive possessions${pTxt}.`);
+    else if (pDefTov != null && pDefTov <= 25) bullets.push(`<b>LOW-PRESSURE DEFENSE:</b> Forces turnovers on only <b>${d.tovPct}%</b> of defensive possessions${pTxt}.`);
+  }
+
+  // 3b. Tempo and the glass, the other staples of a college scout, when they stand out.
+  if (active.pace != null) {
+    const pPace = pctileOf(active.pace, teamsArr.map(t => t.pace), false);
+    if (pPace != null && pPace >= 85) bullets.push(`<b>UP-TEMPO:</b> Plays <b>${active.pace}</b> possessions a game (${ord(pPace)} percentile).`);
+    else if (pPace != null && pPace <= 15) bullets.push(`<b>SLOW TEMPO:</b> Plays <b>${active.pace}</b> possessions a game (${ord(pPace)} percentile).`);
+  }
+  if (o.orebPct != null) {
+    const pOrb = pctileOf(o.orebPct, teamsArr.map(t => t.offStats?.orebPct), false);
+    if (pOrb != null && pOrb >= 80) bullets.push(`<b>CRASHES THE OFFENSIVE GLASS:</b> Rebounds <b>${o.orebPct}%</b> of its own misses (${ord(pOrb)} percentile).`);
+  }
+  if (d.orebPct != null) {
+    const pDrb = pctileOf(d.orebPct, teamsArr.map(t => t.defStats?.orebPct), true);
+    if (pDrb != null && pDrb <= 20) bullets.push(`<b>BEATABLE ON THE DEFENSIVE GLASS:</b> Opponents rebound <b>${d.orebPct}%</b> of their misses (${ord(pDrb)} percentile).`);
   }
 
   // 4. Offensive Hot Zone & Defensive Vulnerability with exact 31-team zone percentiles
@@ -229,55 +247,95 @@ function buildFrequentLineupsCard(active) {
   return `<div class="tm-card" style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><div class="tm-card-title" style="margin:0;">Most Frequent Lineups (Top 8 by Possessions)</div><select onchange="window._switchTeamLuType(this.value)" style="font-family:'Lora',serif;font-size:11px;padding:2px 6px;border:1px solid var(--border);"><option value="fiveman" selected>5-Man Units</option><option value="quads">Quads (4-Man)</option><option value="trios">Trios (3-Man)</option><option value="duos">Duos (2-Man)</option></select></div><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;"><th style="padding:3px 6px;text-align:left;border-bottom:1px solid var(--border);">Lineup Combination</th><th style="padding:3px 6px;text-align:right;border-bottom:1px solid var(--border);">MIN</th><th style="padding:3px 6px;text-align:right;border-bottom:1px solid var(--border);">POSS</th><th style="padding:3px 6px;text-align:right;border-bottom:1px solid var(--border);">ORtg</th><th style="padding:3px 6px;text-align:right;border-bottom:1px solid var(--border);">DRtg</th><th style="padding:3px 6px;text-align:right;border-bottom:1px solid var(--border);">NetRtg</th></tr></thead><tbody id="tmFreqLuBody">${renderRows('fiveman')}</tbody></table></div>`;
 }
 
-function buildRotationsCard(active) {
-  const games = (active.last5Rotations || new Array()).filter(g => Array.isArray(g.stints) && g.stints.length > 0);
+function buildRotationsCard(active, floorFile, szn) {
+  const games = ((floorFile && floorFile.rotations) || new Array()).filter(g => Array.isArray(g.players) && g.players.length > 0);
   if (!games.length) return '';
+  const isFocus = String(active.id) === String(SITE.team.id);
+  const regulation = SITE.periods.regulation * SITE.periods.minutes;
   const gamesHtml = games.map(g => {
-      const boxHref = `boxscore.html?game=${encodeURIComponent(g.gid || g.id || '')}&season=${encodeURIComponent((typeof currentSeason !== 'undefined' ? currentSeason : (document.getElementById('seasonSelect')?.value || new URLSearchParams(location.search).get('season') || '2026-27')))}`;
-    const byPlayer = {};
-    (g.stints || new Array()).forEach(st => { if (!byPlayer[st.player]) byPlayer[st.player] = new Array(); byPlayer[st.player].push(st); });
-    const pRows = Object.entries(byPlayer).slice(0, 10).map(([pname, stints]) => {
-      const bars = stints.map(s => { const left = Math.max(0, Math.min(100, (s.in / 48) * 100)); const width = Math.max(1, Math.min(100 - left, ((s.out - s.in) / 48) * 100)); return `<div class="rot-bar" style="left:${left}%;width:${width}%;" title="${s.in}m–${s.out}m (${s.pm>=0?'+':''}${s.pm})"></div>`; }).join('');
-      const totPm = stints.reduce((a, b) => a + (b.pm || 0), 0);
-      return `<div class="rot-row"><div class="rot-pname">${pname}</div><div class="rot-track">${bars}</div><div style="width:28px;text-align:right;font-weight:700;color:${totPm>=0?'var(--green)':'var(--red)'};">${totPm>=0?'+':''}${totPm}</div><div style="margin-top:4px;text-align:right;"><a href="${boxHref}" style="color:var(--accent);font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;">Full Box Score ?</a></div></div>`;
+    // Each player is [name, [minute in, minute out, plus-minus, ...]], three numbers a stint.
+    const lastMinute = Math.max(...g.players.map(pl => Math.max(...pl[1].filter((_, i) => i % 3 === 1))));
+    const total = lastMinute <= regulation ? regulation : regulation + SITE.periods.otMinutes * Math.ceil((lastMinute - regulation) / SITE.periods.otMinutes);
+    const marks = [];
+    for (let m = SITE.periods.minutes; m < total; m += (m < regulation ? SITE.periods.minutes : SITE.periods.otMinutes)) marks.push(`<div style="position:absolute;top:-1px;bottom:-1px;left:${(m / total) * 100}%;width:1px;background:var(--ink);opacity:0.45;"></div>`);
+    const pRows = g.players.slice(0, 12).map(pl => {
+      const pname = pl[0], nums = pl[1];
+      let bars = '', totPm = 0;
+      for (let i = 0; i + 2 < nums.length + 0.5; i += 3) {
+        const tIn = nums[i], tOut = nums[i + 1], pm = nums[i + 2] || 0;
+        if (tOut == null) break;
+        totPm += pm;
+        const left = Math.max(0, Math.min(100, (tIn / total) * 100)), width = Math.max(1, Math.min(100 - left, ((tOut - tIn) / total) * 100));
+        bars += `<div class="rot-bar" style="left:${left}%;width:${width}%;" title="${tIn}m–${tOut}m (${pm >= 0 ? '+' : ''}${pm})"></div>`;
+      }
+      return `<div class="rot-row"><div class="rot-pname">${pname}</div><div class="rot-track">${bars}${marks.join('')}</div><div style="width:28px;text-align:right;font-weight:700;color:${totPm >= 0 ? 'var(--green)' : 'var(--red)'};">${totPm >= 0 ? '+' : ''}${totPm}</div></div>`;
     }).join('');
-    return `<div class="rot-game"><div style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;color:var(--ink);margin-bottom:3px;">${g.date} · ${g.matchup} (${g.wl})</div>${pRows}</div>`;
+    const boxLink = isFocus ? ` <a href="boxscore.html?game=${encodeURIComponent(g.gid || '')}&season=${encodeURIComponent(szn)}" style="color:var(--primary);font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;margin-left:6px;">Box score</a>` : '';
+    return `<div class="rot-game"><div style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;color:var(--ink);margin-bottom:3px;">${g.date} · ${g.matchup} (${g.wl})${boxLink}</div>${pRows}</div>`;
   }).join('');
-  return `<div class="tm-card" style="margin-bottom:8px;"><div class="tm-card-title">Last 5 Games Rotation Timeline (48-Min Stints &amp; +/-)</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">${gamesHtml}</div></div>`;
+  return `<div class="tm-card" style="margin-bottom:8px;"><div class="tm-card-title">Rotation Timeline, Last ${games.length} Game${games.length === 1 ? '' : 's'} (Stints &amp; +/-)</div><div class="tm-card-sub">Each bar is a stretch on the floor; hover for its minutes and plus-minus. The line marks halftime. Starters are listed first.</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">${gamesHtml}</div></div>`;
 }
 
 function buildRosterTable(active, nameToId) {
-  const rows = (active.rosterStats || new Array()).map(p => {
+  const list = active.rosterStats || new Array();
+  const hasPhysicals = list.some(p => p.age != null || p.height || p.weight);
+  const td = 'padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;';
+  const num = (v, suffix = '') => (v == null ? '—' : v + suffix);
+  const signed = v => (v == null ? '—' : (v >= 0 ? '+' : '') + v);
+  const rows = list.map(p => {
+    // Only Iowa State players have a profile page so far.
     const pid = nameToId[normName(p.name)];
-    const href = pid ? `player.html?id=${encodeURIComponent(pid)}` : `player.html?name=${encodeURIComponent(p.name)}`;
-    const netCol = (p.netRtg || 0) >= 0 ? 'var(--green)' : 'var(--red)', ooCol = (p.onOff || 0) >= 0 ? 'var(--green)' : 'var(--red)';
-    return `<tr><td style="padding:3px 5px;border-bottom:1px solid var(--border);font-weight:700;"><a href="${href}" style="color:var(--ink);text-decoration:none;">${p.name}</a></td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.age ?? '—'}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.height || '—'}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.weight ? Math.round(p.weight) : '—'}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.gp ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.mpg ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">${p.pts75 ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.reb75 ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.ast75 ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.tov75 ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.stl75 ?? 0}/${p.blk75 ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.fg2Pct ?? 0}%</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.fg3Pct ?? 0}%</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">${p.tsPct ?? 0}%</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.threePar ?? 0}%</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.ftr ?? 0}%</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;">${p.usg ?? 0}%</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;color:${netCol};">${(p.netRtg>=0?'+':'')}${p.netRtg ?? 0}</td><td style="padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;color:${ooCol};">${(p.onOff>=0?'+':'')}${p.onOff ?? 0}</td></tr>`;
+    const nameCell = pid ? `<a href="player.html?id=${encodeURIComponent(pid)}" style="color:var(--ink);text-decoration:none;">${p.name}</a>` : p.name;
+    const netCol = p.netRtg == null ? 'var(--muted)' : (p.netRtg >= 0 ? 'var(--green)' : 'var(--red)'), ooCol = p.onOff == null ? 'var(--muted)' : (p.onOff >= 0 ? 'var(--green)' : 'var(--red)');
+    const bio = hasPhysicals
+      ? `<td style="${td}">${p.age ?? '—'}</td><td style="${td}">${p.height || '—'}</td><td style="${td}">${p.weight ? Math.round(p.weight) : '—'}</td>`
+      : `<td style="${td}">${p.num ?? '—'}</td><td style="${td}">${p.pos || '—'}</td>`;
+    return `<tr><td style="padding:3px 5px;border-bottom:1px solid var(--border);font-weight:700;color:var(--ink);">${nameCell}</td>${bio}<td style="${td}">${p.gp ?? 0}</td><td style="${td}">${p.gs ?? 0}</td><td style="${td}">${num(p.mpg)}</td><td style="${td}font-weight:700;">${num(p.pts75)}</td><td style="${td}">${num(p.reb75)}</td><td style="${td}">${num(p.ast75)}</td><td style="${td}">${num(p.tov75)}</td><td style="${td}">${num(p.stl75)}/${num(p.blk75)}</td><td style="${td}">${num(p.fg2Pct, '%')}</td><td style="${td}">${num(p.fg3Pct, '%')}</td><td style="${td}font-weight:700;">${num(p.tsPct, '%')}</td><td style="${td}">${num(p.threePar, '%')}</td><td style="${td}">${num(p.ftr, '%')}</td><td style="${td}">${num(p.usg, '%')}</td><td style="${td}font-weight:700;color:${netCol};">${signed(p.netRtg)}</td><td style="${td}font-weight:700;color:${ooCol};">${signed(p.onOff)}</td></tr>`;
   }).join('');
-  return `<div class="tm-card"><div class="tm-card-title">Roster Physicals, Per-75 Production, Shooting &amp; On/Off Impact</div><div class="tm-card-sub">Minute-Weighted Team Physicals: <b>Age ${active.avgAge ?? '—'}</b> (${active.agePctile ?? '—'}%ile) · <b>Height ${active.avgHeight ?? '—'}</b> (${active.heightPctile ?? '—'}%ile) · <b>Weight ${active.avgWeight ? active.avgWeight + ' lbs' : '—'}</b> (${active.weightPctile ?? '—'}%ile)</div><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:10.5px;"><thead><tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;"><th style="padding:3px 5px;text-align:left;border-bottom:1px solid var(--border);">Player</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">Age</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">Ht</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">Wt</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">GP</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">MPG</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">PTS/75</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">REB/75</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">AST/75</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">TOV/75</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">STL/BLK</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">2P%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">3P%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">TS%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">3PAr</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">FTr</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">USG%</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">NetRtg</th><th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">On-Off</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  const th = 'padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);';
+  const bioHead = hasPhysicals ? `<th style="${th}">Age</th><th style="${th}">Ht</th><th style="${th}">Wt</th>` : `<th style="${th}">#</th><th style="${th}">Pos</th>`;
+  const gp = Number(active.gp || 0), clean = Number(active.floorGames ?? gp);
+  const coverage = clean < gp ? ` NetRtg and On-Off come from the ${clean} of ${gp} games whose substitution records add up.` : '';
+  const physicals = hasPhysicals ? `Minute-weighted team physicals: <b>Age ${active.avgAge ?? '—'}</b> (${active.agePctile ?? '—'}%ile) · <b>Height ${active.avgHeight ?? '—'}</b> (${active.heightPctile ?? '—'}%ile) · <b>Weight ${active.avgWeight ? active.avgWeight + ' lbs' : '—'}</b> (${active.weightPctile ?? '—'}%ile). ` : '';
+  return `<div class="tm-card"><div class="tm-card-title">Roster: Per-75 Production, Shooting &amp; On/Off Impact</div><div class="tm-card-sub">${physicals}Games against Division I teams. Per-75 numbers use the possessions a player was on the floor for. NetRtg is the team's net rating with him on the floor; On-Off compares that with his time on the bench.${coverage}</div><div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:10.5px;"><thead><tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;"><th style="padding:3px 5px;text-align:left;border-bottom:1px solid var(--border);">Player</th>${bioHead}<th style="${th}">GP</th><th style="${th}">GS</th><th style="${th}">MPG</th><th style="${th}">PTS/75</th><th style="${th}">REB/75</th><th style="${th}">AST/75</th><th style="${th}">TOV/75</th><th style="${th}">STL/BLK</th><th style="${th}">2P%</th><th style="${th}">3P%</th><th style="${th}">TS%</th><th style="${th}">3PAr</th><th style="${th}">FTr</th><th style="${th}">USG%</th><th style="${th}">NetRtg</th><th style="${th}">On-Off</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 async function loadTeamProfile() {
   const szn = document.getElementById('tmSeason').value;
-  const queryTeam = (new URLSearchParams(window.location.search).get('team') || 'ISU').toLowerCase();
+  const queryTeam = (new URLSearchParams(window.location.search).get('team') || SITE.team.abbr).toLowerCase();
   const resps = await Promise.all(new Array(fetch(`data/league_lite_shots_${szn}.json?v=` + Date.now()), fetch(`data/players_index.json?v=` + Date.now())));
   const liteResp = resps.shift(), idxResp = resps.shift();
   if (!liteResp.ok) { document.getElementById('tmName').textContent = `No ${szn} team profile data available yet`; return; }
   const lite = await liteResp.json(), idx = idxResp.ok ? await idxResp.json() : new Array(), nameToId = {};
-  (Array.isArray(idx) ? idx : Object.values(idx || {})).forEach(p => { if (p && p.name && p.id) nameToId[normName(p.name)] = p.id; });
   const teams = (lite.teams || new Array()).slice().sort((a, b) => a.name.localeCompare(b.name));
+  SITE.learnTeams(teams);
   const picker = document.getElementById('tmPicker');
   picker.innerHTML = teams.map(t => `<option value="${t.abbrev || t.id}">${t.name}</option>`).join('');
-  const active = teams.find(t => (t.abbrev || '').toLowerCase() === queryTeam || t.id === queryTeam || t.name.toLowerCase().includes(queryTeam)) || teams.find(t => (t.abbrev || '') === 'ISU') || teams.slice(0, 1).pop();
-  if (!active) { document.getElementById('tmName').textContent = 'No team profile data loaded yet'; return; }
+  const active = teams.find(t => (t.abbrev || '').toLowerCase() === queryTeam || t.id === queryTeam) || teams.find(t => t.name.toLowerCase() === queryTeam) || teams.find(t => t.name.toLowerCase().includes(queryTeam)) || teams.find(t => (t.abbrev || '') === SITE.team.abbr) || teams.slice(0, 1).pop();
+  if (!active) { document.getElementById('tmName').textContent = 'No team profile data loaded yet'; document.getElementById('tmSub').textContent = ''; document.getElementById('tmMacro').innerHTML = ''; document.getElementById('tmBody').innerHTML = ''; return; }
   picker.value = active.abbrev || active.id;
+  // The player index holds this site's own team, so only its players link to a profile.
+  if (String(active.id) === String(SITE.team.id)) (Array.isArray(idx) ? idx : Object.values(idx || {})).forEach(p => { if (p && p.name && p.id) nameToId[normName(p.name)] = p.id; });
+  // What only this team's page needs: its five-man units and its latest rotations.
+  const floorFile = await fetch(`data/team_floor_${szn}/${encodeURIComponent(active.id)}.json?v=` + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null);
   const o = active.offStats || {}, d = active.defStats || {};
   const net = active.netRtg ?? ((o.rtg && d.rtg) ? (o.rtg - d.rtg).toFixed(1) : '—');
+  document.title = `${active.name} — Team Scouting Profile`;
   document.getElementById('tmName').textContent = `${active.name} (${active.abbrev || ''}) — Team Scouting Profile`;
-  document.getElementById('tmSub').textContent = `${szn} Season · Record: ${o.w ?? 0}-${o.l ?? 0} (${o.gp ?? 0} GP) · ORtg: ${o.rtg ?? '—'} · DRtg: ${d.rtg ?? '—'} · NetRtg: ${net >= 0 ? '+' : ''}${net}`;
-  document.getElementById('tmMacro').innerHTML = `<div><b>Weighted Roster Age:</b> ${active.avgAge ?? '—'} <span style="color:var(--ink);font-weight:700;">(${active.agePctile ?? '—'}%ile)</span></div><div><b>Weighted Roster Height:</b> ${active.avgHeight ?? '—'} <span style="color:var(--ink);font-weight:700;">(${active.heightPctile ?? '—'}%ile)</span></div><div><b>Weighted Roster Weight:</b> ${active.avgWeight ? active.avgWeight + ' lbs' : '—'} <span style="color:var(--ink);font-weight:700;">(${active.weightPctile ?? '—'}%ile)</span></div>`;
+  document.getElementById('tmSub').textContent = `${szn} Season${active.conf ? ' · ' + active.conf : ''} · Record vs. Division I: ${o.w ?? 0}-${o.l ?? 0} · ORtg: ${o.rtg ?? '—'} · DRtg: ${d.rtg ?? '—'} · NetRtg: ${net >= 0 ? '+' : ''}${net}`;
+  const ratingNote = 'This site\u2019s own schedule-adjusted ratings: points per 100 possessions against an average Division I team on a neutral floor. Not the NET or KenPom.';
+  const macro = new Array();
+  if (active.adjNet != null) {
+    macro.push(`<div title="${ratingNote}"><b>Adjusted net rating:</b> ${active.adjNet >= 0 ? '+' : ''}${Number(active.adjNet).toFixed(1)} <span style="color:var(--ink);font-weight:700;">(No. ${active.rank} of ${teams.length})</span></div>`);
+    macro.push(`<div title="${ratingNote}"><b>Adjusted offense:</b> ${Number(active.adjOff).toFixed(1)}</div><div title="${ratingNote}"><b>Adjusted defense:</b> ${Number(active.adjDef).toFixed(1)}</div>`);
+  }
+  if (active.pace != null) macro.push(`<div><b>Pace:</b> ${Number(active.pace).toFixed(1)} possessions a game</div>`);
+  if (active.floorGames != null) macro.push(`<div title="Lineup numbers are counted in the games whose substitution records add up to the box score."><b>Lineup data:</b> ${active.floorGames} of ${active.gp} games</div>`);
+  if (active.avgAge != null || active.avgHeight != null) macro.push(`<div><b>Weighted roster age:</b> ${active.avgAge ?? '—'} · <b>Height:</b> ${active.avgHeight ?? '—'} · <b>Weight:</b> ${active.avgWeight ? active.avgWeight + ' lbs' : '—'}</div>`);
+  document.getElementById('tmMacro').innerHTML = macro.join('');
   document.getElementById('tmBody').innerHTML = `<div class="tm-grid-2">${buildCourtCard('Offensive Shot Chart & Shooting Profile', active.zones, lite.leagueZones, o, false)}${buildCourtCard('Defensive Shot Chart & Opponent Allowed', active.defZones, lite.leagueZones, d, true)}</div>` + buildInsightsAndTov(active, lite.leagueZones, teams) + '<div class="tm-grid-2" style="align-items:start;">' + buildFrequentLineupsCard(active) + '<div id="tmWowyHost"></div></div>' +
-    buildRotationsCard(active) + buildRosterTable(active, nameToId);
-  if (window.initTeamWowy) window.initTeamWowy(active, teams, szn, idx);
+    buildRotationsCard(active, floorFile, szn) + buildRosterTable(active, nameToId);
+  if (window.initTeamWowy) window.initTeamWowy(active, teams, szn, idx, floorFile);
 }
 loadTeamProfile();
 </script>

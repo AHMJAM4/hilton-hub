@@ -354,173 +354,114 @@ let _wowyPlayers = [];  // array of wowy entries loaded from team_data
 
 let _wowyPhotoMap = {};  // abbrev/name -> photoUrl
 
+// The shot chart records the splits panel was last built from, kept so that a
+// click elsewhere on the page does not download them again.
+let _splitsRecords = { season: null, data: null };
+
 async function renderSeasonSplits() {
   const el = document.getElementById('seasonSplitsContainer');
   if (!el) return;
   try {
-    const prevSeason = (() => {
-      const m = String(SEASON || '').match(/^(\d{4})-(\d{2})$/);
-      if (!m) return null;
-      const y1 = Number(m.at(1)) - 1;
-      const y2 = String(y1 + 1).slice(-2);
-      return y1 + '-' + y2;
-    })();
-    const [rTs, scLive, liteLive, litePrev] = await Promise.all([
+    const needRecords = _splitsRecords.season !== SEASON;
+    const [rTs, scNew] = await Promise.all([
       cachedTeamStats ? Promise.resolve(null) : fetch(TEAM_STATS_PATH() + '?v=' + Date.now()).catch(() => null),
-      fetch('data/shot_charts_' + SEASON + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('data/league_lite_shots_' + SEASON + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
-      prevSeason ? fetch('data/league_lite_shots_' + prevSeason + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
+      needRecords ? fetch('data/shot_charts_' + SEASON + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
     ]);
     if (rTs && rTs.ok) cachedTeamStats = await rTs.json();
-    const slices = cachedTeamStats?.slices || {};
+    if (needRecords) _splitsRecords = { season: SEASON, data: scNew };
+    const sc = _splitsRecords.data;
     const ISU_TID = SITE.team.id;
 
-    // Build live OPPONENT STRENGTH buckets (vs_elite, vs_mid, vs_weak) from active PBP (respects Low-Lev Dropped)
-    const oppLiveMap = {};
-    if (scLive && Array.isArray(scLive.games) && Array.isArray(scLive.poss)) {
-      const prevNetByAb = {};
-      (litePrev?.teams || []).forEach(t => { if (t.abbrev) prevNetByAb[String(t.abbrev).toUpperCase()] = Number(t.netRtg || 0); });
-      const netByAb = {};
-      (liteLive?.teams || []).forEach(t => {
-        if (!t.abbrev) return;
-        const ab = String(t.abbrev).toUpperCase();
-        const currNet = Number(t.netRtg || 0);
-        const gp = Number(t.gp || t.games || 0);
-        if (ab in prevNetByAb && gp > 0 && gp < 15) {
-          const w = gp / 15;
-          netByAb[ab] = w * currNet + (1 - w) * prevNetByAb[ab];
-        } else if (ab in prevNetByAb && gp === 0) {
-          netByAb[ab] = prevNetByAb[ab];
-        } else {
-          netByAb[ab] = currNet;
-        }
-      });
-      const gBucket = {};
-      scLive.games.forEach(g => {
-        const words = String(g.label || g.opp || '').trim().split(/[^A-Za-z]+/).filter(Boolean);
-        const ab = String(g.opp || words.at(-1) || '').toUpperCase();
-        if (!(ab in netByAb)) return;
-        const oNet = netByAb[ab];
-        gBucket[g.id] = oNet >= 2.0 ? 'vs_elite' : (oNet <= -2.0 ? 'vs_weak' : 'vs_mid');
-      });
-      const acc = {
-        vs_elite: { offPts:0, defPts:0, offOreb:0, defOreb:0, fgm:0, fg3m:0, fga:0, fta:0, tov:0, oppFgm:0, oppFg3m:0, oppFga:0, oppFta:0, oppTov:0 },
-        vs_mid:   { offPts:0, defPts:0, offOreb:0, defOreb:0, fgm:0, fg3m:0, fga:0, fta:0, tov:0, oppFgm:0, oppFg3m:0, oppFga:0, oppFta:0, oppTov:0 },
-        vs_weak:  { offPts:0, defPts:0, offOreb:0, defOreb:0, fgm:0, fg3m:0, fga:0, fta:0, tov:0, oppFgm:0, oppFg3m:0, oppFga:0, oppFta:0, oppTov:0 }
-      };
-      scLive.poss.forEach(px => {
-        const bk = acc[gBucket[String(px.gid)]];
-        if (!bk) return;
-        const orb = Number(px.oreb || 0);
-        if (px.side === 'off') bk.offOreb += orb;
-        else bk.defOreb += orb;
-      });
-      (scLive.shots || []).forEach(sh => {
-        const bk = acc[gBucket[String(sh.gid)]];
-        if (!bk) return;
-        const made = Number(sh.made) === 1 ? 1 : 0;
-        const val = Number(sh.val || 2);
-        const is3 = val === 3 ? 1 : 0;
-        if (sh.side === 'off') { bk.fga++; bk.fgm += made; if (is3) bk.fg3m += made; if (made) bk.offPts += val; }
-        else { bk.oppFga++; bk.oppFgm += made; if (is3) bk.oppFg3m += made; if (made) bk.defPts += val; }
-      });
-      (scLive.fts || []).forEach(ft => {
-        const bk = acc[gBucket[String(ft.gid)]];
-        if (!bk) return;
-        const made = Number(ft.made) === 1 ? 1 : 0;
-        const pts = Number(ft.pts != null ? ft.pts : made);
-        if (ft.side === 'off') { bk.fta++; bk.offPts += pts; }
-        else { bk.oppFta++; bk.defPts += pts; }
-      });
-      (scLive.turnovers || []).forEach(tv => {
-        const bk = acc[gBucket[String(tv.gid)]];
-        if (!bk) return;
-        if (tv.side === 'off') bk.tov++;
-        else bk.oppTov++;
-      });
-      Object.entries(acc).forEach(([k, b]) => {
-        const offPoss = Math.max(1, b.fga + 0.44 * b.fta - b.offOreb + b.tov);
-        const defPoss = Math.max(1, b.oppFga + 0.44 * b.oppFta - b.defOreb + b.oppTov);
-        if (b.fga <= 0 && b.oppFga <= 0) return;
-        const ortg = (b.offPts / offPoss) * 100;
-        const drtg = (b.defPts / defPoss) * 100;
-        oppLiveMap[k] = {
-          OFF_RATING: ortg,
-          DEF_RATING: drtg,
-          NET_RATING: ortg - drtg,
-          EFG_PCT: b.fga > 0 ? (b.fgm + 0.5 * b.fg3m) / b.fga : null,
-          TM_TOV_PCT: (b.fga + 0.44 * b.fta + b.tov) > 0 ? b.tov / (b.fga + 0.44 * b.fta + b.tov) : null,
-          OPP_EFG_PCT: b.oppFga > 0 ? (b.oppFgm + 0.5 * b.oppFg3m) / b.oppFga : null
-        };
-      });
-    }
+    // Rank against the possessions this page is showing: the team table has a
+    // second copy with garbage time left out, for the "Low-Lev: Dropped" view.
+    const league = (window._excludeLowLev && cachedTeamStats?.competitive) || cachedTeamStats?.slices || {};
+    const tiers = cachedTeamStats?.meta?.tiers || [];
 
-    const getCell = (sliceKeys, statKey, isPct, isNet, lowerBetter) => {
-      const keys = Array.isArray(sliceKeys) ? sliceKeys : new Array(sliceKeys);
-      const liveKey = keys.find(k => oppLiveMap[k]);
-      if (liveKey && oppLiveMap[liveKey][statKey] != null) {
-        const val = Number(oppLiveMap[liveKey][statKey]);
-        const candKeys = liveKey === 'vs_mid'
-          ? ['vs_mid', 'vs_middle', 'vs_avg', 'vs_med', 'vs_500', 'mid', 'middle']
-          : [liveKey, liveKey.replace('vs_', '')];
-        const foundKey = candKeys.find(ck => Array.isArray(slices[ck]) && slices[ck].length > 0);
-        const lgTeams = foundKey ? slices[foundKey] : [];
-        const others = lgTeams
-          .filter(t => Number(t.TEAM_ID) !== ISU_TID && !/iowa state|cyclones/i.test(String(t.TEAM_NAME || '')) && String(t.TEAM_ABBREVIATION || '').toUpperCase() !== 'ISU' && t[statKey] != null && Number(t.GP || 0) > 0)
-          .map(t => Number(t[statKey]));
-        let rkStr = '';
-        if (others.length >= 10) {
-          const pool = new Array(...others, val).sort((a, b) => lowerBetter ? (a - b) : (b - a));
-          const rk = pool.findIndex(v => Math.abs(v - val) < 1e-6) + 1;
-          if (rk > 0) rkStr = '<sup style="font-size:6.8px;color:var(--muted);font-weight:400;">' + rk + '</sup>';
-        }
-        const disp = isPct ? ((val * 100).toFixed(1) + '%') : val.toFixed(1);
-        const col = isNet ? (val > 0 ? 'color:var(--green);' : (val < 0 ? 'color:var(--red);' : 'color:var(--text);')) : 'color:var(--text);';
-        return '<span style="font-weight:700;' + col + '">' + disp + '</span>' + rkStr;
+    // Iowa State's own splits come from the records on this page, which already
+    // leave out low-leverage plays when that switch is on. A possession is one
+    // record, so these match the pipeline's numbers for the same games.
+    const mine = {};
+    const bucket = key => mine[key] || (mine[key] = {
+      games: new Set(), wins: new Set(), offPoss: 0, defPoss: 0, offPts: 0, defPts: 0,
+      fga: 0, fgm: 0, fg3m: 0, tov: 0, oppFga: 0, oppFgm: 0, oppFg3m: 0, oppTov: 0
+    });
+    const gameById = {};
+    (sc?.games || []).forEach(g => { gameById[String(g.id)] = g; });
+    const keysFor = rec => {
+      const g = gameById[String(rec.gid)] || {};
+      const keys = [];
+      const loc = String(g.loc || rec.loc || '').toLowerCase();
+      if (loc) keys.push(loc);
+      if (g.oppTier) keys.push(g.oppTier);
+      if (Number(rec.p) === 1) keys.push('first_half');
+      if (Number(rec.p) === 2) keys.push('second_half');
+      return keys;
+    };
+    (sc?.poss || []).forEach(p => keysFor(p).forEach(k => {
+      const b = bucket(k);
+      b.games.add(String(p.gid));
+      if ((gameById[String(p.gid)] || {}).wl === 'W') b.wins.add(String(p.gid));
+      if (p.side === 'off') { b.offPoss++; b.offPts += Number(p.pts || 0); }
+      else { b.defPoss++; b.defPts += Number(p.pts || 0); }
+    }));
+    (sc?.shots || []).forEach(sh => keysFor(sh).forEach(k => {
+      const b = bucket(k);
+      const made = Number(sh.made) === 1 ? 1 : 0;
+      const three = Number(sh.val) === 3 ? made : 0;
+      if (sh.side === 'off') { b.fga++; b.fgm += made; b.fg3m += three; }
+      else { b.oppFga++; b.oppFgm += made; b.oppFg3m += three; }
+    }));
+    (sc?.turnovers || []).forEach(tv => keysFor(tv).forEach(k => {
+      const b = bucket(k);
+      if (tv.side === 'off') b.tov++;
+      else b.oppTov++;
+    }));
+    const liveRow = key => {
+      const b = mine[key];
+      if (!b || !b.offPoss || !b.defPoss) return null;
+      const off = 100 * b.offPts / b.offPoss;
+      const def = 100 * b.defPts / b.defPoss;
+      return {
+        GP: b.games.size, W: b.wins.size, L: b.games.size - b.wins.size,
+        OFF_RATING: off, DEF_RATING: def, NET_RATING: off - def,
+        EFG_PCT: b.fga ? (b.fgm + 0.5 * b.fg3m) / b.fga : null,
+        TM_TOV_PCT: b.tov / b.offPoss,
+        OPP_EFG_PCT: b.oppFga ? (b.oppFgm + 0.5 * b.oppFg3m) / b.oppFga : null,
+        OPP_TOV_PCT: b.oppTov / b.defPoss
+      };
+    };
+    // Without the records (an older season, say) fall back to the team table's own row.
+    const rowFor = key => liveRow(key) || (sc ? null : (league[key] || []).find(t => Number(t.TEAM_ID) === ISU_TID)) || null;
+
+    const getCell = (key, r) => {
+      const row = rowFor(key);
+      if (r.record) {
+        if (!row || !r.record.includes(key) || row.W == null) return '';
+        return '<span style="font-weight:700;color:var(--text);">' + row.W + '-' + row.L + '</span>';
       }
-      let teams = null;
-      for (const k of keys) {
-        if (Array.isArray(slices[k]) && slices[k].length) { teams = slices[k]; break; }
+      if (!row || row[r.key] == null) return '—';
+      const val = Number(row[r.key]);
+      const others = (league[key] || [])
+        .filter(t => Number(t.TEAM_ID) !== ISU_TID && t[r.key] != null && Number(t.GP || 0) > 0)
+        .map(t => Number(t[r.key]));
+      let rkStr = '';
+      if (others.length >= 10) {
+        const rk = 1 + others.filter(v => (r.lb ? v < val : v > val)).length;
+        rkStr = '<sup style="font-size:6.8px;color:var(--muted);font-weight:400;">' + rk + '</sup>';
       }
-      if (!teams) return '—';
-      const isu = teams.find(t => Number(t.TEAM_ID) === ISU_TID || String(t.TEAM_ABBREVIATION || '').toUpperCase() === 'ISU');
-      if (!isu || isu[statKey] == null || Number(isu.GP || 0) === 0) return '—';
-      const val = Number(isu[statKey]);
-      const valid = teams.filter(t => t[statKey] != null && Number(t.GP || 0) > 0).map(t => Number(t[statKey]));
-      valid.sort((a, b) => lowerBetter ? (a - b) : (b - a));
-      const rk = valid.length >= 10 ? (valid.findIndex(v => Math.abs(v - val) < 1e-6) + 1) : 0;
-      const disp = isPct ? ((val * 100).toFixed(1) + '%') : val.toFixed(1);
-      const col = isNet ? (val > 0 ? 'color:var(--green);' : (val < 0 ? 'color:var(--red);' : 'color:var(--text);')) : 'color:var(--text);';
-      return '<span style="font-weight:700;' + col + '">' + disp + '</span>' + (rk > 0 ? '<sup style="font-size:6.8px;color:var(--muted);font-weight:400;">' + rk + '</sup>' : '');
+      const disp = r.pct ? (val * 100).toFixed(1) : val.toFixed(1);
+      const col = r.net ? (val > 0 ? 'color:var(--green);' : (val < 0 ? 'color:var(--red);' : 'color:var(--text);')) : 'color:var(--text);';
+      return '<span style="font-weight:700;' + col + '">' + disp + '</span>' + rkStr;
     };
 
-    const buildSection = (title, cols, rows, isLast) => {
+    const base = 'shotcharts.html?season=' + encodeURIComponent(SEASON);
+    const buildSection = (title, hint, cols, rows, isLast) => {
       let html = '<div style="' + (isLast ? '' : 'margin-bottom:3px;padding-bottom:2px;border-bottom:1px solid var(--border);') + '">';
-      if (title) html += '<div style="font-family:Oswald,sans-serif;font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:0.3px;margin-bottom:1px;">' + title + '</div>';
-      html += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><thead><tr><th style="width:25%;text-align:left;"></th>';
-      const splitUrlFor = (c) => {
-        const keys = Array.isArray(c.keys) ? c.keys : [c.keys];
-        const base = 'shotcharts.html?season=' + encodeURIComponent(SEASON);
-        if (keys.includes('home')) return base + '&loc=Home';
-        if (keys.includes('away')) return base + '&loc=Away';
-        if (keys.includes('first_half')) return base + '&per=H1';
-        if (keys.includes('second_half')) return base + '&per=H2';
-        if (keys.includes('q1')) return base + '&per=1';
-        if (keys.includes('q2')) return base + '&per=2';
-        if (keys.includes('q3')) return base + '&per=3';
-        if (keys.includes('q4')) return base + '&per=4';
-        if (keys.includes('last5')) return base + '&lastN=5';
-        if (keys.includes('last10')) return base + '&lastN=10';
-        const tierKey = keys.find(k => k === 'vs_elite' || k === 'vs_mid' || k === 'vs_weak');
-        if (tierKey) return base + '&oppTier=' + tierKey;
-        return null;
-      };
+      html += '<div title="' + hint + '" style="font-family:Oswald,sans-serif;font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:0.3px;margin-bottom:1px;">' + title + '</div>';
+      html += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><thead><tr><th style="width:' + (cols.length > 4 ? 19 : 25) + '%;text-align:left;"></th>';
       cols.forEach(c => {
         const divL = c.sep ? 'border-left:1px solid var(--border);padding-left:2px;' : '';
-        const href = splitUrlFor(c);
-        const lblHtml = href
-          ? '<a href="' + href + '" title="Open ' + c.lbl + ' shot chart" style="color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;">' + c.lbl + '</a>'
-          : c.lbl;
+        const lblHtml = '<a href="' + base + c.query + '" title="Open the ' + c.name + ' shot chart" style="color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;">' + c.lbl + '</a>';
         html += '<th style="text-align:right;font-family:Lora,serif;font-size:8px;font-weight:600;color:var(--muted);padding:0 1px 1px;white-space:nowrap;' + divL + '">' + lblHtml + '</th>';
       });
       html += '</tr></thead><tbody>';
@@ -528,38 +469,39 @@ async function renderSeasonSplits() {
         html += '<tr><td style="text-align:left;color:var(--muted);font-size:8.5px;padding:0;line-height:1.05;white-space:nowrap;">' + r.lbl + '</td>';
         cols.forEach(c => {
           const divL = c.sep ? 'border-left:1px solid var(--border);padding-left:2px;' : '';
-          html += '<td style="text-align:right;font-size:9px;padding:0 1px;line-height:1.05;white-space:nowrap;' + divL + '">' + getCell(c.keys, r.key, r.pct, r.net, r.lb) + '</td>';
+          html += '<td style="text-align:right;font-size:9px;padding:0 1px;line-height:1.05;white-space:nowrap;' + divL + '">' + getCell(c.key, r) + '</td>';
         });
         html += '</tr>';
       });
       return html + '</tbody></table></div>';
     };
 
-    const r5 = [
-      { lbl: 'NetRtg', key: 'NET_RATING', pct: false, net: true,  lb: false },
-      { lbl: 'OffRtg', key: 'OFF_RATING', pct: false, net: false, lb: false },
-      { lbl: 'DefRtg', key: 'DEF_RATING', pct: false, net: false, lb: true  },
-      { lbl: 'eFG%',   key: 'EFG_PCT',    pct: true,  net: false, lb: false },
-      { lbl: 'TOV%',   key: 'TM_TOV_PCT', pct: true,  net: false, lb: true  }
+    const tierCols = tiers.map(t => ({ lbl: t.label, name: 'vs. ' + t.label, key: t.key, query: '&oppTier=' + t.key }));
+    const byGame = ['home', 'away', 'neutral'].concat(tierCols.map(c => c.key));
+    const rows = [
+      { lbl: 'W-L',      record: byGame },
+      { lbl: 'NetRtg',   key: 'NET_RATING',  net: true },
+      { lbl: 'OffRtg',   key: 'OFF_RATING' },
+      { lbl: 'DefRtg',   key: 'DEF_RATING',  lb: true },
+      { lbl: 'eFG%',     key: 'EFG_PCT',     pct: true },
+      { lbl: 'TOV%',     key: 'TM_TOV_PCT',  pct: true, lb: true },
+      { lbl: 'Opp eFG%', key: 'OPP_EFG_PCT', pct: true, lb: true },
+      { lbl: 'Opp TOV%', key: 'OPP_TOV_PCT', pct: true }
     ];
+    const teamCount = (league.first_half || league.all || []).length;
+    const rankHint = 'Small numbers rank Iowa State among Division I teams in the same split.';
     el.innerHTML =
-      buildSection('HOME/AWAY & HALF', [
-        { lbl: 'Home', keys: ['home', 'Home'] },
-        { lbl: 'Away', keys: ['away', 'road', 'Away', 'Road'] },
-        { lbl: '1st H', keys: ['h1', 'half1', '1st_half', 'first_half'], sep: true },
-        { lbl: '2nd H', keys: ['h2', 'half2', '2nd_half', 'second_half'] }
-      ], r5, false) +
-      (SITE.periods.regulation === 4 ? buildSection('BY QUARTER', [
-        { lbl: 'Q1', keys: ['q1', 'Q1', 'period_1'] },
-        { lbl: 'Q2', keys: ['q2', 'Q2', 'period_2'] },
-        { lbl: 'Q3', keys: ['q3', 'Q3', 'period_3'] },
-        { lbl: 'Q4', keys: ['q4', 'Q4', 'period_4'] }
-      ], r5.slice(0, 3), false) : '') +
-      buildSection('OPPONENT STRENGTH', [
-        { lbl: 'vs Elite', keys: ['vs_elite', 'elite', 'top'] },
-        { lbl: 'vs Mid', keys: ['vs_mid', 'mid', 'middle'] },
-        { lbl: 'vs Weak', keys: ['vs_weak', 'weak', 'bottom'] }
-      ], r5.concat([{ lbl: 'Opp eFG%', key: 'OPP_EFG_PCT', pct: true, net: false, lb: true }]), true);
+      buildSection('WHERE & WHEN', rankHint, [
+        { lbl: 'Home', name: 'home', key: 'home', query: '&loc=Home' },
+        { lbl: 'Away', name: 'away', key: 'away', query: '&loc=Away' },
+        { lbl: 'Neut', name: 'neutral site', key: 'neutral', query: '&loc=Neutral' },
+        { lbl: '1st H', name: 'first half', key: 'first_half', query: '&per=H1', sep: true },
+        { lbl: '2nd H', name: 'second half', key: 'second_half', query: '&per=H2' }
+      ], rows, !tierCols.length) +
+      (tierCols.length ? buildSection('OPPONENT RANK', 'Opponents are ranked by this site\u2019s schedule-adjusted net rating, not the NET or KenPom. ' + rankHint, tierCols, rows, true) : '') +
+      '<div style="font-size:7.5px;color:var(--muted);line-height:1.2;margin-top:3px;">Small numbers: rank among ' + (teamCount || 'all') + ' Division I teams in the same split' +
+      (window._excludeLowLev ? ', garbage time left out' : '') + '.' +
+      (tierCols.length ? ' Opponent ranks are this site\u2019s schedule-adjusted ratings, not the NET.' : '') + '</div>';
   } catch (e) { el.textContent = 'Splits unavailable.'; }
 }
 
@@ -689,7 +631,7 @@ async function runWowy() {
   // EFG_PCT, TM_TOV_PCT, OREB_PCT, DREB_PCT, TS_PCT
   // No OPP_ fields — Four Factors not fetched for lineups yet
   const API_KEYS = {
-    OFF: 'E_OFF_RATING', DEF: 'E_DEF_RATING', NET: 'E_NET_RATING',
+    OFF: 'OFF_RATING', DEF: 'DEF_RATING', NET: 'NET_RATING',
     'OFF TS%': 'EFG_PCT',    'OFF TOV%': 'TM_TOV_PCT', 'OFF ORB%': 'OREB_PCT',
     'DEF TS%': 'OPP_EFG_PCT','DEF TOV%': 'OPP_TOV_PCT','DEF ORB%': 'OPP_OREB_PCT',
   };
@@ -2105,7 +2047,7 @@ async function runWowy() {
   // EFG_PCT, TM_TOV_PCT, OREB_PCT, DREB_PCT, TS_PCT
   // No OPP_ fields — Four Factors not fetched for lineups yet
   const API_KEYS = {
-    OFF: 'E_OFF_RATING', DEF: 'E_DEF_RATING', NET: 'E_NET_RATING',
+    OFF: 'OFF_RATING', DEF: 'DEF_RATING', NET: 'NET_RATING',
     'OFF TS%': 'EFG_PCT',    'OFF TOV%': 'TM_TOV_PCT', 'OFF ORB%': 'OREB_PCT',
     'DEF TS%': 'OPP_EFG_PCT','DEF TOV%': 'OPP_TOV_PCT','DEF ORB%': 'OPP_OREB_PCT',
   };
@@ -3266,7 +3208,7 @@ async function runWowy() {
   // EFG_PCT, TM_TOV_PCT, OREB_PCT, DREB_PCT, TS_PCT
   // No OPP_ fields — Four Factors not fetched for lineups yet
   const API_KEYS = {
-    OFF: 'E_OFF_RATING', DEF: 'E_DEF_RATING', NET: 'E_NET_RATING',
+    OFF: 'OFF_RATING', DEF: 'DEF_RATING', NET: 'NET_RATING',
     'OFF TS%': 'EFG_PCT',    'OFF TOV%': 'TM_TOV_PCT', 'OFF ORB%': 'OREB_PCT',
     'DEF TS%': 'OPP_EFG_PCT','DEF TOV%': 'OPP_TOV_PCT','DEF ORB%': 'OPP_OREB_PCT',
   };
@@ -5354,13 +5296,8 @@ async function renderLastGameRecap() {
     };
     Object.entries(ld?.playerXref || {}).forEach(([ab, info]) => { if (info?.photoUrl) { regP(ab, info.photoUrl); regP(info.name, info.photoUrl); } });
     (Array.isArray(idx) ? idx : Object.values(idx || {})).forEach(p => { if (p?.name && p?.photoUrl) regP(p.name, p.photoUrl); });
-    (lite?.teams || new Array()).forEach(tm => {
-      (tm.rosterStats || new Array()).forEach(rp => {
-        if (rp?.id && rp?.name && !pPhoto[normN(rp.name)]) {
-            regP(rp.name, rp.photoUrl || ''); // headshot URLs come from the pipeline
-        }
-      });
-    });
+    // Opponents' logos resolve once the page knows every Division I team's id.
+    SITE.learnTeams(lite?.teams);
 
     const getPhoto = (nm) => {
       const c = normN(nm), pts = c.split(' ');
@@ -5506,6 +5443,9 @@ async function renderLastGameRecap() {
       const allLite = lite?.teams || new Array();
       const oppLite = allLite.find(t => String(t.abbrev || '').toUpperCase() === oppU);
       const oppTs = tms.find(t => String(t.TEAM_ABBREVIATION || '').toUpperCase() === oppU);
+      // Faces for this opponent only: with 5,000 players in Division I, two of
+      // them often share an initial and a last name.
+      (oppLite?.rosterStats || new Array()).forEach(rp => { if (rp?.id && rp?.photo) regP(rp.name, SITE.headshot(rp.id)); });
 
       if (dtU || g.time) {
         el.appendChild(h('div', 'font-size:9px;color:var(--muted);text-align:center;margin-bottom:2px;', [dtU, g.time, locU].filter(Boolean).join(' · ')));
@@ -5515,6 +5455,14 @@ async function renderLastGameRecap() {
         h('div', 'font-family:Oswald,sans-serif;font-weight:700;font-size:18px;color:var(--primary);', locU === 'Away' ? '@' : 'VS'),
         logoNode(oppU)
       ));
+      // Who the opponent is: name, record against Division I teams, and where it ranks.
+      if (oppLite) {
+        const rec = oppLite.offStats ? ' (' + oppLite.offStats.w + '-' + oppLite.offStats.l + ')' : '';
+        const rankTxt = oppLite.rank ? ' \u00b7 No. ' + oppLite.rank + ' of ' + allLite.length : '';
+        const line = h('div', 'font-size:9.5px;color:var(--text);text-align:center;margin:-2px 0 5px;', (oppLite.name || oppU) + rec + rankTxt);
+        line.title = 'Record in games against Division I teams. The rank is this site\u2019s schedule-adjusted net rating, not the NET.';
+        el.appendChild(line);
+      }
 
       // Without a row for this opponent there is nothing real to show, so say so
       // instead of filling the table with league-wide fallback numbers.
@@ -5594,13 +5542,13 @@ async function renderLastGameRecap() {
 
       // 4. Top 2 Most Drastic League-Wide Outlier Insights for Opponent
       if (oppLite && allLite.length > 3) {
-        const zInfo = (arr, val) => {
+        // Rank 1 is the best team where a stat has a good end, and the highest where it is only a style.
+        const zInfo = (arr, val, lowIsGood) => {
           const clean = arr.filter(v => v != null && !Number.isNaN(v));
           if (clean.length < 3 || val == null) return null;
           const mean = clean.reduce((a, b) => a + b, 0) / clean.length;
           const sd = Math.sqrt(clean.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / clean.length) || 1;
-          const sorted = clean.slice().sort((a, b) => b - a);
-          const rk = sorted.findIndex(v => Math.abs(v - val) < 1e-6) + 1;
+          const rk = 1 + clean.filter(v => (lowIsGood ? v < val - 1e-6 : v > val + 1e-6)).length;
           return { z: (val - mean) / sd, mean, rk, n: clean.length };
         };
         const zoneShare = (zObj, keys) => {
@@ -5624,7 +5572,7 @@ async function renderLastGameRecap() {
 { lbl: 'Rim Frequency', val: zoneShare(oppLite.zones, rimKeys), pool: allLite.map(t => zoneShare(t.zones, rimKeys)), style: true, fmt: v => v.toFixed(1) + '%' },
 { lbl: 'Mid-Range Frequency', val: zoneShare(oppLite.zones, midKeys), pool: allLite.map(t => zoneShare(t.zones, midKeys)), style: true, fmt: v => v.toFixed(1) + '%' }
 ).map(c => {
-const zi = zInfo(c.pool, c.val);
+const zi = zInfo(c.pool, c.val, !c.style && !c.goodHigh);
 if (!zi) return null;
 const tone = c.style ? 'style' : ((c.goodHigh ? zi.z >= 0 : zi.z <= 0) ? 'pos' : 'neg');
 const tag = c.style ? 'STYLISTIC' : (tone === 'pos' ? 'STRENGTH' : 'WEAKNESS');

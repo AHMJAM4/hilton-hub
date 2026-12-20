@@ -847,41 +847,12 @@ async function loadShotSeason() {
         });
       }
     }
+    // A link from the in-season splits panel asks for one opponent tier. The
+    // pipeline files every opponent under a tier (pipeline/ratings.py).
     const _reqTier = _urlParams.get('oppTier');
-    if (_reqTier && ['vs_elite', 'vs_mid', 'vs_weak'].includes(_reqTier) && !window._oppTierApplied) {
+    if (_reqTier && !window._oppTierApplied) {
       window._oppTierApplied = true;
-      const mPrev = String(season).match(/^(\d{4})-(\d{2})$/);
-      const prevSeason = mPrev ? ((Number(mPrev) - 1) + '-' + String(Number(mPrev)).slice(-2)) : null;
-      const [liteLive, litePrev] = await Promise.all([
-        fetch(`data/league_lite_shots_${season}.json?v=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-        prevSeason ? fetch(`data/league_lite_shots_${prevSeason}.json?v=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
-      ]);
-      const prevNetByAb = {};
-      (litePrev?.teams || []).forEach(t => { if (t.abbrev) prevNetByAb[String(t.abbrev).toUpperCase()] = Number(t.netRtg || 0); });
-      const netByAb = {};
-      (liteLive?.teams || []).forEach(t => {
-        if (!t.abbrev) return;
-        const ab = String(t.abbrev).toUpperCase();
-        const currNet = Number(t.netRtg || 0);
-        const gp = Number(t.gp || t.games || 0);
-        if (ab in prevNetByAb && gp > 0 && gp < 15) {
-          const w = gp / 15;
-          netByAb[ab] = w * currNet + (1 - w) * prevNetByAb[ab];
-        } else if (ab in prevNetByAb && gp === 0) {
-          netByAb[ab] = prevNetByAb[ab];
-        } else {
-          netByAb[ab] = currNet;
-        }
-      });
-      (_shotData.games || []).forEach(g => {
-        const lbl = String(g.label || '');
-        const mOpp = lbl.match(/\b(?:vs\.?|@)\s*([A-Z]{2,4})\b/i);
-        const words = lbl.replace(/\([WL]\)\s*$/i, '').trim().split(/[^A-Za-z]+/).filter(Boolean);
-        const ab = String(g.opp || (mOpp ? mOpp : '') || words.at(-1) || '').toUpperCase();
-        const oNet = netByAb[ab] ?? 0;
-        const tier = oNet >= 2.0 ? 'vs_elite' : (oNet <= -2.0 ? 'vs_weak' : 'vs_mid');
-        if (tier === _reqTier) _incGames.add(g.id);
-      });
+      (_shotData.games || []).forEach(g => { if (g.oppTier === _reqTier) _incGames.add(g.id); });
     }
 
     buildGameMenu();
