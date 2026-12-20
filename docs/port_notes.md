@@ -70,13 +70,28 @@ These were not changed. Each needs a decision or a rebuild as college data arriv
 `GROUP_NAME`, `OFF_RATING` and so on). See `data_shapes.md`. The pipeline writes these names, or
 the page changes.
 
-**Periods.** Season splits, the box score, the game report and the lineup study assume four
-quarters. Check how the college feed labels periods before wiring these panels.
+**Periods.** Men's Division I plays two halves. `SITE.periods` in `js/site-config.js` holds the
+labels and filters. The in-season page and the shot chart page use it. The box score, the game
+report and the lineup study still label periods Q1 to Q4, and the box score still assumes a
+48-minute game with 12-minute periods in its totals row and rotation timeline.
 
-**Court and zones.** Shot charts draw the NBA court and NBA zones. The college three-point line
-and ESPN's shot coordinates need their own geometry.
+**Court and zones.** Shot charts draw the NBA court and NBA zones. ESPN's shot coordinates are
+converted to the pages' units by the pipeline, but the college three-point line (22 feet 1.75
+inches, 21 feet 8 in the corners) and the 12-foot lane still need their own drawing and zone
+boundaries. `pipeline/zones.py` mirrors the page's zone rules and must change with them.
 
-**Shot clock.** Early-clock and shot-clock splits assume 24 seconds.
+**Shot clock.** The pipeline tags early, middle and late clock with the college 30-second clock
+(20 after an offensive rebound). Page text that mentions 24 seconds has not been reviewed.
+
+**League comparisons.** Converted to this season's Division I numbers from the pipeline: zone
+field goal percentages on the shot chart page and the in-season zone maps, the recap's four
+factor percentiles, the recap's outlier notes (now against Iowa State's own season), and the
+on/off tool's league averages. Still on G League fallbacks wherever a page reads `team_stats` or
+`league_lite_shots` and finds them empty. The recap's upcoming-game panel says that opponent
+numbers are not built, and the opponent strength split stays blank, until those files exist.
+
+**Jumper labels.** ESPN's play-by-play tags a dribble move on about one jumper in seven, so the
+shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)".
 
 **Numbers fitted on G League data.** These are constants in the scripts, not read from data files:
 
@@ -85,7 +100,10 @@ and ESPN's shot coordinates need their own geometry.
 - The minute-share-by-rotation-rank curve in the mock roster builder (`index.html`), from 93 G League team-seasons.
 - Passing and scoring turnover shares in `js/shot-charts.js`, from 558 G League games.
 - "5-season" extremes wording in `boxscore.html` and `report.html`, which says "since 2022-23".
-- Leverage and garbage-time cutoffs behind the "Low-Lev" toggle.
+- The DRE player rating weights on the in-season page, the box score and the game report.
+- The opponent strength cutoffs (net rating above 2 or below minus 2) on the in-season page.
+
+The "Low-Lev" toggle now follows hoopR's garbage-time and clutch flags (`lev` on every record).
 
 **Available-player pool.** The Best Available Players filters (Two-Way/E10, Latino, LNBP, league
 tiers), the Latino Ranks column, availability labels and pro-stint league strength are Capitanes
@@ -98,7 +116,8 @@ the portal tracker.
 college team-season profiles.
 
 **Team names, colours and logos.** The G League lookup tables are gone. `SITE.teamIds` knows only
-Iowa State until the pipeline writes a team lookup.
+Iowa State until the pipeline writes a team lookup, so opponents show as ESPN abbreviations
+("MOST" for Missouri State). `schedule_<season>.json` already carries the full name in `oppName`.
 
 **Code condition.** `js/app.js` repeats some blocks three times and most styling is inline.
 Clean each page as it is rewired, not all at once.

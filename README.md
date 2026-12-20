@@ -27,6 +27,25 @@ python -m http.server 8000 --directory site
 
 Then open http://localhost:8000/inseason.html.
 
+To look at a page without a server, or to send one page to someone, make a single-file copy:
+
+```
+python tools/make_preview.py inseason.html index.html shotcharts.html --out preview
+```
+
+Each copy has its scripts, styles and data pasted in and opens with a double click. Fonts, charts
+and player photos still load from the internet. Everything in `site/data` is inside each copy.
+
+## Refreshing the data
+
+```
+pip install -r pipeline/requirements.txt
+python -m pipeline.run_all
+```
+
+This downloads the current season from hoopR's public copy of ESPN's feed and rebuilds the files
+in `site/data/`. See `pipeline/README.md` for what is built and how it is checked.
+
 ## Pages
 
 | Page | Purpose |
@@ -47,9 +66,8 @@ Then open http://localhost:8000/inseason.html.
 
 ## Data status
 
-`site/data/status.json` says whether the data is still placeholder. While it is, every page
-shows a small "No data loaded yet" note. The pipeline sets `placeholder` to false and records
-its last run time.
+`site/data/status.json` says what the data covers. Every page shows a small note with the last
+game included and the parts that are not built yet. The pipeline rewrites it on every run.
 
 ## Switched off for now
 

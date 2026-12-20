@@ -26,8 +26,9 @@ def game_warnings(reports: list[dict]) -> list[str]:
         problems = []
         if r["lineup_issues"]:
             problems.append(f'{r["lineup_issues"]} substitution rows that do not add up')
-        if abs(r["team_minutes"] - 200) > 1 and r["team_minutes"] < 201:
-            problems.append(f'rebuilt team minutes {r["team_minutes"]}')
+        expected_minutes = 200 + 25 * max(0, r["periods"] - 2)      # 25 more for each overtime
+        if abs(r["team_minutes"] - expected_minutes) > 1:
+            problems.append(f'rebuilt team minutes {r["team_minutes"]}, expected {expected_minutes}')
         if r["worst_minutes_gap"] > MAX_MINUTES_GAP:
             problems.append(f'a player {r["worst_minutes_gap"]} minutes off the box score')
         if f'{r["pts_off"]}-{r["pts_def"]}' != r["score"] or r["stray_points"]:
@@ -44,12 +45,14 @@ def main() -> None:
     parser.add_argument("--offline", action="store_true", help="skip the download step")
     args = parser.parse_args()
 
-    source_updated = ""
-    if not args.offline:
+    if args.offline:
+        manifest_path = args.raw / "manifest.json"
+        manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    else:
         manifest = hoopr_fetch.fetch(args.raw)
         for filename, info in manifest.items():
             print(f'{info["status"]:<10} {filename}  source updated {info["last_modified"]}')
-        source_updated = max((info["source_updated"] for info in manifest.values()), default="")
+    source_updated = max((info.get("source_updated", "") for info in manifest.values()), default="")
 
     roster = build_roster.build(args.raw, args.out)
     print(f'roster: {len(roster["players"])} players, {len(roster["without_photo"])} without an ESPN photo')

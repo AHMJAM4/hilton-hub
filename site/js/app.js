@@ -399,7 +399,8 @@ async function renderSeasonSplits() {
       scLive.games.forEach(g => {
         const words = String(g.label || g.opp || '').trim().split(/[^A-Za-z]+/).filter(Boolean);
         const ab = String(g.opp || words.at(-1) || '').toUpperCase();
-        const oNet = netByAb[ab] ?? 0;
+        if (!(ab in netByAb)) return;
+        const oNet = netByAb[ab];
         gBucket[g.id] = oNet >= 2.0 ? 'vs_elite' : (oNet <= -2.0 ? 'vs_weak' : 'vs_mid');
       });
       const acc = {
@@ -5454,8 +5455,8 @@ async function renderLastGameRecap() {
     };
 
     const cellBg = (pct) => pct >= 75 ? 'background:#b7ebbf;' : (pct >= 55 ? 'background:#dcfce7;' : (pct >= 45 ? 'background:#ffffff;' : (pct >= 25 ? 'background:#fee2e2;' : 'background:#f5a3a3;')));
-    const snapTd = (valStr, pct) => h('td', 'padding:11px 3px 4px;border:1px solid #d4d4d4;position:relative;text-align:center;' + cellBg(pct),
-      h('div', 'position:absolute;top:1px;right:2px;font-size:7.5px;line-height:1;color:#444;font-weight:600;', pct + '%'),
+    const snapTd = (valStr, pct) => h('td', 'padding:11px 3px 4px;border:1px solid #d4d4d4;position:relative;text-align:center;' + (pct == null ? '' : cellBg(pct)),
+      h('div', 'position:absolute;top:1px;right:2px;font-size:7.5px;line-height:1;color:#444;font-weight:600;', pct == null ? '' : pct + '%'),
       h('div', 'font-size:11px;font-weight:700;color:#000;line-height:1.1;', valStr)
     );
 
@@ -5514,6 +5515,13 @@ async function renderLastGameRecap() {
         h('div', 'font-family:Oswald,sans-serif;font-weight:700;font-size:18px;color:var(--primary);', locU === 'Away' ? '@' : 'VS'),
         logoNode(oppU)
       ));
+
+      // Without a row for this opponent there is nothing real to show, so say so
+      // instead of filling the table with league-wide fallback numbers.
+      if (!oppTs && !oppLite) {
+        el.appendChild(h('div', 'font-size:10.5px;color:var(--muted);text-align:center;padding:10px 4px;', 'Opponent scouting numbers are not built yet.'));
+        return;
+      }
 
       // 1. Opposing Team's 8 Factors
       const oEfg = oppTs?.EFG_PCT != null ? Number(oppTs.EFG_PCT) : ((oppLite?.offStats?.tsPct || 56) / 105);
@@ -5705,11 +5713,11 @@ const oPts = gShots.filter(s => Number(s.p) === pNum && s.side === 'def' && Numb
 isuTot += mPts; oppTot += oPts;
 return { lbl: SITE.periods.label(pNum), mPts, oPts };
 });
-const calc4F = (side) => {
-const pA = gPoss.filter(p => p.side === side);
-const sA = gShots.filter(s => s.side === side);
-const fA = gFts.filter(f => f.side === side);
-const tA = gTovs.filter(t => t.side === side);
+const calc4F = (side, possRows = gPoss, shotRows = gShots, ftRows = gFts, tovRows = gTovs) => {
+const pA = possRows.filter(p => p.side === side);
+const sA = shotRows.filter(s => s.side === side);
+const fA = ftRows.filter(f => f.side === side);
+const tA = tovRows.filter(t => t.side === side);
 const fgm = sA.filter(s => Number(s.made) === 1).length;
 const fg3m = sA.filter(s => Number(s.made) === 1 && Number(s.val) === 3).length;
 const efg = sA.length ? (fgm + 0.5 * fg3m) / sA.length : 0;
@@ -5729,18 +5737,22 @@ const cdf = z > 0 ? (1 - p) : p;
 return Math.max(1, Math.min(99, Math.round(cdf * 100)));
 };
 const singleGamePct = (val, mean, sd, lb) => normCdfPct(lb ? -((val - mean) / sd) : ((val - mean) / sd));
-const mEfg = lgMean('EFG_PCT', 0.535), mTov = lgMean('TM_TOV_PCT', 0.155), mOrb = lgMean('OREB_PCT', 0.285), mFtr = 0.265;
+// Division I single-game means and spreads, written by the pipeline. With none, no percentile is shown.
+const gameNorms = sc.gameNorms || {};
+const hasNorm = (key) => !!(gameNorms[key] && gameNorms[key].sd > 0);
+const gamePct = (val, key, lb) => hasNorm(key) ? singleGamePct(val, gameNorms[key].mean, gameNorms[key].sd, lb) : null;
+const normSd = (key, fallback) => hasNorm(key) ? gameNorms[key].sd : fallback;
 const tmCells = new Array(
-snapTd((tm4.efg * 100).toFixed(1) + '%', singleGamePct(tm4.efg, mEfg, 0.055, false)),
-snapTd((tm4.tov * 100).toFixed(1) + '%', singleGamePct(tm4.tov, mTov, 0.038, true)),
-snapTd((tm4.orb * 100).toFixed(1) + '%', singleGamePct(tm4.orb, mOrb, 0.065, false)),
-snapTd((tm4.ftr * 100).toFixed(1) + '%', singleGamePct(tm4.ftr, mFtr, 0.085, false))
+snapTd((tm4.efg * 100).toFixed(1) + '%', gamePct(tm4.efg, 'efg', false)),
+snapTd((tm4.tov * 100).toFixed(1) + '%', gamePct(tm4.tov, 'tov', true)),
+snapTd((tm4.orb * 100).toFixed(1) + '%', gamePct(tm4.orb, 'orb', false)),
+snapTd((tm4.ftr * 100).toFixed(1) + '%', gamePct(tm4.ftr, 'ftr', false))
 );
 const opCells = new Array(
-snapTd((op4.efg * 100).toFixed(1) + '%', singleGamePct(op4.efg, mEfg, 0.055, true)),
-snapTd((op4.tov * 100).toFixed(1) + '%', singleGamePct(op4.tov, mTov, 0.038, false)),
-snapTd((op4.orb * 100).toFixed(1) + '%', singleGamePct(op4.orb, mOrb, 0.065, true)),
-snapTd((op4.ftr * 100).toFixed(1) + '%', singleGamePct(op4.ftr, mFtr, 0.085, true))
+snapTd((op4.efg * 100).toFixed(1) + '%', gamePct(op4.efg, 'efg', true)),
+snapTd((op4.tov * 100).toFixed(1) + '%', gamePct(op4.tov, 'tov', false)),
+snapTd((op4.orb * 100).toFixed(1) + '%', gamePct(op4.orb, 'orb', true)),
+snapTd((op4.ftr * 100).toFixed(1) + '%', gamePct(op4.ftr, 'ftr', true))
 );
 const duoMap = {};
 gPoss.forEach(p => {
@@ -5823,7 +5835,7 @@ const allShotsSzn = sc.shots || new Array();
 const isuOffSzn = allShotsSzn.filter(s => s.side === 'off');
 const oppOffSzn = allShotsSzn.filter(s => s.side === 'def');
 const szn3Rate = (arr) => arr.length ? arr.filter(s => Number(s.val) === 3).length / arr.length : 0.38;
-const sznRimRate = (arr) => arr.length ? arr.filter(s => Math.hypot(Number(s.x || 250) - 250, Number(s.y || 80) - 52) <= 48).length / arr.length : 0.36;
+const sznRimRate = (arr) => arr.length ? arr.filter(s => Number(s.dist) <= 4).length / arr.length : 0;
 const szn3Pct = (arr) => {
 const t = arr.filter(s => Number(s.val) === 3);
 return t.length ? t.filter(s => Number(s.made) === 1).length / t.length : 0.35;
@@ -5831,23 +5843,25 @@ return t.length ? t.filter(s => Number(s.made) === 1).length / t.length : 0.35;
 const g3AttIsu = tm4.sA.filter(s => Number(s.val) === 3).length;
 const g3PctIsu = g3AttIsu ? tm4.fg3m / g3AttIsu : 0;
 const g3RateIsu = tm4.sA.length ? g3AttIsu / tm4.sA.length : 0;
-const gRimRateIsu = tm4.sA.length ? tm4.sA.filter(s => Math.hypot(Number(s.x || 250) - 250, Number(s.y || 80) - 52) <= 48).length / tm4.sA.length : 0;
+const gRimRateIsu = tm4.sA.length ? tm4.sA.filter(s => Number(s.dist) <= 4).length / tm4.sA.length : 0;
 const g3AttOpp = op4.sA.filter(s => Number(s.val) === 3).length;
 const g3PctOpp = g3AttOpp ? op4.fg3m / g3AttOpp : 0;
-const nIsuEfg = szn3Pct(isuOffSzn) ? mEfg : 0.535;
+const sznOff = calc4F('off', sc.poss || new Array(), allShotsSzn, sc.fts || new Array(), sc.turnovers || new Array());
+const sznDef = calc4F('def', sc.poss || new Array(), allShotsSzn, sc.fts || new Array(), sc.turnovers || new Array());
+const nIsuEfg = sznOff.efg, nIsuTov = sznOff.tov, nOppTov = sznDef.tov, nIsuOrb = sznOff.orb;
 const nIsu3Pct = szn3Pct(isuOffSzn);
 const nIsu3Rate = szn3Rate(isuOffSzn);
 const nIsuRim = sznRimRate(isuOffSzn);
 const nOpp3Pct = szn3Pct(oppOffSzn);
 const gameOutliers = new Array(
-{ z: (tm4.efg - nIsuEfg) / 0.055, tone: tm4.efg >= nIsuEfg ? 'pos' : 'neg', tag: tm4.efg >= nIsuEfg ? 'SURGE' : 'COLD', text: 'ISU posted a ' + (tm4.efg * 100).toFixed(1) + '% eFG vs. ' + (nIsuEfg * 100).toFixed(1) + '% season normal.' },
-{ z: (g3PctIsu - nIsu3Pct) / 0.085, tone: g3PctIsu >= nIsu3Pct ? 'pos' : 'neg', tag: g3PctIsu >= nIsu3Pct ? 'HOT 3PT' : 'COLD 3PT', text: 'ISU shot ' + (g3PctIsu * 100).toFixed(1) + '% from 3 (' + tm4.fg3m + '/' + g3AttIsu + ') vs. ' + (nIsu3Pct * 100).toFixed(1) + '% normal.' },
-{ z: (g3PctOpp - nOpp3Pct) / 0.085, tone: g3PctOpp <= nOpp3Pct ? 'pos' : 'neg', tag: 'OPP 3PT', text: oppAb + ' shot ' + (g3PctOpp * 100).toFixed(1) + '% from 3 (' + op4.fg3m + '/' + g3AttOpp + ') vs. ' + (nOpp3Pct * 100).toFixed(1) + '% allowed normal.' },
-{ z: (tm4.tov - mTov) / 0.038, tone: tm4.tov <= mTov ? 'pos' : 'neg', tag: 'BALL SECURITY', text: 'ISU turnover rate was ' + (tm4.tov * 100).toFixed(1) + '% (' + tm4.tA.length + ' TOV) vs. ' + (mTov * 100).toFixed(1) + '% normal.' },
-{ z: (op4.tov - mTov) / 0.038, tone: op4.tov >= mTov ? 'pos' : 'neg', tag: 'DISRUPTION', text: 'Forced ' + oppAb + ' into a ' + (op4.tov * 100).toFixed(1) + '% TOV rate (' + op4.tA.length + ' TOV) vs. ' + (mTov * 100).toFixed(1) + '% normal.' },
-{ z: (tm4.orb - mOrb) / 0.065, tone: tm4.orb >= mOrb ? 'pos' : 'neg', tag: 'GLASS', text: 'ISU grabbed ' + (tm4.orb * 100).toFixed(1) + '% of offensive boards vs. ' + (mOrb * 100).toFixed(1) + '% normal.' },
-{ z: (g3RateIsu - nIsu3Rate) / 0.075, tone: 'style', tag: 'STYLISTIC', text: (g3RateIsu * 100).toFixed(1) + '% of ISU shots came from 3PT vs. ' + (nIsu3Rate * 100).toFixed(1) + '% normal.' },
-{ z: (gRimRateIsu - nIsuRim) / 0.075, tone: 'style', tag: 'STYLISTIC', text: (gRimRateIsu * 100).toFixed(1) + '% of ISU shots came at the rim vs. ' + (nIsuRim * 100).toFixed(1) + '% normal.' }
+{ z: (tm4.efg - nIsuEfg) / normSd('efg', 0.055), tone: tm4.efg >= nIsuEfg ? 'pos' : 'neg', tag: tm4.efg >= nIsuEfg ? 'SURGE' : 'COLD', text: 'ISU posted a ' + (tm4.efg * 100).toFixed(1) + '% eFG vs. ' + (nIsuEfg * 100).toFixed(1) + '% season normal.' },
+{ z: (g3PctIsu - nIsu3Pct) / normSd('fg3', 0.085), tone: g3PctIsu >= nIsu3Pct ? 'pos' : 'neg', tag: g3PctIsu >= nIsu3Pct ? 'HOT 3PT' : 'COLD 3PT', text: 'ISU shot ' + (g3PctIsu * 100).toFixed(1) + '% from 3 (' + tm4.fg3m + '/' + g3AttIsu + ') vs. ' + (nIsu3Pct * 100).toFixed(1) + '% normal.' },
+{ z: (g3PctOpp - nOpp3Pct) / normSd('fg3', 0.085), tone: g3PctOpp <= nOpp3Pct ? 'pos' : 'neg', tag: 'OPP 3PT', text: oppAb + ' shot ' + (g3PctOpp * 100).toFixed(1) + '% from 3 (' + op4.fg3m + '/' + g3AttOpp + ') vs. ' + (nOpp3Pct * 100).toFixed(1) + '% allowed normal.' },
+{ z: (tm4.tov - nIsuTov) / normSd('tov', 0.038), tone: tm4.tov <= nIsuTov ? 'pos' : 'neg', tag: 'BALL SECURITY', text: 'ISU turnover rate was ' + (tm4.tov * 100).toFixed(1) + '% (' + tm4.tA.length + ' TOV) vs. ' + (nIsuTov * 100).toFixed(1) + '% season normal.' },
+{ z: (op4.tov - nOppTov) / normSd('tov', 0.038), tone: op4.tov >= nOppTov ? 'pos' : 'neg', tag: 'DISRUPTION', text: 'Forced ' + oppAb + ' into a ' + (op4.tov * 100).toFixed(1) + '% TOV rate (' + op4.tA.length + ' TOV) vs. ' + (nOppTov * 100).toFixed(1) + '% forced on the season.' },
+{ z: (tm4.orb - nIsuOrb) / normSd('orb', 0.065), tone: tm4.orb >= nIsuOrb ? 'pos' : 'neg', tag: 'GLASS', text: 'ISU grabbed ' + (tm4.orb * 100).toFixed(1) + '% of offensive boards vs. ' + (nIsuOrb * 100).toFixed(1) + '% season normal.' },
+{ z: (g3RateIsu - nIsu3Rate) / normSd('fg3r', 0.075), tone: 'style', tag: 'STYLISTIC', text: (g3RateIsu * 100).toFixed(1) + '% of ISU shots came from 3PT vs. ' + (nIsu3Rate * 100).toFixed(1) + '% normal.' },
+{ z: (gRimRateIsu - nIsuRim) / normSd('rim', 0.075), tone: 'style', tag: 'STYLISTIC', text: (gRimRateIsu * 100).toFixed(1) + '% of ISU shots came at the rim vs. ' + (nIsuRim * 100).toFixed(1) + '% normal.' }
 ).map(o => ({ ...o, absZ: Math.abs(o.z) })).sort((a, b) => b.absZ - a.absZ);
 const gOutBox = renderOutliersBox('Game Outliers vs. Season Normal', gameOutliers);
 if (gOutBox) el.appendChild(gOutBox);
@@ -5913,6 +5927,17 @@ async function renderInlineShotCharts() {
       { k: 'paint',  d: 'M 170 0 L 330 0 L 330 190 L 302 228 L 198 228 L 170 190 Z', lx: 250, ly: 158, avg: 0.425 },
       { k: 'rim',    d: 'M 205 0 L 295 0 L 295 52 A 45 45 0 0 1 205 52 Z', lx: 250, ly: 52, avg: 0.635 }
     );
+    // The averages above came from the G League. When the pipeline supplies this season's
+    // Division I field goal percentage by zone (shot_charts.zoneBench), use those.
+    const ZONE_BENCH_NAME = {
+      rim: 'Restricted Area', paint: 'Paint (Non-RA)', mid_l: 'Left Baseline Mid', mid_r: 'Right Baseline Mid',
+      mid_bl: 'Left Elbow / Wing Mid', mid_bc: 'Top of Key Mid', mid_br: 'Right Elbow / Wing Mid',
+      c3_l: 'Left Corner 3', c3_r: 'Right Corner 3', w3_l: 'Left Wing 3', ab3_c: 'Top of Key 3', w3_r: 'Right Wing 3'
+    };
+    ZONE_POLYS.forEach(z => {
+      const bench = (sc.zoneBench || {})[ZONE_BENCH_NAME[z.k]];
+      if (bench != null) z.avg = Number(bench);
+    });
 
     const isCenteredCoords = (sc.shots || new Array()).some(sh => Number(sh.x) < 0);
     const mapZoneKey = (s) => {
@@ -6174,7 +6199,10 @@ async function runWowy() {
   const tms = cachedTeamStats?.slices?.all || new Array();
   const lgAvg = (k, fb) => {
     const vals = tms.map(t => t[k]).filter(v => v != null).map(Number);
-    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : fb;
+    if (vals.length) return vals.reduce((a, b) => a + b, 0) / vals.length;
+    // No team table yet: use the Division I average the pipeline wrote, before the G League fallback.
+    const dOne = (sc.leagueAvg || {})[k];
+    return dOne != null ? Number(dOne) : fb;
   };
   const lgOff = lgAvg('OFF_RATING', 110.5);
   const lgDef = lgAvg('DEF_RATING', 110.5);

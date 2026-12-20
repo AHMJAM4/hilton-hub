@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import config, source, zones
+from . import config, league, source, zones
 from .stints import minutes_check, track_game
 
 SHOT_LABEL = {"jump_shot": "Jump Shot", "layup": "Layup", "dunk": "Dunk", "tip": "Tip Shot", "hook": "Hook Shot"}
@@ -167,8 +167,14 @@ def game_records(game: source.Game, plays: pd.DataFrame, box: pd.DataFrame, name
                 value = 3 if _int(row.ft_attempts) == 3 else 2
             else:
                 value = 0                     # bonus and technical free throws
+            # The pages count a missed last free throw as a rebound chance and
+            # find it by this text. A technical free throw is never rebounded.
+            if trip == "technical" or pd.isna(row.ft_number) or pd.isna(row.ft_attempts):
+                label = "Technical Free Throw" if trip == "technical" else "Free Throw"
+            else:
+                label = f"Free Throw {_int(row.ft_number)} of {_int(row.ft_attempts)}"
             fts.append({
-                **tag, "p": period, "side": side, "pid": _int(row.athlete_id_1),
+                **tag, "p": period, "side": side, "pid": _int(row.athlete_id_1), "sub": label,
                 "made": 1 if _true(row.scoring_play) else 0, "val": value, "and1": and_one,
                 "lev": _leverage(row), "on": list(on_live[i]),
             })
@@ -256,6 +262,7 @@ def game_records(game: source.Game, plays: pd.DataFrame, box: pd.DataFrame, name
     report = {
         "game": game.label,
         "lineup_issues": len(lineups.issues),
+        "periods": int(plays["period_number"].max()),
         "team_minutes": round(float(team_minutes.get(team, 0)), 1),
         "worst_minutes_gap": float(check.loc[check["team_id"] == team, "diff"].abs().max()),
         "poss_off": sum(1 for p in possessions if p["side"] == "off"),
@@ -288,8 +295,11 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
 
     league_shots = source.read(
         "pbp", raw_dir, filters=[("is_field_goal", "==", True)],
-        columns=["game_id", "scoring_play", "points_attempted", "shot_distance", "coordinate_x_raw", "coordinate_y_raw"])
+        columns=["game_id", "team_id", "scoring_play", "points_attempted", "shot_distance",
+                 "coordinate_x_raw", "coordinate_y_raw"])
     bench = zones.league_benchmarks(league_shots)
+    team_box = source.read("team_box", raw_dir)
+    norms = league.game_norms(team_box, league_shots)
 
     on_floor = {athlete for p in out["poss"] for athlete in p["on"]}
     payload = {
@@ -307,6 +317,10 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
         "zoneBench": bench["pct"],
         "zoneBenchAttempts": bench["attempts"],
         "zoneBenchGames": bench["games"],
+        # Division I single-game means and spreads, for the recap's percentiles.
+        "gameNorms": norms,
+        # Division I averages, for the on/off tool's comparisons.
+        "leagueAvg": league.league_averages(team_box),
         **out,
     }
     path = out_dir / f"shot_charts_{config.SEASON_LABEL}.json"

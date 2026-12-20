@@ -72,6 +72,22 @@ Read by: inseason (season splits, ranks).
 
 Read by: shotcharts, inseason, boxscore, report, lineupstudies, playerstats.
 
+Added by the Hilton Hub pipeline, beyond the Capitanes fields listed below:
+
+- top level: `zoneBench`, `zoneBenchAttempts` (maps of zone name to Division I field goal
+  percentage and attempts), `zoneBenchGames`, `gameNorms` (map of `efg`, `tov`, `orb`, `ftr`,
+  `fg3`, `fg3r`, `rim` to `{mean, sd}` over single Division I team-games, plus `teamGames` and
+  `teams`), `leagueAvg` (Division I averages keyed by the `team_stats` field names)
+- `meta`: `source`, `updated`
+- every record: `lev` (`low` for garbage time, `high` for clutch, otherwise `med`)
+- `poss`: `start` (how the possession began), `trans` (1 for transition); `loc` can be `Neutral`,
+  and `st` is `Non-Conference`, `Conference` or `Postseason`
+- `shots`: `trans`; `x` and `y` are tenths of a foot from the basket, `x` negative on the left
+- `fts`: `sub` reads "Free Throw 2 of 2" (the pages find the last free throw of a trip by this
+  text) or "Technical Free Throw"
+- `p` is 1 or 2 for the halves and 3 and up for overtime
+- player ids are ESPN athlete ids, also in `players_index.json` as `espnId`
+
 - `meta`:
   - fields: `season`, `team`, `total_games`, `total_poss`, `total_shots`, `total_fts`, `total_turnovers`
 - `games`: list, each item:
