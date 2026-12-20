@@ -36,17 +36,26 @@ def classify(x: pd.Series, y: pd.Series, dist: pd.Series, val: pd.Series) -> pd.
     return pd.Series(np.select(conditions, ZONES[:-1], default=ZONES[-1]), index=x.index)
 
 
-def league_benchmarks(shots: pd.DataFrame) -> dict:
-    """Field goal percentage by zone over every shot in the season file."""
+def located(shots: pd.DataFrame) -> pd.DataFrame:
+    """The shots the feed has a spot for, with their ``zone`` and ``made``.
+
+    ``shots`` needs coordinate_x_raw, coordinate_y_raw, points_attempted,
+    shot_distance and scoring_play. Other columns are carried through.
+    """
     x = ((shots["coordinate_x_raw"].astype(float) - 25) * 10).round()
     y = (shots["coordinate_y_raw"].astype(float) * 10).round()
-    located = x.abs().le(250) & y.between(-60, 940)        # drops rows the feed has no spot for
+    keep = x.abs().le(250) & y.between(-60, 940)        # drops rows the feed has no spot for
     val = shots["points_attempted"].where(shots["points_attempted"] == 3, 2)
-    zone = classify(x[located], y[located], shots.loc[located, "shot_distance"].fillna(99).round(), val[located])
-    made = shots.loc[located, "scoring_play"].astype(bool)
-    table = pd.DataFrame({"zone": zone, "made": made}).groupby("zone")["made"].agg(["sum", "count"])
+    zone = classify(x[keep], y[keep], shots.loc[keep, "shot_distance"].fillna(99).round(), val[keep])
+    return shots[keep].assign(zone=zone, made=shots.loc[keep, "scoring_play"].astype(bool))
+
+
+def league_benchmarks(shots: pd.DataFrame) -> dict:
+    """Field goal percentage by zone over every shot in ``shots``."""
+    spots = located(shots)
+    table = spots.groupby("zone")["made"].agg(["sum", "count"])
     return {
         "pct": {z: round(float(table.loc[z, "sum"] / table.loc[z, "count"]), 4) for z in ZONES if z in table.index},
         "attempts": {z: int(table.loc[z, "count"]) for z in ZONES if z in table.index},
-        "games": int(shots.loc[located, "game_id"].nunique()),
+        "games": int(spots["game_id"].nunique()),
     }

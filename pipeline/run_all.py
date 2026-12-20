@@ -10,11 +10,17 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import build_lineups, build_roster, build_schedule, build_shot_charts, config, hoopr_fetch, source
+from . import (build_league, build_lineups, build_roster, build_schedule, build_shot_charts, build_team_data,
+               build_team_stats, config, hoopr_fetch, season as season_mod, source)
 
-# Parts of the site this pipeline does not fill yet. The pages show this list
-# in their data note; take an entry out when its step is added below.
-PENDING = ["season stat tables", "league baselines", "portal pool"]
+# Parts of the site this pipeline does not fill yet, each with the pages it
+# leaves empty. Those pages say so in a note; take an entry out when its step
+# is added below.
+PENDING = [
+    {"what": "the transfer portal pool",
+     "pages": ["index.html", "compare.html", "blindrank.html", "rankings.html", "transactions.html", "player.html"]},
+    {"what": "player heights, weights and classes", "pages": ["index.html", "compare.html", "player.html"]},
+]
 
 # A game is flagged when its rebuilt lineups stop matching the box score.
 MAX_MINUTES_GAP = 2.5
@@ -56,9 +62,13 @@ def main() -> None:
 
     roster = build_roster.build(args.raw, args.out)
     print(f'roster: {len(roster["players"])} players, {len(roster["without_photo"])} without an ESPN photo')
-    schedule = build_schedule.build(args.raw, args.out)
+    season = season_mod.load(args.raw)
+    tracked = season.team_games
+    print(f'Division I: {len(season.directory)} teams, {len(season.game_ids)} games, '
+          f'{sum(1 for g in tracked if g.clean)} of {len(tracked)} team-games with clean lineups')
+    schedule = build_schedule.build(args.raw, args.out, season.ratings)
     print(f'schedule: {schedule["played"]} played, {schedule["upcoming"]} upcoming')
-    shots = build_shot_charts.build(args.raw, args.out)
+    shots = build_shot_charts.build(args.raw, args.out, season)
     warnings = game_warnings(shots["games"])
     print(f'games: {len(shots["games"])} built, {len(warnings)} flagged')
     for line in warnings:
@@ -66,6 +76,15 @@ def main() -> None:
 
     lineups = build_lineups.build(shots["payload"], shots["stints"], args.out)
     print("lineups: " + ", ".join(f'{lineups[key]} {key}' for key in build_lineups.SIZES))
+    team_data = build_team_data.build(shots["payload"], lineups["totals"], args.out)
+    print(f'season tables: {len(team_data["players"])} players, {team_data["lineups"]} five-man units')
+    league_file = build_league.build(args.raw, args.out, season)
+    print(f'league file: {league_file["payload"]["meta"]["teams"]} teams, '
+          f'{sum(len(t["rosterStats"]) for t in league_file["payload"]["teams"])} player lines')
+    team_stats = build_team_stats.build(args.out, season)
+    own = season.ratings.loc[config.TEAM_ID] if config.TEAM_ID in season.ratings.index else None
+    print(f'team splits: {team_stats["payload"]["meta"]["teams"]} teams'
+          + (f', {config.TEAM_NAME} ranked {int(own["rank"])} in adjusted net rating' if own is not None else ""))
 
     played = [g for g in source.team_games(source.read("schedule", args.raw)) if g.final]
     through = ""

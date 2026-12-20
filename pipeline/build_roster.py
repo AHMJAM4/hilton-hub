@@ -2,7 +2,8 @@
 
 - players_index.json: one row per current player, marked onRoster (offseason board).
 - lineup_data_<season>.json: playerXref, keyed by short name (in-season page).
-- team_data_<season>.json and team_data.json: nameLookup, short name to full name.
+- team_data_<season>.json and team_data.json: nameLookup, short name to full name
+  (build_team_data adds the season tables to the same two files).
 
 The roster is everyone listed in the team's box scores this season. Headshot
 links are the ones ESPN publishes in its box scores, so a player ESPN has no
@@ -92,10 +93,12 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
         lineup.setdefault(key, [])
     _save(lineup_path, lineup)
 
+    # The pages look a name up as typed and in lower case, by full and by short name.
     lookup = {}
     for p in players:
-        lookup[p["name"]] = p["name"]
-        lookup[p["shortName"]] = p["name"]
+        for key in (p["name"], p["shortName"]):
+            lookup[key] = p["name"]
+            lookup[key.lower()] = p["name"]
     for name in (f"team_data_{config.SEASON_LABEL}.json", "team_data.json"):
         path = out_dir / name
         team = _load(path, {})

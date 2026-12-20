@@ -39,6 +39,7 @@ class GameLineups:
     plus_minus: dict = field(default_factory=dict)   # (team_id, athlete_id) -> points for minus against
     lineup_seconds: dict = field(default_factory=dict)   # (team_id, five sorted athlete ids) -> seconds together
     issues: list = field(default_factory=list)       # anything that did not add up
+    team_issues: dict = field(default_factory=dict)  # team_id -> how many of those issues are that team's
 
     def on_court(self, team_id: int) -> pd.Series:
         return self.plays["on_home" if team_id == self.home_id else "on_away"]
@@ -60,11 +61,16 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
     away_id = int(plays["away_team_id"].iloc[0])
     box = box.assign(team_id=box["team_id"].astype(int))
     issues: list = []
+    team_issues: dict = defaultdict(int)
+
+    def flag(team_id: int, message: str) -> None:
+        issues.append(message)
+        team_issues[team_id] += 1
 
     on = {home_id: _starters(box, home_id), away_id: _starters(box, away_id)}
     for team_id, five in on.items():
         if len(five) != 5:
-            issues.append(f"team {team_id}: box score lists {len(five)} starters")
+            flag(team_id, f"team {team_id}: box score lists {len(five)} starters")
 
     # Substitutions made during one stoppage can be split around a free throw
     # ("B in", free throw, "A out"), which would leave six on the floor for that
@@ -113,18 +119,18 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
                 for play_number, out_id, in_id in batches[key]:
                     if out_id is not None:
                         if out_id not in five:
-                            issues.append(f"play {play_number}: {out_id} subbed out but was not on")
+                            flag(key[0], f"play {play_number}: {out_id} subbed out but was not on")
                         five.discard(out_id)
                     if in_id is not None:
                         if in_id in five:
-                            issues.append(f"play {play_number}: {in_id} subbed in but was already on")
+                            flag(key[0], f"play {play_number}: {in_id} subbed in but was already on")
                         five.add(in_id)
                 if len(five) != 5:
-                    issues.append(f"play {row.game_play_number}: team {key[0]} has {len(five)} on after substitutions")
-        elif len(on[home_id]) != 5 or len(on[away_id]) != 5:
-            issues.append(
-                f"play {row.game_play_number}: {len(on[home_id])} home and {len(on[away_id])} away players on"
-            )
+                    flag(key[0], f"play {row.game_play_number}: team {key[0]} has {len(five)} on after substitutions")
+        else:
+            for team_id in (home_id, away_id):
+                if len(on[team_id]) != 5:
+                    flag(team_id, f"play {row.game_play_number}: team {team_id} has {len(on[team_id])} players on")
 
         on_home.append(tuple(sorted(on[home_id])))
         on_away.append(tuple(sorted(on[away_id])))
@@ -132,7 +138,7 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
 
     plays = plays.assign(on_home=on_home, on_away=on_away, elapsed=elapsed)
     return GameLineups(game_id, home_id, away_id, plays, seconds=dict(seconds), plus_minus=dict(plus_minus),
-                       lineup_seconds=dict(lineup_seconds), issues=issues)
+                       lineup_seconds=dict(lineup_seconds), issues=issues, team_issues=dict(team_issues))
 
 
 def minutes_check(game: GameLineups, box: pd.DataFrame) -> pd.DataFrame:
