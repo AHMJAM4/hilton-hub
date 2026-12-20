@@ -1,14 +1,30 @@
 {
  "placeholder": false,
- "updated": "2026-12-20T00:25:59Z",
+ "updated": "2026-12-20T01:26:00Z",
  "source": "ESPN play-by-play and box scores via hoopR",
  "source_updated": "2026-12-19T12:23:16Z",
  "through": "Dec 18 vs. Missouri State",
  "games": 12,
  "pending": [
-  "season stat tables",
-  "league baselines",
-  "portal pool"
+  {
+   "what": "the transfer portal pool",
+   "pages": [
+    "index.html",
+    "compare.html",
+    "blindrank.html",
+    "rankings.html",
+    "transactions.html",
+    "player.html"
+   ]
+  },
+  {
+   "what": "player heights, weights and classes",
+   "pages": [
+    "index.html",
+    "compare.html",
+    "player.html"
+   ]
+  }
  ],
  "warnings": []
 }

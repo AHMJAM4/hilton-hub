@@ -10,7 +10,9 @@
    "label": "2027-03-06 · ISU vs. WVU",
    "time": "2:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 14,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401920527",
@@ -21,7 +23,9 @@
    "label": "2027-03-01 · ISU @ KU",
    "time": "8:00 pm CT",
    "future": true,
-   "venue": "Allen Fieldhouse"
+   "venue": "Allen Fieldhouse",
+   "oppRank": 6,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922754",
@@ -32,7 +36,9 @@
    "label": "2027-02-27 · ISU vs. TCU",
    "time": "4:30 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 31,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922741",
@@ -43,7 +49,9 @@
    "label": "2027-02-23 · ISU @ BAY",
    "time": "8:00 pm CT",
    "future": true,
-   "venue": "Foster Pavilion"
+   "venue": "Foster Pavilion",
+   "oppRank": 35,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922734",
@@ -54,7 +62,9 @@
    "label": "2027-02-19 · ISU @ ASU",
    "time": "9:00 pm CT",
    "future": true,
-   "venue": "Desert Financial Arena"
+   "venue": "Desert Financial Arena",
+   "oppRank": 70,
+   "oppTier": "vs_mid"
   },
   {
    "id": "401922730",
@@ -65,7 +75,9 @@
    "label": "2027-02-16 · ISU vs. CIN",
    "time": "7:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 29,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922722",
@@ -76,7 +88,9 @@
    "label": "2027-02-13 · ISU vs. KU",
    "time": "1:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 6,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922717",
@@ -87,7 +101,9 @@
    "label": "2027-02-10 · ISU @ OKST",
    "time": "8:00 pm CT",
    "future": true,
-   "venue": "Gallagher-Iba Arena"
+   "venue": "Gallagher-Iba Arena",
+   "oppRank": 27,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922711",
@@ -98,7 +114,9 @@
    "label": "2027-02-06 · ISU @ WVU",
    "time": "11:45 am CT",
    "future": true,
-   "venue": "Hope Coliseum"
+   "venue": "Hope Coliseum",
+   "oppRank": 14,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922703",
@@ -109,7 +127,9 @@
    "label": "2027-02-02 · ISU vs. UTAH",
    "time": "8:30 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 187,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401922698",
@@ -120,7 +140,9 @@
    "label": "2027-01-30 · ISU vs. KSU",
    "time": "5:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 136,
+   "oppTier": "vs_mid"
   },
   {
    "id": "401922819",
@@ -131,7 +153,9 @@
    "label": "2027-01-23 · ISU @ UCF",
    "time": "1:00 pm CT",
    "future": true,
-   "venue": "Addition Financial Arena"
+   "venue": "Addition Financial Arena",
+   "oppRank": 93,
+   "oppTier": "vs_mid"
   },
   {
    "id": "401922814",
@@ -142,7 +166,9 @@
    "label": "2027-01-20 · ISU vs. BYU",
    "time": "8:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 22,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922805",
@@ -153,7 +179,9 @@
    "label": "2027-01-16 · ISU @ TTU",
    "time": "7:00 pm CT",
    "future": true,
-   "venue": "United Supermarkets Arena"
+   "venue": "United Supermarkets Arena",
+   "oppRank": 8,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922800",
@@ -164,7 +192,9 @@
    "label": "2027-01-13 · ISU @ HOU",
    "time": "8:00 pm CT",
    "future": true,
-   "venue": "Fertitta Center"
+   "venue": "Fertitta Center",
+   "oppRank": 3,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922789",
@@ -175,7 +205,9 @@
    "label": "2027-01-09 · ISU vs. OKST",
    "time": "1:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 27,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401922779",
@@ -186,7 +218,9 @@
    "label": "2027-01-05 · ISU @ COLO",
    "time": "10:00 pm CT",
    "future": true,
-   "venue": "CU Events Center"
+   "venue": "CU Events Center",
+   "oppRank": 86,
+   "oppTier": "vs_mid"
   },
   {
    "id": "401922769",
@@ -197,7 +231,9 @@
    "label": "2027-01-02 · ISU vs. ARIZ",
    "time": "7:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 18,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401909782",
@@ -208,7 +244,9 @@
    "label": "2026-12-29 · ISU vs. UNH",
    "time": "7:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 289,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909781",
@@ -219,7 +257,9 @@
    "label": "2026-12-21 · ISU vs. NAU",
    "time": "5:00 pm CT",
    "future": true,
-   "venue": "Hilton Coliseum"
+   "venue": "Hilton Coliseum",
+   "oppRank": 212,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909780",
@@ -232,7 +272,9 @@
    "future": false,
    "venue": "T-Mobile Center",
    "wl": "W",
-   "score": "69-55"
+   "score": "69-55",
+   "oppRank": 240,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909779",
@@ -245,7 +287,9 @@
    "future": false,
    "venue": "Hilton Coliseum",
    "wl": "W",
-   "score": "93-42"
+   "score": "93-42",
+   "oppRank": 349,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909778",
@@ -258,7 +302,9 @@
    "future": false,
    "venue": "Carver-Hawkeye Arena",
    "wl": "W",
-   "score": "73-61"
+   "score": "73-61",
+   "oppRank": 33,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401909777",
@@ -271,7 +317,9 @@
    "future": false,
    "venue": "Hilton Coliseum",
    "wl": "W",
-   "score": "69-43"
+   "score": "69-43",
+   "oppRank": 74,
+   "oppTier": "vs_mid"
   },
   {
    "id": "401925689",
@@ -284,7 +332,9 @@
    "future": false,
    "venue": "Hilton Coliseum",
    "wl": "W",
-   "score": "96-50"
+   "score": "96-50",
+   "oppRank": 363,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401920533",
@@ -297,7 +347,9 @@
    "future": false,
    "venue": "Michelob ULTRA Arena",
    "wl": "L",
-   "score": "75-80"
+   "score": "75-80",
+   "oppRank": 20,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401920529",
@@ -310,7 +362,9 @@
    "future": false,
    "venue": "Michelob ULTRA Arena",
    "wl": "L",
-   "score": "64-75"
+   "score": "64-75",
+   "oppRank": 43,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401909775",
@@ -323,7 +377,9 @@
    "future": false,
    "venue": "Michelob ULTRA Arena",
    "wl": "W",
-   "score": "81-68"
+   "score": "81-68",
+   "oppRank": 32,
+   "oppTier": "vs_elite"
   },
   {
    "id": "401909774",
@@ -336,7 +392,9 @@
    "future": false,
    "venue": "Hilton Coliseum",
    "wl": "W",
-   "score": "66-45"
+   "score": "66-45",
+   "oppRank": 342,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909773",
@@ -349,7 +407,9 @@
    "future": false,
    "venue": "Hilton Coliseum",
    "wl": "W",
-   "score": "84-47"
+   "score": "84-47",
+   "oppRank": 322,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909772",
@@ -362,7 +422,9 @@
    "future": false,
    "venue": "Hilton Coliseum",
    "wl": "W",
-   "score": "83-57"
+   "score": "83-57",
+   "oppRank": 268,
+   "oppTier": "vs_weak"
   },
   {
    "id": "401909771",
@@ -375,7 +437,9 @@
    "future": false,
    "venue": "Sanford Pentagon",
    "wl": "L",
-   "score": "76-80"
+   "score": "76-80",
+   "oppRank": 79,
+   "oppTier": "vs_mid"
   }
  ]
 }
