@@ -29,7 +29,7 @@
    "USG%",
    "ORtg",
    "DRtg",
-   "PER"
+   "PIE"
   ],
   "derived": {
    "2PTM": {
@@ -111,7 +111,9 @@
     "USG%",
     "ORtg",
     "DRtg",
-    "PER"
+    "NetRtg",
+    "On/Off",
+    "PIE"
    ]
   }
  },

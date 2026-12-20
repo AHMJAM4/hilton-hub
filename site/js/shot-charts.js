@@ -702,22 +702,9 @@ const _offSet = new Set();
 
 const SILHOUETTE_SVG = `<svg viewBox="0 0 44 44"><circle cx="22" cy="16" r="8" fill="#CBD5E1"/><path d="M8 40c0-8 6-13 14-13s14 5 14 13" fill="#CBD5E1"/></svg>`;
 
+// One rule for every page and for the Division I benchmarks: see SITE.shotZone.
 function classifyCbbZone(s) {
-  const { x, y, dist, val } = s;
-  if (dist <= 4) return 'Restricted Area';
-  if (val === 2 && Math.abs(x) <= 80 && y <= 142.5) return 'Paint (Non-RA)';
-  if (val === 2) {
-    if (x < -75 && y <= 115) return 'Left Baseline Mid';
-    if (x > 75 && y <= 115) return 'Right Baseline Mid';
-    if (x < -55) return 'Left Elbow / Wing Mid';
-    if (x > 55) return 'Right Elbow / Wing Mid';
-    return 'Top of Key Mid';
-  }
-  if (y <= 92.5 && x <= -220) return 'Left Corner 3';
-  if (y <= 92.5 && x >= 220) return 'Right Corner 3';
-  if (x < -85) return 'Left Wing 3';
-  if (x > 85) return 'Right Wing 3';
-  return 'Top of Key 3';
+  return SITE.shotZone(s);
 }
 
 // Fallback values from the source site's league (G League). The pipeline's

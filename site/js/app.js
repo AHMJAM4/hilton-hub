@@ -318,7 +318,7 @@ async function renderPlayerStats() {
     // Key columns to show — full set available but we pick the most meaningful
     const cols = ['Player','MIN','TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','TOV%','USG%','ORtg','DRtg','PIE'];
     // Fields stored 0-1 in API that need Ã—100 for display
-    const pct01 = new Set(['TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','USG%','STL%','BLK%']);
+    const pct01 = new Set(['TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','TOV%','USG%','STL%','BLK%']);
     const getName = p => p['Player'] || p['PLAYER_NAME'] || '—';
     const sorted = [...players].sort((a, b) => (b['MIN'] || 0) - (a['MIN'] || 0));
 
@@ -326,7 +326,6 @@ async function renderPlayerStats() {
       if (val == null) return '—';
       const v = Number(val);
       if (pct01.has(col)) return (v * 100).toFixed(1) + '%';
-      if (col === 'TOV%') return v.toFixed(1) + '%';
       if (col === 'PIE') return (v * 100).toFixed(1);
       if (col === 'ORtg' || col === 'DRtg') return v.toFixed(1);
       if (col === 'MIN') return v.toFixed(1);

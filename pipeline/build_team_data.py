@@ -139,7 +139,8 @@ def player_rows(payload: dict, totals: dict) -> list[dict]:
             "AST%": row["AST_PCT"], "TOV%": row["TM_TOV_PCT"], "AST/TO": row["AST_TO"],
             "STL%": row["STL_PCT"], "BLK%": row["BLK_PCT"],
             "Stl+Blk": int(b["stl"] + b["blk"]), "Stl+Blk/min": _rate(b["stl"] + b["blk"], b["min"]),
-            "USG%": row["USG_PCT"], "ORtg": off_rating, "DRtg": def_rating, "PER": row["PIE"],
+            "USG%": row["USG_PCT"], "ORtg": off_rating, "DRtg": def_rating,
+            "NetRtg": row["NET_RATING"], "On/Off": row["ON_OFF"],
         })
         rows.append(row)
     rows.sort(key=lambda r: (-r["MIN"], r["Player"]))

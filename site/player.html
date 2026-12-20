@@ -544,6 +544,7 @@ function videoSlot(video, label, slotIndex) {
   return player + customRow;
 }
 
+let _inSeasonLabel = SITE.currentSeason;     // replaced by the season the team file says it holds
 let _mexSchema = null;
 async function getMexSchema() {
   if (_mexSchema) return _mexSchema;
@@ -559,8 +560,9 @@ function fmtStatVal(key, val) {
   const v = Number(val);
   if (isNaN(v)) return String(val);
   // Percentage fields stored as 0-1
-  const pctFields = new Set(['2PT%','3P%','FT%','3PAr','FTR','TS%','eFG%','ORB%','DRB%','TRB%','AST%','TOV%','STL%','BLK%','USG%']);
+  const pctFields = new Set(['2PT%','3P%','FT%','3PAr','FTR','TS%','eFG%','ORB%','DRB%','TRB%','AST%','TOV%','STL%','BLK%','USG%','PIE']);
   if (pctFields.has(key)) return (v * 100).toFixed(1) + '%';
+  if (['NetRtg','On/Off'].includes(key)) return (v > 0 ? '+' : '') + v.toFixed(1);
   if (['AST/TO','Stl+Blk/min'].includes(key)) return v.toFixed(2);
   if (Number.isInteger(v)) return v;
   return v.toFixed(1);
@@ -573,7 +575,7 @@ function renderInSeasonStats(stats, schema) {
     'Rebounding': ['ORB%','DRB%'],
     'Playmaking': ['AST%','TOV%','AST/TO'],
     'Defense': ['STL%','BLK%'],
-    'Impact': ['USG%','ORtg','DRtg','PER'],
+    'Impact': ['USG%','ORtg','DRtg','NetRtg','On/Off','PIE'],
   };
 
   const groupHtml = Object.entries(groups).map(([groupName, keys]) => {
@@ -592,7 +594,7 @@ function renderInSeasonStats(stats, schema) {
   }).join('');
 
   return `<div class="stats" style="margin-bottom:12px;">
-    <div class="stats-head">2025-26 In-Season Stats</div>
+    <div class="stats-head">${_inSeasonLabel} In-Season Stats</div>
     ${groupHtml || '<div style="font-size:12px;color:#888;">No stats available.</div>'}
   </div>`;
 }
@@ -843,11 +845,19 @@ Promise.all([
     const players = indexData.map(p => ({ ...p, ...(detailById.get(p.id) || {}) }));
     const player = players.find(p => p.id === playerId);
     if (!player) {
-      document.getElementById('app').innerHTML = `<div class="notfound">Player not found: ${playerId || '(no id given)'}</div>`;
+      // A link with an ESPN id or a name and no roster id belongs to the season card
+      // script at the foot of the page, which may already have drawn it.
+      const asked = new URLSearchParams(location.search);
+      if (!playerId && (asked.get('pid') || asked.get('name'))) return;
+      const miss = document.createElement('div');
+      miss.className = 'notfound';
+      miss.textContent = 'Player not found: ' + (playerId || '(no id given)');
+      document.getElementById('app').replaceChildren(miss);
       return;
     }
 
     // Cross-reference against team_data.json by name
+    if (mexData?.meta?.season) _inSeasonLabel = mexData.meta.season;
     let inSeasonStats = null;
     if (mexData?.players) {
       const lookup = mexData.nameLookup || {};
@@ -916,6 +926,9 @@ function normName(s) {
   const params = new URLSearchParams(window.location.search);
   const qName = params.get('name');
   const qId = params.get('id');
+  // ESPN id. Names repeat across Division I (26 pairs in 2026-27), so a link from
+  // the stats or team page carries the id and the name is only a fallback.
+  let qPid = params.get('pid');
 
   const [d27, d26, idxResp] = await Promise.all([
     fetch('data/league_lite_shots_2026-27.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -927,22 +940,42 @@ function normName(s) {
   if (!targetName && qId) {
     const arr = Array.isArray(idxResp) ? idxResp : Object.values(idxResp);
     const hit = arr.find(p => String(p.id) === String(qId));
-    if (hit) targetName = hit.name;
+    if (hit) { targetName = hit.name; if (!qPid && hit.espnId) qPid = String(hit.espnId); }
   }
   if (!targetName) {
     const h1 = document.querySelector('#app h1, #app .player-name');
     if (h1) targetName = h1.textContent.trim();
   }
-  if (!targetName) return;
+  if (!targetName && !qPid) return;
 
-  const findIn = (ds) => ds?.players?.find(p => normName(p.name) === normName(targetName));
+  // A player with no located shot is missing from the file's zone list but still has a roster row.
+  const rosterHit = (ds) => {
+    for (const t of (ds?.teams || [])) {
+      const r = (t.rosterStats || []).find(r => qPid ? String(r.id) === String(qPid) : normName(r.name) === normName(targetName));
+      if (r) return { id: r.id, name: r.name, team: t.name, abbrev: t.abbrev, zones: {} };
+    }
+    return null;
+  };
+  const findIn = (ds) => (qPid ? ds?.players?.find(p => String(p.id) === String(qPid))
+    : (targetName ? ds?.players?.find(p => normName(p.name) === normName(targetName)) : null)) || rosterHit(ds);
   const p27 = findIn(d27);
   const p26 = findIn(d26);
-  if (!p27 && !p26) return;
+  if (!p27 && !p26) {
+    // Nothing in either season's file for this link: say so instead of leaving a blank page.
+    const blank = document.getElementById('app');
+    if (!qId && blank && !blank.innerHTML.trim()) {
+      const miss = document.createElement('div');
+      miss.className = 'notfound';
+      miss.textContent = 'No season data for ' + (targetName || 'this player') + '.';
+      blank.replaceChildren(miss);
+    }
+    return;
+  }
 
   const appEl = document.getElementById('app');
-  if (qName && appEl && (!appEl.innerHTML.trim() || appEl.textContent.includes('not found'))) {
+  if ((qName || qPid) && !qId && appEl) {
     const pObj = p27 || p26;
+    document.title = pObj.name + ' — ' + SITE.name;
     appEl.innerHTML = `<div style="max-width:1050px;margin:16px auto;padding:0 14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--primary);padding-bottom:6px;margin-bottom:10px;">
         <div>
@@ -950,18 +983,46 @@ function normName(s) {
           <div style="font-size:12px;color:#555;font-weight:600;">${pObj.team} (${pObj.abbrev || 'D-I'})</div>
         </div>
         <div style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;display:flex;gap:10px;">
-          <a href="team.html?team=${encodeURIComponent(pObj.abbrev || pObj.team)}" style="color:var(--ink);">Team Shot Profile</a>
-          <a href="index.html" style="color:#666;">← Home</a>
+          <a href="team.html?team=${encodeURIComponent(pObj.abbrev || pObj.team)}" style="color:var(--ink);">Team Page</a>
+          <a href="playerstats.html" style="color:#666;">← Player Stats</a>
         </div>
       </div>
+      <div id="liteSeasonLine"></div>
       <div id="liteShotCard"></div>
     </div>`;
   }
+  // The player's season line from the league file's roster rows (games against Division I teams).
+  function renderSeasonLine(ds, pObj, szn) {
+    const host = document.getElementById('liteSeasonLine');
+    if (!host) return;
+    const team = (ds.teams || []).find(t => t.abbrev === pObj.abbrev);
+    const row = team && (team.rosterStats || []).find(r => String(r.id) === String(pObj.id));
+    if (!row) { host.innerHTML = ''; return; }
+    const one = v => v == null ? '—' : Number(v).toFixed(1);
+    const pctOf = v => v == null ? '—' : Number(v).toFixed(1) + '%';
+    const signed = v => v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(1);
+    const cells = [
+      ['GP', row.gp], ['GS', row.gs], ['MPG', one(row.mpg)], ['PTS/75', one(row.pts75)], ['REB/75', one(row.reb75)],
+      ['AST/75', one(row.ast75)], ['TOV/75', one(row.tov75)], ['STL/75', one(row.stl75)], ['BLK/75', one(row.blk75)],
+      ['USG%', pctOf(row.usg)], ['TS%', pctOf(row.tsPct)], ['2P%', pctOf(row.fg2Pct)], ['3P%', pctOf(row.fg3Pct)], ['FT%', pctOf(row.ftPct)],
+      ['ORtg', one(row.ortg)], ['DRtg', one(row.drtg)], ['NET', signed(row.netRtg)], ['ON/OFF', signed(row.onOff)]
+    ];
+    host.innerHTML = `<div style="border:1px solid #D5D9DF;padding:8px 12px;background:#FFF;color:#111;margin-bottom:10px;overflow-x:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+        <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;color:var(--ink);">${szn} Season${row.pos ? ' · ' + row.pos : ''}${row.num ? ' · #' + row.num : ''}</div>
+        <div style="font-size:10.5px;color:#666;">Games against D-I teams. Per 75 possessions on the floor.</div>
+      </div>
+      <table style="border-collapse:collapse;font-size:11.5px;width:100%;"><tr>${cells.map(c => `<th style="padding:3px 6px;text-align:right;font-family:'Oswald',sans-serif;font-size:10.5px;color:#666;border-bottom:1px solid #E2E5E9;white-space:nowrap;">${c[0]}</th>`).join('')}</tr>
+      <tr>${cells.map(c => `<td style="padding:4px 6px;text-align:right;font-weight:700;white-space:nowrap;">${c[1] ?? '—'}</td>`).join('')}</tr></table>
+    </div>`;
+  }
+
   function renderSeason(szn) {
     const ds = szn === '2026-27' ? d27 : d26;
     const pObj = szn === '2026-27' ? p27 : p26;
     const host = document.getElementById('liteShotCard');
     if (!host || !ds || !pObj) return;
+    renderSeasonLine(ds, pObj, szn);
 
     const lgZ = ds.leagueZones || {};
     let totM = 0, totA = 0, m3 = 0, a3 = 0;
@@ -969,6 +1030,10 @@ function normName(s) {
       totM += m; totA += a;
       if (z.includes('3')) { m3 += m; a3 += a; }
     });
+    if (!totA) {
+      host.innerHTML = `<div style="border:1px solid #D5D9DF;padding:10px 12px;background:#FFF;color:#666;font-size:12px;">No field goal attempts with a recorded location in ${szn}.</div>`;
+      return;
+    }
     const m2 = totM - m3, a2 = totA - a3;
     const efg = totA ? (((totM + 0.5 * m3) / totA) * 100).toFixed(1) : '0.0';
     const threePar = totA ? ((a3 / totA) * 100).toFixed(1) : '0.0';
@@ -1015,7 +1080,7 @@ function normName(s) {
       </select>` : `<span style="font-size:11px;color:#666;">${szn}</span>`;
 
     host.innerHTML = `
-      <div style="border:1px solid #D5D9DF;padding:10px 12px;background:#FFF;">
+      <div style="border:1px solid #D5D9DF;padding:10px 12px;background:#FFF;color:#111;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
           <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;color:var(--ink);">D-I Shot Chart (${pObj.team})</div>
           ${toggleHtml}

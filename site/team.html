@@ -282,10 +282,13 @@ function buildRosterTable(active, nameToId) {
   const td = 'padding:3px 5px;border-bottom:1px solid var(--border);text-align:right;';
   const num = (v, suffix = '') => (v == null ? '—' : v + suffix);
   const signed = v => (v == null ? '—' : (v >= 0 ? '+' : '') + v);
+  const isHome = String(active.abbrev || '').toUpperCase() === SITE.team.abbr;
   const rows = list.map(p => {
-    // Only Iowa State players have a profile page so far.
-    const pid = nameToId[normName(p.name)];
-    const nameCell = pid ? `<a href="player.html?id=${encodeURIComponent(pid)}" style="color:var(--ink);text-decoration:none;">${p.name}</a>` : p.name;
+    // Iowa State's players have a profile page by roster id. Anyone else opens his season
+    // line and shot zones by ESPN id, because names repeat across Division I.
+    const rosterId = isHome ? nameToId[normName(p.name)] : null;
+    const href = rosterId ? `player.html?id=${encodeURIComponent(rosterId)}` : (p.id ? `player.html?pid=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name)}` : '');
+    const nameCell = href ? `<a href="${href}" style="color:var(--ink);text-decoration:none;">${p.name}</a>` : p.name;
     const netCol = p.netRtg == null ? 'var(--muted)' : (p.netRtg >= 0 ? 'var(--green)' : 'var(--red)'), ooCol = p.onOff == null ? 'var(--muted)' : (p.onOff >= 0 ? 'var(--green)' : 'var(--red)');
     const bio = hasPhysicals
       ? `<td style="${td}">${p.age ?? '—'}</td><td style="${td}">${p.height || '—'}</td><td style="${td}">${p.weight ? Math.round(p.weight) : '—'}</td>`

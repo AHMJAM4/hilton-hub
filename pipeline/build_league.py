@@ -102,6 +102,18 @@ def side_stats(row, mine: str, theirs: str) -> dict:
     }
 
 
+# Season counts a page needs as denominators for a player's steal, block and
+# rebound rates: what the opponents shot, missed and had the ball for.
+TEAM_TOTALS = {
+    "poss": "poss", "oppPoss": "opp_poss", "fgm": "fgm", "fga": "fga", "fg3a": "fg3a", "orb": "orb", "drb": "drb",
+    "oppFga": "opp_fga", "oppFg3a": "opp_fg3a", "oppOrb": "opp_orb", "oppDrb": "opp_drb",
+}
+
+
+def team_totals(row) -> dict:
+    return {name: _trim(round(float(row[column]), 1)) for name, column in TEAM_TOTALS.items()}
+
+
 def team_lines(games: pd.DataFrame) -> pd.DataFrame:
     """Season sums of every box score stat for each team, both sides."""
     stats = [*league.STATS, "poss"]
@@ -396,7 +408,7 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
             "id": str(team_id), "abbrev": info["abbr"], "name": info["name"], "conf": info["conf"],
             "zones": {z: team_zones[z] for z in LITE_ZONES if z in team_zones},
             "defZones": {z: shot["defense"][team_id][z] for z in LITE_ZONES if z in shot["defense"].get(team_id, {})},
-            "offStats": offense, "defStats": defense,
+            "offStats": offense, "defStats": defense, "totals": team_totals(total),
             "netRtg": round(100 * float(total["pts"]) / float(total["poss"])
                             - 100 * float(total["opp_pts"]) / float(total["opp_poss"]), 1),
             "pace": round(float(total["game_poss"]) / float(total["gp"]), 1),

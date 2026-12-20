@@ -113,6 +113,43 @@ window.SITE = {
   // ESPN's headshot for a player id. The data files say which players have one.
   headshot(id) {
     return id ? 'https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/' + id + '.png' : '';
+  },
+
+  // The zone a shot record falls in. x and y are tenths of a foot from the basket
+  // (x across the floor, y out toward half court), dist is the feed's distance in
+  // feet and val is 2 or 3. pipeline/zones.py sorts shots the same way for the
+  // Division I benchmarks, so change the two together. The boundaries are still
+  // the NBA-shaped ones the pages were built with (docs/port_notes.md).
+  shotZone(s) {
+    const { x, y, dist, val } = s;
+    if (dist <= 4) return 'Restricted Area';
+    if (val === 2 && Math.abs(x) <= 80 && y <= 142.5) return 'Paint (Non-RA)';
+    if (val === 2) {
+      if (x < -75 && y <= 115) return 'Left Baseline Mid';
+      if (x > 75 && y <= 115) return 'Right Baseline Mid';
+      if (x < -55) return 'Left Elbow / Wing Mid';
+      if (x > 55) return 'Right Elbow / Wing Mid';
+      return 'Top of Key Mid';
+    }
+    if (y <= 92.5 && x <= -220) return 'Left Corner 3';
+    if (y <= 92.5 && x >= 220) return 'Right Corner 3';
+    if (x < -85) return 'Left Wing 3';
+    if (x > 85) return 'Right Wing 3';
+    return 'Top of Key 3';
+  },
+  // The five groups the stat tables use: rim, paint, mid-range, corner three and
+  // above-the-break three. The league file calls the two middle zones
+  // "Center Mid-Range" and "Center / Top 3"; both spellings are listed.
+  zoneGroups: {
+    rim: ['Restricted Area'],
+    pnt: ['Paint (Non-RA)'],
+    mid: ['Left Baseline Mid', 'Right Baseline Mid', 'Left Elbow / Wing Mid', 'Right Elbow / Wing Mid', 'Top of Key Mid', 'Center Mid-Range'],
+    c3: ['Left Corner 3', 'Right Corner 3'],
+    ab3: ['Left Wing 3', 'Right Wing 3', 'Top of Key 3', 'Center / Top 3']
+  },
+  zoneGroup(zone) {
+    for (const key in this.zoneGroups) if (this.zoneGroups[key].includes(zone)) return key;
+    return null;
   }
 };
 
