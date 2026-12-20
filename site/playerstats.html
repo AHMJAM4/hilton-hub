@@ -56,28 +56,21 @@
   </div>
   <div id="psExtBox" style="display:none;background:var(--surface);border:1.5px solid var(--primary);padding:12px 14px;margin-bottom:12px;">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;color:var(--ink);">GAME / STREAK FINDER (2022-23 TO 2026-27)</div>
-      <div id="psExtCount" style="font-family:'Oswald',sans-serif;font-size:11.5px;color:var(--muted);">Loading 5-season archive...</div>
+      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;color:var(--ink);">GAME / STREAK FINDER</div>
+      <div id="psExtCount" style="font-family:'Oswald',sans-serif;font-size:11.5px;color:var(--muted);">Loading the season's games...</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-family:'Oswald',sans-serif;font-size:11px;">
       <select id="extMode" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);font-weight:700;">
         <option value="team">Team</option>
         <option value="player">Player</option>
       </select>
-      <label style="display:flex;align-items:center;gap:4px;">Span:
+      <label style="display:flex;align-items:center;gap:4px;" title="Games in a row. 1 to 1 looks at single games; 3 to 5 looks at every run of three, four and five straight games.">Span:
         <input id="extSpanMin" type="number" min="1" value="1" onchange="runExtQuery()" oninput="runExtQuery()" style="width:42px;padding:3px 4px;border:1px solid var(--border);font-weight:700;text-align:center;">
         <span>to</span>
         <input id="extSpanMax" type="number" min="1" value="1" placeholder="max" onchange="runExtQuery()" oninput="runExtQuery()" style="width:44px;padding:3px 4px;border:1px solid var(--border);font-weight:700;text-align:center;">G
       </label>
-      <select id="extSzn" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);">
-        <option value="ALL">All 5 Seasons (2022-27)</option>
-        <option value="2026-27">2026-27</option>
-        <option value="2025-26">2025-26</option>
-        <option value="2024-25">2024-25</option>
-        <option value="2023-24">2023-24</option>
-        <option value="2022-23">2022-23</option>
-      </select>
-      <input id="extTeam" type="text" placeholder="Team (e.g. ISU) or Player..." oninput="runExtQuery()" style="padding:4px 7px;border:1px solid var(--border);font-family:'Lora',serif;font-size:11.5px;width:155px;">
+      <select id="extSzn" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);"></select>
+      <input id="extTeam" type="text" placeholder="Team (e.g. ISU) or player..." oninput="runExtQuery()" style="padding:4px 7px;border:1px solid var(--border);font-family:'Lora',serif;font-size:11.5px;width:155px;">
       <select id="extWl" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);">
         <option value="ALL">W &amp; L</option>
         <option value="W">Wins Only</option>
@@ -864,13 +857,106 @@ setPsSeason(_psSeason);
 </script>
 
 <script>
-let _extData = null;
+// ---------------------------------------------------------------- game and streak finder
+// Reads data/league_games_<season>.json (pipeline/build_game_log.py): every Division I
+// team-game and player-game of a season, as arrays. A season's rows are turned into
+// objects once, the first time the finder asks for that season.
+const EXT_MAX_SPANS = 10;       // span lengths searched at once; each is a pass over about 40,000 player lines
+const EXT_SHOWN = 100;
+const _extSeasons = {};         // season -> { teamGames, playerGames, seqs }, or null when its file has no games
+const _extRolling = {};         // 'season|t or p|n' -> every run of n straight games
 const EXT_METRICS = [
   { id: 'pts', lbl: 'PTS' }, { id: 'tov', lbl: 'TOV' }, { id: 'fg2Pct', lbl: '2P%' },
   { id: 'efg', lbl: 'eFG%' }, { id: 'ts', lbl: 'TS%' }, { id: 'reb', lbl: 'REB' },
   { id: 'oreb', lbl: 'OREB' }, { id: 'ast', lbl: 'AST' }, { id: 'stl', lbl: 'STL' },
   { id: 'blk', lbl: 'BLK' }, { id: 'fg3m', lbl: '3PM' }, { id: 'fg3a', lbl: '3PA' }, { id: 'fga', lbl: 'FGA' }
 ];
+const EXT_COUNTS = ['pts', 'tov', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'min'];
+
+// Rebounds and shooting rates from the counts of one game, or of a run of games added up.
+function extRates(x) {
+  x.fg2m = x.fgm - x.fg3m; x.fg2a = x.fga - x.fg3a;
+  x.reb = x.oreb + x.dreb;
+  const shots = x.fga + 0.44 * x.fta;
+  x.fg2Pct = x.fg2a > 0 ? Number((100 * x.fg2m / x.fg2a).toFixed(1)) : null;
+  x.efg = x.fga > 0 ? Number((100 * (x.fgm + 0.5 * x.fg3m) / x.fga).toFixed(1)) : null;
+  x.ts = shots > 0 ? Number((100 * x.pts / (2 * shots)).toFixed(1)) : null;
+  return x;
+}
+
+function extExpand(file) {
+  if (!file || !Array.isArray(file.teamGames) || !file.teamGames.length) return null;
+  const szn = file.season, T = {}, P = {};
+  file.teamFields.forEach((f, i) => { T[f] = i; });
+  file.playerFields.forEach((f, i) => { P[f] = i; });
+  const abbr = file.teams.map(t => t[1]);
+  const record = {};            // team -> [wins, losses] in the file's games
+  file.teamGames.forEach(r => { const rec = record[r[T.team]] || (record[r[T.team]] = [0, 0]); rec[r[T.win] ? 0 : 1] += 1; });
+  const where = ['vs.', '@', 'vs.'];          // home, away, neutral
+  const byGameTeam = {};
+  const teamGames = file.teamGames.map(r => {
+    const g = file.games[r[T.game]], rec = record[r[T.team]];
+    const row = extRates({
+      szn, gid: String(g[0]), date: g[1], tm: abbr[r[T.team]],
+      vs: `${where[r[T.loc]]} ${abbr[r[T.opp]]}${r[T.loc] === 2 ? ' (N)' : ''}`,
+      wl: r[T.win] ? 'W' : 'L', w: rec[0], l: rec[1], min: 0,
+      pts: r[T.pts], fgm: r[T.fgm], fga: r[T.fga], fg3m: r[T.fg3m], fg3a: r[T.fg3a], ftm: r[T.ftm], fta: r[T.fta],
+      oreb: r[T.oreb], dreb: r[T.dreb], ast: r[T.ast], stl: r[T.stl], blk: r[T.blk], tov: r[T.tov]
+    });
+    row.mu = row.tm + ' ' + row.vs;
+    byGameTeam[r[T.game] + '_' + r[T.team]] = row;
+    return row;
+  });
+  const playerGames = file.playerGames.map(r => {
+    const tg = byGameTeam[r[P.game] + '_' + r[P.team]] || {};
+    const who = file.players[r[P.player]];
+    return extRates({
+      szn, gid: tg.gid, date: tg.date, tm: tg.tm, vs: tg.vs, mu: tg.mu, wl: tg.wl, w: tg.w, l: tg.l,
+      pid: who[0], name: who[1], min: r[P.min],
+      pts: r[P.pts], fgm: r[P.fgm], fga: r[P.fga], fg3m: r[P.fg3m], fg3a: r[P.fg3a], ftm: r[P.ftm], fta: r[P.fta],
+      oreb: r[P.oreb], dreb: r[P.dreb], ast: r[P.ast], stl: r[P.stl], blk: r[P.blk], tov: r[P.tov]
+    });
+  });
+  // Each team's and each player's games in date order (the file's order), for runs of games.
+  const inOrder = (rows, keyOf) => { const m = new Map(); rows.forEach(x => { const k = keyOf(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
+  return { teamGames, playerGames, seqs: { t: inOrder(teamGames, x => x.tm), p: inOrder(playerGames, x => x.pid) } };
+}
+
+async function extLoad(szn) {
+  if (szn in _extSeasons) return _extSeasons[szn];
+  const r = await fetch(`data/league_games_${szn}.json?v=` + Date.now()).catch(() => null);
+  const file = (r && r.ok) ? await r.json().catch(() => null) : null;
+  return (_extSeasons[szn] = extExpand(file));
+}
+
+// Every run of n straight games by one team or one player, with the run's counts added up.
+function extRuns(szn, isPlayer, n) {
+  const data = _extSeasons[szn];
+  if (!data) return [];
+  if (n <= 1) return isPlayer ? data.playerGames : data.teamGames;
+  const cacheKey = szn + '|' + (isPlayer ? 'p' : 't') + '|' + n;
+  if (_extRolling[cacheKey]) return _extRolling[cacheKey];
+  const out = [];
+  data.seqs[isPlayer ? 'p' : 't'].forEach(seq => {
+    if (seq.length < n) return;
+    const sum = {};
+    EXT_COUNTS.forEach(k => { sum[k] = 0; });
+    for (let i = 0; i < seq.length; i++) {
+      EXT_COUNTS.forEach(k => { sum[k] += seq[i][k] || 0; });
+      if (i >= n) EXT_COUNTS.forEach(k => { sum[k] -= seq[i - n][k] || 0; });
+      if (i < n - 1) continue;
+      const first = seq[i - n + 1], last = seq[i];
+      const run = extRates({ ...sum });
+      run.szn = last.szn; run.tm = last.tm; run.pid = last.pid; run.name = last.name;
+      run.date = first.date.slice(5) + ' to ' + last.date.slice(5); run.sortDate = last.date;
+      run.mu = `${last.tm} ${n}G: ${first.vs} to ${last.vs}`;
+      run.wl = seq.slice(i - n + 1, i + 1).map(g => g.wl || '').join('');
+      run.w = last.w; run.l = last.l;
+      out.push(run);
+    }
+  });
+  return (_extRolling[cacheKey] = out);
+}
 
 function initExtRules() {
   const wrap = document.getElementById('extRules');
@@ -887,82 +973,48 @@ function initExtRules() {
       </select>
       <input id="extV${i}" type="number" step="0.1" placeholder="val" oninput="runExtQuery()" style="width:52px;border:1px solid var(--border);padding:1px 4px;font-size:11px;">
     </div>`).join('') + `<button type="button" onclick="[0,1,2].forEach(i=>{document.getElementById('extM'+i).value='';document.getElementById('extV'+i).value='';});runExtQuery();" style="font-family:'Oswald',sans-serif;font-size:11px;padding:4px 8px;border:1px solid var(--border);background:#fff;cursor:pointer;">Reset</button>`;
+  const sel = document.getElementById('extSzn');
+  sel.innerHTML = (SITE.seasons.length > 1 ? '<option value="ALL">All seasons</option>' : '')
+    + SITE.seasons.map(s => `<option value="${s}">${s}</option>`).join('');
+  sel.value = SITE.seasons.includes(_psSeason) ? _psSeason : SITE.currentSeason;
 }
 
-async function toggleExtFinder() {
+function toggleExtFinder() {
   const box = document.getElementById('psExtBox');
   if (!box) return;
   const show = box.style.display === 'none';
   box.style.display = show ? 'block' : 'none';
   if (!show) return;
   initExtRules();
-  if (!_extData) {
-    const r = await fetch('data/league_game_extremes.json?v=' + Date.now()).catch(() => null);
-    _extData = (r && r.ok) ? await r.json() : { teamGames: [], playerGames: [] };
-  }
   runExtQuery();
 }
 
-function buildRollingN(arr, keyFn, isPlayer, n) {
-  if (n <= 1) return arr;
-  const cacheKey = (isPlayer ? 'p_' : 't_') + n;
-  if (_extData._cache && _extData._cache[cacheKey]) return _extData._cache[cacheKey];
-  if (!_extData._cache) _extData._cache = {};
-  const byKey = new Map();
-  arr.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(x => {
-    const k = keyFn(x);
-    if (!byKey.has(k)) byKey.set(k, []);
-    byKey.get(k).push(x);
-  });
-  const out = [];
-  byKey.forEach(seq => {
-    for (let i = n - 1; i < seq.length; i++) {
-      const win = seq.slice(i - n + 1, i + 1);
-      const first = win.at(0), last = win.at(-1);
-      const sum = k => win.reduce((acc, g) => acc + (g[k] || 0), 0);
-      const avg = k => Number((win.reduce((acc, g) => acc + (g[k] || 0), 0) / n).toFixed(1));
-      const fg2m = sum('fg2m'), fg2a = sum('fg2a');
-      out.push({
-        szn: last.szn,
-        date: first.date.slice(5) + ' to ' + last.date.slice(5),
-        tm: last.tm,
-        name: isPlayer ? last.name : (last.tm + ' (' + n + 'G)'),
-        mu: isPlayer ? (last.tm + ' ' + n + 'G') : (first.mu + ' ? ' + last.mu),
-        wl: win.map(g => g.wl || '').join(''),
-        pts: sum('pts'), tov: sum('tov'), reb: sum('reb'), oreb: sum('oreb'),
-        ast: sum('ast'), stl: sum('stl'), blk: sum('blk'),
-        fg3m: sum('fg3m'), fg3a: sum('fg3a'), fga: sum('fga'),
-        fg2Pct: fg2a > 0 ? Number(((fg2m / fg2a) * 100).toFixed(1)) : avg('fg2Pct'),
-        efg: avg('efg'),
-        ts: avg('ts'),
-        w: last.w, l: last.l
-      });
-    }
-  });
-  _extData._cache[cacheKey] = out;
-  return out;
-}
-
-function runExtQuery() {
-  if (!_extData) return;
-  const mode = document.getElementById('extMode').value;
+let _extAsk = 0;      // the latest search wins when a season is still downloading
+async function runExtQuery() {
+  const ask = ++_extAsk;
+  const countEl = document.getElementById('psExtCount'), wrap = document.getElementById('extTableWrap');
+  const sznPick = document.getElementById('extSzn').value;
+  const seasons = sznPick === 'ALL' ? SITE.seasons : [sznPick];
+  if (seasons.some(s => !(s in _extSeasons))) countEl.textContent = "Loading the season's games...";
+  await Promise.all(seasons.map(extLoad));
+  if (ask !== _extAsk) return;
+  const have = seasons.filter(s => _extSeasons[s]);
+  if (!have.length) {
+    countEl.textContent = '';
+    wrap.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--muted);">No games on file for ${esc(sznPick === 'ALL' ? 'any season' : sznPick)}.</div>`;
+    return;
+  }
+  const isPlayer = document.getElementById('extMode').value === 'player';
   const minN = Math.max(1, parseInt(document.getElementById('extSpanMin')?.value || '1', 10) || 1);
   const rawMax = document.getElementById('extSpanMax')?.value;
-  const szn = document.getElementById('extSzn').value;
+  const askedMax = rawMax === '' ? minN : Math.max(minN, parseInt(rawMax, 10) || minN);
+  const maxN = Math.min(askedMax, minN + EXT_MAX_SPANS - 1);
   const qTxt = (document.getElementById('extTeam').value || '').trim().toLowerCase();
   const wl = document.getElementById('extWl').value;
   const sKey = document.getElementById('extSortKey').value;
   const sDir = document.getElementById('extSortDir').value;
-  const isPlayer = mode === 'player';
-  const rawPool = isPlayer ? (_extData.playerGames || []) : (_extData.teamGames || []);
-  const keyFn = x => x.szn + '_' + (isPlayer ? x.pid : x.tm);
-  const maxSeqLen = rawMax === '' ? 55 : Math.max(minN, parseInt(rawMax, 10) || minN);
   let pool = [];
-  for (let n = minN; n <= maxSeqLen; n++) {
-    const chunk = buildRollingN(rawPool, keyFn, isPlayer, n);
-    if (!chunk.length) break;
-    pool = pool.concat(chunk);
-  }
+  have.forEach(szn => { for (let n = minN; n <= maxN; n++) pool = pool.concat(extRuns(szn, isPlayer, n)); });
 
   const rules = [0, 1, 2].map(i => ({
     m: document.getElementById('extM' + i)?.value || '',
@@ -971,10 +1023,11 @@ function runExtQuery() {
   })).filter(r => r.m && r.v !== '' && !Number.isNaN(Number(r.v)));
 
   const hits = pool.filter(r => {
-    if (szn !== 'ALL' && r.szn !== szn) return false;
-    if (wl !== 'ALL' && !String(r.wl || '').includes(wl)) return false;
+    // In a run of games, "wins only" means every game of the run.
+    if (wl !== 'ALL' && !(r.wl && String(r.wl).split('').every(c => c === wl))) return false;
     if (qTxt && !(String(r.tm || '').toLowerCase().includes(qTxt) || String(r.name || '').toLowerCase().includes(qTxt) || String(r.mu || '').toLowerCase().includes(qTxt))) return false;
     for (const rl of rules) {
+      if (r[rl.m] == null) return false;
       const val = Number(r[rl.m]);
       if (Number.isNaN(val)) return false;
       if (rl.op === '>=' && val < Number(rl.v)) return false;
@@ -982,37 +1035,53 @@ function runExtQuery() {
     }
     return true;
   }).sort((a, b) => {
-    if (sKey === 'date') return sDir === 'asc' ? String(a.date).localeCompare(String(b.date)) : String(b.date).localeCompare(String(a.date));
-    const va = Number(a[sKey] ?? -999), vb = Number(b[sKey] ?? -999);
+    if (sKey === 'date') {
+      const da = String(a.sortDate || a.date), db = String(b.sortDate || b.date);
+      return sDir === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
+    }
+    const va = a[sKey], vb = b[sKey];
+    if (va == null || vb == null) return (va == null) - (vb == null);
     return sDir === 'asc' ? (va - vb) : (vb - va);
   });
 
-  document.getElementById('psExtCount').textContent = hits.length.toLocaleString() + ' matching records (showing top ' + Math.min(100, hits.length) + ')';
-  const isPl = mode === 'player';
-  const rows = hits.slice(0, 100).map((r, i) => `
-    <tr style="background:${r.tm === 'ISU' ? '#FEF9C3' : (i % 2 ? '#fafafa' : '#fff')};border-bottom:1px solid var(--border);font-size:11.5px;">
-      <td style="padding:4px 6px;">${i + 1}</td>
-      <td style="padding:4px 6px;">${r.szn}</td>
-      <td style="padding:4px 6px;">${r.date}</td>
-      <td style="padding:4px 6px;font-weight:700;">${isPl ? (r.name + ' (' + r.tm + ')') : r.tm}</td>
-      <td style="padding:4px 6px;">${r.mu || ''}</td>
-      <td style="padding:4px 6px;text-align:right;font-weight:700;">${r.pts}</td>
-      <td style="padding:4px 6px;text-align:right;">${isPl ? r.reb : r.oreb}</td>
-      <td style="padding:4px 6px;text-align:right;">${r.ast}</td>
-      <td style="padding:4px 6px;text-align:right;font-weight:700;">${r.tov}</td>
-      <td style="padding:4px 6px;text-align:right;">${isPl ? (r.ts + '%') : (r.fg2Pct + '%')}</td>
-      <td style="padding:4px 6px;text-align:right;">${isPl ? (r.fg3m + '-' + r.fg3a) : (r.efg + '%')}</td>
-      <td style="padding:4px 6px;text-align:right;">${r.w != null ? (r.w + '-' + r.l) : '?'}</td>
-    </tr>`).join('');
+  const spanNote = askedMax > maxN ? ` Spans ${minN} to ${maxN} searched (${EXT_MAX_SPANS} lengths at a time).` : '';
+  countEl.textContent = `${hits.length.toLocaleString()} matching ${isPlayer ? 'player' : 'team'} ${maxN > 1 ? 'runs' : 'games'}, top ${Math.min(EXT_SHOWN, hits.length)} shown. Games against ${SITE.league.short} teams.${spanNote}`;
 
-  document.getElementById('extTableWrap').innerHTML = `<table style="width:100%;border-collapse:collapse;font-family:'Lora',serif;">
+  // The fixed columns, then one for anything sorted or filtered on that they do not show.
+  const pctCell = v => v == null ? '—' : Number(v).toFixed(1) + '%';
+  const cols = isPlayer
+    ? [['MIN', r => r.min], ['PTS', r => r.pts, true], ['REB', r => r.reb], ['AST', r => r.ast], ['TOV', r => r.tov], ['TS%', r => pctCell(r.ts)], ['3PM-A', r => r.fg3m + '-' + r.fg3a]]
+    : [['PTS', r => r.pts, true], ['OREB', r => r.oreb], ['AST', r => r.ast], ['TOV', r => r.tov], ['2P%', r => pctCell(r.fg2Pct)], ['eFG%', r => pctCell(r.efg)]];
+  const covered = new Set(isPlayer ? ['pts', 'reb', 'ast', 'tov', 'ts', 'fg3m', 'fg3a', 'date'] : ['pts', 'oreb', 'ast', 'tov', 'fg2Pct', 'efg', 'date']);
+  [sKey, ...rules.map(r => r.m)].forEach(id => {
+    if (covered.has(id)) return;
+    covered.add(id);
+    const def = EXT_METRICS.find(m => m.id === id);
+    if (def) cols.push([def.lbl, r => (/Pct|efg|ts/.test(id) ? pctCell(r[id]) : r[id]), true]);
+  });
+  const td = 'padding:4px 6px;';
+  const rows = hits.slice(0, EXT_SHOWN).map((r, i) => {
+    const team = `<a href="team.html?team=${encodeURIComponent(r.tm)}&season=${encodeURIComponent(r.szn)}" style="color:inherit;text-decoration:none;">${esc(r.tm)}</a>`;
+    const who = isPlayer
+      ? `<a href="player.html?pid=${encodeURIComponent(r.pid)}&name=${encodeURIComponent(r.name)}" style="color:inherit;text-decoration:none;">${esc(r.name)}</a> (${team})`
+      : team;
+    return `<tr style="background:${r.tm === PS_HOME ? '#FEF9C3' : (i % 2 ? '#fafafa' : '#fff')};border-bottom:1px solid var(--border);font-size:11.5px;">
+      <td style="${td}">${i + 1}</td>
+      <td style="${td}">${esc(r.szn)}</td>
+      <td style="${td}white-space:nowrap;">${esc(r.date)}</td>
+      <td style="${td}font-weight:700;">${who}</td>
+      <td style="${td}">${esc(r.mu || '')} <span style="color:var(--muted);">${esc(r.wl || '')}</span></td>
+      ${cols.map(c => `<td style="${td}text-align:right;${c[2] ? 'font-weight:700;' : ''}">${c[1](r) ?? '—'}</td>`).join('')}
+      <td style="${td}text-align:right;">${r.w != null ? (r.w + '-' + r.l) : '—'}</td>
+    </tr>`;
+  }).join('');
+  const th = 'padding:4px 6px;';
+  wrap.innerHTML = `<table style="width:100%;border-collapse:collapse;font-family:'Lora',serif;">
     <thead><tr style="background:#f1f5f9;font-family:'Oswald',sans-serif;font-size:10.5px;border-bottom:1.5px solid #000;">
-      <th style="padding:4px 6px;text-align:left;">#</th><th style="padding:4px 6px;text-align:left;">Season</th><th style="padding:4px 6px;text-align:left;">Date</th>
-      <th style="padding:4px 6px;text-align:left;">${isPl ? 'Player' : 'Team'}</th><th style="padding:4px 6px;text-align:left;">Matchup</th>
-      <th style="padding:4px 6px;text-align:right;">PTS</th><th style="padding:4px 6px;text-align:right;">${isPl ? 'REB' : 'OREB'}</th>
-      <th style="padding:4px 6px;text-align:right;">AST</th><th style="padding:4px 6px;text-align:right;">TOV</th>
-      <th style="padding:4px 6px;text-align:right;">${isPl ? 'TS%' : '2P%'}</th><th style="padding:4px 6px;text-align:right;">${isPl ? '3PM-A' : 'eFG%'}</th>
-      <th style="padding:4px 6px;text-align:right;">Szn W-L</th>
+      <th style="${th}text-align:left;">#</th><th style="${th}text-align:left;">Season</th><th style="${th}text-align:left;">Date</th>
+      <th style="${th}text-align:left;">${isPlayer ? 'Player' : 'Team'}</th><th style="${th}text-align:left;">Matchup</th>
+      ${cols.map(c => `<th style="${th}text-align:right;">${c[0]}</th>`).join('')}
+      <th style="${th}text-align:right;" title="Season record in games against ${SITE.league.short} teams">W-L</th>
     </tr></thead><tbody>${rows}</tbody></table>`;
 }
 </script>

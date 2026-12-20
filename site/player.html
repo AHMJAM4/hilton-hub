@@ -851,7 +851,12 @@ Promise.all([
       if (!playerId && (asked.get('pid') || asked.get('name'))) return;
       const miss = document.createElement('div');
       miss.className = 'notfound';
-      miss.textContent = 'Player not found: ' + (playerId || '(no id given)');
+      if (playerId) {
+        miss.textContent = 'Player not found: ' + playerId;
+      } else {
+        // Opened with no player in the address: point at the pages that link here.
+        miss.innerHTML = 'No player chosen. Pick one from <a href="playerstats.html" style="color:var(--accent);">Player Stats</a>, a <a href="team.html" style="color:var(--accent);">team page</a> or the <a href="index.html" style="color:var(--accent);">roster board</a>.';
+      }
       document.getElementById('app').replaceChildren(miss);
       return;
     }

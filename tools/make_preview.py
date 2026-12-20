@@ -12,8 +12,10 @@ as on the site, so the copy needs a connection to look right.
 
     python tools/make_preview.py inseason.html index.html --out preview
 
-Everything in ``site/data`` is embedded in each copy. Do not send a copy to
-anyone who should not see what those files hold.
+Each copy embeds the files under ``site/data`` that its page names, so a copy
+of the team page carries every team's file and a copy of the shot chart page
+does not carry the league's game log. Do not send a copy to anyone who should
+not see what those files hold.
 """
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
+
+SEASON_SUFFIX = re.compile(r"_\d{4}-\d{2}$")
 
 # Friendlier file names for the pages people are most likely to pass around.
 OUTPUT_NAMES = {
@@ -38,9 +42,10 @@ SCRIPT_SRC = re.compile(r"<script\b([^>]*?)\bsrc=([\"'])(.*?)\2([^>]*)>\s*</scri
 ATTR = r"\b{name}=([\"'])(.*?)\1"
 REMOTE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 
-# Runs before the page's own scripts. Requests for data/<name>.json are
-# answered from the embedded copies, and links to pages that are not part of
-# the preview are stopped with a short notice in place of a browser error.
+# Runs before the page's own scripts. Requests for data/<name>.json and
+# data/<folder>/<name>.json are answered from the embedded copies, and links to
+# pages that are not part of the preview are stopped with a short notice in
+# place of a browser error.
 SHIM = r"""
 (function () {
   var files = {};
@@ -56,7 +61,7 @@ SHIM = r"""
   }
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || String(input);
-    var m = /(?:^|\/)data\/([^\/?#]+\.json)(?:[?#].*)?$/.exec(url);
+    var m = /(?:^|\/)data\/((?:[^\/?#]+\/)?[^\/?#]+\.json)(?:[?#].*)?$/.exec(url);
     if (m && isLocal(url)) {
       var el = files[m[1]];
       if (!el) return Promise.resolve(new Response('', { status: 404, statusText: 'Not Found' }));
@@ -152,14 +157,32 @@ def inline_scripts(html: str) -> str:
     return SCRIPT_SRC.sub(swap, html)
 
 
-def data_blocks() -> str:
+def stem(name: str) -> str:
+    """A data file's or folder's name without its extension and season: team_data_2026-27.json -> team_data."""
+    return SEASON_SUFFIX.sub("", name.removesuffix(".json"))
+
+
+def data_blocks(html: str) -> str:
+    """The data files the page names, as inert script blocks keyed by their path under ``site/data``.
+
+    A page builds most file names from a season (``'data/team_stats_' + season +
+    '.json'``), so a file is wanted when its name without the season appears
+    anywhere in the page or its scripts. A folder of files (one per team) is
+    judged by the folder's name and embedded whole.
+    """
+    data = SITE / "data"
+    wanted = [path for path in sorted(data.glob("*.json")) if stem(path.name) in html]
+    for folder in sorted(path for path in data.iterdir() if path.is_dir()):
+        if stem(folder.name) in html:
+            wanted.extend(sorted(folder.glob("*.json")))
     blocks = []
-    for path in sorted((SITE / "data").glob("*.json")):
+    for path in wanted:
         text = path.read_text(encoding="utf-8")
         json.loads(text)  # stop here if a data file is not valid JSON
         # "<" only occurs inside JSON strings, where \u003c means the same.
         text = text.replace("<", "\\u003c")
-        blocks.append(f'<script type="application/json" data-preview-file="{path.name}">{text}</script>')
+        key = path.relative_to(data).as_posix()
+        blocks.append(f'<script type="application/json" data-preview-file="{key}">{text}</script>')
     return "\n".join(blocks)
 
 
@@ -176,7 +199,7 @@ def build(page: str, names: dict[str, str]) -> str:
     # A browser only looks for the character set in the first 1,024 bytes, and the data
     # goes in ahead of the page's own declaration, so state it again before anything else.
     insert = (f'\n<meta charset="utf-8">\n<!-- Single-file preview of site/{page}, made by tools/make_preview.py -->\n'
-              f"{data_blocks()}\n<script>{shim}</script>\n")
+              f"{data_blocks(html)}\n<script>{shim}</script>\n")
     return html[: head.end()] + insert + html[head.end():]
 
 
