@@ -28,6 +28,12 @@ Read by: inseason, boxscore, report, lineupstudies, compare.
 
 Read by: inseason (lineups, WOWY).
 
+Written by `pipeline/build_roster.py` (`playerXref`, keyed by ESPN's short name, with `espnId`)
+and `pipeline/build_lineups.py` (the four lists). Beyond the Capitanes fields listed below, each
+combination also has `DEF_POSS`, `PLUS_MINUS`, `PACE`, `AST_TO`, `FG3A_RATE` and `FTA_RATE`. `POSS`
+is offensive possessions, `MIN` is minutes together, and every rate is a fraction. `GROUP_ID` is
+the ESPN athlete ids in ascending order, and `GROUP_NAME` lists short names by season minutes.
+
 - `meta`:
   - fields: `season`, `focusTeam`, `focusTeamId`, `fetched_at`
 - `playerXref`:

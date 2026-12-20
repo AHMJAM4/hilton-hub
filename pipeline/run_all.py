@@ -10,11 +10,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import build_roster, build_schedule, build_shot_charts, config, hoopr_fetch, source
+from . import build_lineups, build_roster, build_schedule, build_shot_charts, config, hoopr_fetch, source
 
 # Parts of the site this pipeline does not fill yet. The pages show this list
 # in their data note; take an entry out when its step is added below.
-PENDING = ["season stat tables", "lineup combinations", "league baselines", "portal pool"]
+PENDING = ["season stat tables", "league baselines", "portal pool"]
 
 # A game is flagged when its rebuilt lineups stop matching the box score.
 MAX_MINUTES_GAP = 2.5
@@ -63,6 +63,9 @@ def main() -> None:
     print(f'games: {len(shots["games"])} built, {len(warnings)} flagged')
     for line in warnings:
         print("  CHECK", line)
+
+    lineups = build_lineups.build(shots["payload"], shots["stints"], args.out)
+    print("lineups: " + ", ".join(f'{lineups[key]} {key}' for key in build_lineups.SIZES))
 
     played = [g for g in source.team_games(source.read("schedule", args.raw)) if g.final]
     through = ""

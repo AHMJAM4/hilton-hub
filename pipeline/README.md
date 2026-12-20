@@ -30,6 +30,7 @@ final score. Flags are also written to `site/data/status.json`.
 | `build_roster.py` | Roster rows with ESPN headshot links in `players_index.json`, the player lookup in `lineup_data_<season>.json`, and the name lookup in `team_data*.json` |
 | `build_schedule.py` | `schedule_<season>.json`, played and upcoming games, times in Central |
 | `build_shot_charts.py` | `shot_charts_<season>.json`: possessions, shots, free throws, turnovers, events and box rows, each with the five players on the floor, plus Division I comparison numbers |
+| `build_lineups.py` | The `duos`, `trios`, `quads` and `fiveman` lists in `lineup_data_<season>.json`: possessions, minutes and rates for every group that shared the floor |
 | `run_all.py` | Runs the steps above and updates `status.json` |
 
 Supporting modules: `config.py` (team, season, paths), `source.py` (reads the raw files),
@@ -47,6 +48,10 @@ Checked on the 12 games through Dec 18, 2026: each team totals 200 minutes, no p
 final score in every game, and field goals, threes, free throws, turnovers and offensive rebounds
 match the official team box for both teams.
 
+The lineup combinations are added up from the same records. The five-man units' possessions sum
+to the team's possessions, their minutes to 479 of the 480 played, and their plus-minus to the
+season scoring margin.
+
 ## Division I comparison numbers
 
 `shot_charts_<season>.json` carries three league-wide blocks, all measured on this season's games
@@ -63,7 +68,6 @@ A team with fewer than six games in the feed is treated as outside Division I.
 ## Not built yet
 
 - Season player and team tables (`team_data` players, lineups and on/off; `team_stats`).
-- Lineup combinations (`lineup_data` duos, trios, quads and five-man units).
 - League files for opponents (`league_lite_shots`, `league_roster`), which the upcoming-game
   scouting panel and the opponent strength split need.
 - The portal pool.

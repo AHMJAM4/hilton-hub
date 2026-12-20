@@ -37,6 +37,7 @@ class GameLineups:
     plays: pd.DataFrame                    # the game's plays plus on_home / on_away / elapsed
     seconds: dict = field(default_factory=dict)      # (team_id, athlete_id) -> seconds played
     plus_minus: dict = field(default_factory=dict)   # (team_id, athlete_id) -> points for minus against
+    lineup_seconds: dict = field(default_factory=dict)   # (team_id, five sorted athlete ids) -> seconds together
     issues: list = field(default_factory=list)       # anything that did not add up
 
     def on_court(self, team_id: int) -> pd.Series:
@@ -79,6 +80,7 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
     applied: set = set()
 
     seconds: dict = defaultdict(float)
+    lineup_seconds: dict = defaultdict(float)
     plus_minus: dict = defaultdict(int)
     on_home, on_away, elapsed = [], [], []
     t_prev = 0.0
@@ -90,6 +92,8 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
         for team_id, five in on.items():
             for athlete in five:
                 seconds[(team_id, athlete)] += t - t_prev
+            if t > t_prev:
+                lineup_seconds[(team_id, tuple(sorted(five)))] += t - t_prev
         t_prev = t
 
         d_home = int(row.home_score) - home_prev
@@ -127,7 +131,8 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
         elapsed.append(t)
 
     plays = plays.assign(on_home=on_home, on_away=on_away, elapsed=elapsed)
-    return GameLineups(game_id, home_id, away_id, plays, dict(seconds), dict(plus_minus), issues)
+    return GameLineups(game_id, home_id, away_id, plays, seconds=dict(seconds), plus_minus=dict(plus_minus),
+                       lineup_seconds=dict(lineup_seconds), issues=issues)
 
 
 def minutes_check(game: GameLineups, box: pd.DataFrame) -> pd.DataFrame:

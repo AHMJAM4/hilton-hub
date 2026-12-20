@@ -111,6 +111,9 @@ shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)
 - Passing and scoring turnover shares in `js/shot-charts.js`, from 558 G League games.
 - "5-season" extremes wording in `boxscore.html` and `report.html`, which says "since 2022-23".
 - The DRE player rating weights on the in-season page, the box score and the game report.
+- The lineup panel's minimum-possession floors (`dynamicFloor` in `js/app.js`), sized for a
+  50-game season. The panel also lists every combination when sorted by a rating, so a
+  one-possession unit can top the list. Sort by possessions, or raise the floors.
 - The opponent strength cutoffs (net rating above 2 or below minus 2) on the in-season page.
 
 The "Low-Lev" toggle now follows hoopR's garbage-time and clutch flags (`lev` on every record).

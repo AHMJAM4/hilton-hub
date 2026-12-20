@@ -173,7 +173,10 @@ def build(page: str, names: dict[str, str]) -> str:
     head = re.search(r"<head\b[^>]*>", html, re.I)
     if not head:
         raise SystemExit(f"site/{page} has no <head>")
-    insert = f"\n<!-- Single-file preview of site/{page}, made by tools/make_preview.py -->\n{data_blocks()}\n<script>{shim}</script>\n"
+    # A browser only looks for the character set in the first 1,024 bytes, and the data
+    # goes in ahead of the page's own declaration, so state it again before anything else.
+    insert = (f'\n<meta charset="utf-8">\n<!-- Single-file preview of site/{page}, made by tools/make_preview.py -->\n'
+              f"{data_blocks()}\n<script>{shim}</script>\n")
     return html[: head.end()] + insert + html[head.end():]
 
 

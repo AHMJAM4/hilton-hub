@@ -273,7 +273,11 @@ def game_records(game: source.Game, plays: pd.DataFrame, box: pd.DataFrame, name
         "stray_points": stray_points,
         "shots": len(shots),
     }
-    return {"poss": possessions, "shots": shots, "fts": fts, "turnovers": turnovers, "events": events,
+    # Seconds each Iowa State five spent on the floor together, for lineup minutes.
+    stints = [{"gid": str(game.id), "wl": game.wl, "on": list(five), "sec": round(seconds, 1)}
+              for (team_id, five), seconds in lineups.lineup_seconds.items() if team_id == team]
+    return {"stints": stints,
+            "poss": possessions, "shots": shots, "fts": fts, "turnovers": turnovers, "events": events,
             "boxPlayers": box_players, "report": report}
 
 
@@ -286,10 +290,12 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
     names = dict(zip(box["athlete_id"], box["athlete_display_name"]))
 
     out = {key: [] for key in ("poss", "shots", "fts", "turnovers", "events", "boxPlayers")}
+    stints: list = []
     reports = []
     for game in games:
         records = game_records(game, plays[plays["game_id"] == game.id], box[box["game_id"] == game.id], names)
         reports.append(records.pop("report"))
+        stints.extend(records.pop("stints"))
         for key, value in records.items():
             out[key].extend(value)
 
@@ -330,7 +336,7 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA) -> d
     }
     path = out_dir / f"shot_charts_{config.SEASON_LABEL}.json"
     path.write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
-    return {"path": str(path), "games": reports, "bench": bench}
+    return {"path": str(path), "games": reports, "bench": bench, "payload": payload, "stints": stints}
 
 
 def main() -> None:
