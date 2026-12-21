@@ -10,14 +10,15 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import (build_game_log, build_league, build_lineups, build_roster, build_schedule, build_shot_charts,
-               build_team_data, build_team_stats, config, hoopr_fetch, season as season_mod, source)
+from . import (build_game_log, build_league, build_lineups, build_pool, build_roster, build_schedule,
+               build_shot_charts, build_team_data, build_team_stats, config, hoopr_fetch, season as season_mod,
+               source)
 
 # Parts of the site this pipeline does not fill yet, each with the pages it
 # leaves empty. Those pages say so in a note; take an entry out when its step
 # is added below.
 PENDING = [
-    {"what": "the transfer portal pool",
+    {"what": "the transfer portal pool (see the Portal Board page)",
      "pages": ["index.html", "compare.html", "blindrank.html", "rankings.html", "transactions.html", "player.html"]},
     {"what": "player heights, weights and classes", "pages": ["index.html", "compare.html", "player.html"]},
 ]
@@ -58,7 +59,10 @@ def main() -> None:
         manifest = hoopr_fetch.fetch(args.raw)
         for filename, info in manifest.items():
             print(f'{info["status"]:<10} {filename}  source updated {info["last_modified"]}')
-    source_updated = max((info.get("source_updated", "") for info in manifest.values()), default="")
+    # When the game files last changed at the source. The rosters are refreshed on their own
+    # clock, and the pool file carries their date itself.
+    source_updated = max((info.get("source_updated", "") for info in manifest.values()
+                          if info.get("kind") != "rosters"), default="")
 
     roster = build_roster.build(args.raw, args.out)
     print(f'roster: {len(roster["players"])} players, {len(roster["without_photo"])} without an ESPN photo')
@@ -85,6 +89,10 @@ def main() -> None:
     league_file = build_league.build(args.raw, args.out, season)
     print(f'league file: {league_file["payload"]["meta"]["teams"]} teams, '
           f'{sum(len(t["rosterStats"]) for t in league_file["payload"]["teams"])} player lines')
+    pool = build_pool.build(args.raw, args.out, season, league_file["payload"])
+    print("portal pool: " + ", ".join(
+        f'{group["players"]} {group["label"].lower()} players on {group["teams"]} teams'
+        for key, group in pool["payload"]["meta"]["groups"].items() if key != "own"))
     team_stats = build_team_stats.build(args.out, season)
     own = season.ratings.loc[config.TEAM_ID] if config.TEAM_ID in season.ratings.index else None
     print(f'team splits: {team_stats["payload"]["meta"]["teams"]} teams'
