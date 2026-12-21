@@ -59,6 +59,10 @@
   .pb-x { all: unset; cursor: pointer; font: 700 14px/1 Arial, sans-serif; color: var(--muted); padding: 2px 6px; }
   .pb-x:hover { color: var(--primary); }
   .pb-more { margin: 12px 0 0; text-align: center; }
+  /* The staff's main rating, when their file is loaded (see js/portal-board.js): the column the board opens on. */
+  .pb-table th.main button { color: var(--text); }
+  .pb-table td.main { background: #FBF6E6; }
+  .pb-table td.main .pb-val { font-size: 13px; font-weight: 700; }
   /* On a phone css/mobile.css lets a table scroll sideways inside itself and pins its first column.
      Here the first column is the row number, so the player's name is pinned in its place. */
   @media (max-width: 820px) {

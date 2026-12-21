@@ -6,6 +6,9 @@
 //     players a recount of the file gives, and the rule on screen names every filter
 //   - every need lists somebody and prints its rule; a need can be saved and removed
 //   - the column picker adds a column, and the export holds the players on screen
+//   - when the staff's own columns are there (site/data/staff_columns_<season>.json, which is
+//     optional and not in the repository), the board opens on their main rating, shows the
+//     file's numbers, and sorts, filters and exports them like any other column
 //   - at phone width the page does not scroll sideways (the table scrolls inside its frame)
 //
 //   npm install puppeteer-core
@@ -84,6 +87,17 @@ const players = file.players.map((row, i) => {
   p.p = Object.fromEntries(P.map((name, at) => [name, file.pct[i][at]]));
   return p;
 });
+// The staff's columns, when their file is beside the pool and is for the same season.
+const extra = await fetch(`${base}/data/staff_columns_${season}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+const staff = extra && extra.season === file.season && Array.isArray(extra.columns) ? extra : null;
+const staffCols = staff ? staff.columns : [];
+players.forEach(p => {
+  const values = staff ? staff.players[p.id] : null, ranks = staff ? staff.pct[p.id] : null;
+  staffCols.forEach((c, at) => { p[c.id] = values ? values[at] : null; p.p[c.id] = ranks ? ranks[at] : null; });
+});
+const main = staffCols.find(c => c.main);
+const openKey = main ? main.id : 'bpm';             // the column the board opens on
+const openName = main ? main.label : 'box plus-minus';
 const groups = file.meta.groups;
 const inGroup = keys => players.filter(p => keys.includes(p.t.group));
 // The board's order: the column, blanks last, then minutes, then name.
@@ -99,12 +113,13 @@ function ordered(rows, key, dir) {
 }
 const ids = rows => rows.map(p => String(p.id));
 
-// 1. First load: mid-major players in a rotation, best box plus-minus first.
+// 1. First load: mid-major players in a rotation, best first by the staff's main rating,
+//    or by box plus-minus when there is none.
 let now = await screen();
 const midRotation = inGroup(['mid']).filter(p => p.q);
 expect('players listed on first load', now.count, groups.mid.rotation);
 expect('players listed on first load, recounted', now.count, midRotation.length);
-expect('first 100 by box plus-minus', now.ids, ids(ordered(midRotation, 'bpm', -1)).slice(0, 100));
+expect(`first 100 by ${openName}`, now.ids, ids(ordered(midRotation, openKey, -1)).slice(0, 100));
 
 // 2. The group switch and the small-sample box.
 await press('#pbGroups [data-group="power"]');
@@ -127,7 +142,7 @@ await press(`#pbTable [data-sort="${column}"]`);
 expect(`${column}, high to low`, (await screen()).ids, ids(ordered(midRotation, column, -1)).slice(0, 100));
 await press(`#pbTable [data-sort="${column}"]`);
 expect(`${column}, low to high`, (await screen()).ids, ids(ordered(midRotation, column, 1)).slice(0, 100));
-await press('#pbTable [data-sort="bpm"]');
+await press(`#pbTable [data-sort="${openKey}"]`);
 
 // 4. Filters: two positions, a height, a stat by value and a stat by percentile.
 await press('#pbPos [data-pos="SG"]');
@@ -145,7 +160,7 @@ const wanted = midRotation.filter(p => ['SG', 'SF'].includes(p.pos) && p.ht != n
   && p.p.fg3Pct != null && p.p.fg3Pct >= 80 && p.tovPct != null && p.tovPct <= 15);
 now = await screen();
 expect('SG or SF, 6-4 or taller, 3P% 80th percentile or better, TOV% at most 15', now.count, wanted.length);
-expect('those players, in order', now.ids, ids(ordered(wanted, 'bpm', -1)).slice(0, 100));
+expect('those players, in order', now.ids, ids(ordered(wanted, openKey, -1)).slice(0, 100));
 hold(`the rule on screen leaves a filter out: "${now.rule}"`,
   ['SG or SF', '6-4 or taller', '3P% in the 80th percentile or better', 'TOV% at most 15'].every(part => now.rule.includes(part)));
 
@@ -189,9 +204,57 @@ const cells = line => line.match(/("([^"]|"")*"|[^,]*)(,|$)/g).slice(0, -1).leng
 expect('rows in the export', lines.length - 1, now.count);
 hold('the export has no percentile columns', P.every(name => lines[0].split(',').includes(name + '_percentile')));
 hold('an export row has a different number of cells from the header', lines.every(line => cells(line) === cells(lines[0])));
+hold('the export leaves out a staff column or its percentile',
+  staffCols.every(c => lines[0].split(',').includes(c.label) && lines[0].split(',').includes(c.label + ' percentile')));
 await press('#pbClear');
 
-// 8. Phone width: the page itself must not scroll sideways.
+// 8. The staff's own columns, when their file is there.
+if (staff) {
+  const shownAs = (value, c) => (value == null ? '—' : (c.signed && value > 0 ? '+' : '') + Number(value).toFixed(c.digits));
+  now = await screen();
+  hold(`the board does not say it is sorted by ${main ? main.label : 'the main rating'}: "${now.line}"`, !main || now.line.includes('sorted by ' + main.label));
+  hold('the main staff column is not the first stat column', !main || now.heads[7] === main.label);
+  // Every staff column on screen, and the numbers in the first 100 rows held against the file.
+  await press('#pbColsBtn');
+  for (const c of staffCols) {
+    if (!(await screen()).heads.includes(c.label)) await press(`#pbColsBox [data-col="${c.id}"]`);
+  }
+  now = await screen();
+  hold('a staff column is missing from the table after ticking it', staffCols.every(c => now.heads.includes(c.label)));
+  const onScreen = await page.evaluate(labels => {
+    const heads = [...document.querySelectorAll('#pbTable thead th')].map(th => th.textContent.replace(/[▲▼]/g, '').trim());
+    const at = labels.map(label => heads.indexOf(label));
+    return [...document.querySelectorAll('#pbTable tbody tr')].map(tr => at.map(i => tr.children[i].querySelector('.pb-val').textContent));
+  }, staffCols.map(c => c.label));
+  const first = ordered(midRotation, openKey, -1).slice(0, 100);
+  expect('staff numbers in the first 100 rows', onScreen, first.map(p => staffCols.map(c => shownAs(p[c.id], c))));
+  // Sort by another staff column, then filter the main one by percentile and by value.
+  const second = staffCols.find(c => !c.main) || staffCols[0];
+  await press(`#pbTable [data-sort="${second.id}"]`);
+  expect(`${second.label}, high to low`, (await screen()).ids, ids(ordered(midRotation, second.id, -1)).slice(0, 100));
+  await press(`#pbTable [data-sort="${openKey}"]`);
+  const rated = (main || staffCols[0]);
+  const values = midRotation.map(p => p[rated.id]).filter(v => v != null).sort((a, b) => a - b);
+  const cut = values[Math.floor(values.length * 0.75)];
+  await press('#pbStatBtn');
+  await page.select('#pbStatBox [data-row="0"] [data-part="field"]', rated.id);
+  await page.select('#pbStatBox [data-row="0"] [data-part="mode"]', 'pct');
+  await type('#pbStatBox [data-row="0"] [data-part="value"]', '90');
+  expect(`${rated.label} in the 90th percentile or better`, (await screen()).count,
+    midRotation.filter(p => p.p[rated.id] != null && p.p[rated.id] >= 90).length);
+  await page.select('#pbStatBox [data-row="0"] [data-part="mode"]', 'value');
+  await type('#pbStatBox [data-row="0"] [data-part="value"]', String(cut));
+  now = await screen();
+  expect(`${rated.label} at least ${cut}`, now.count, midRotation.filter(p => p[rated.id] != null && p[rated.id] >= cut).length);
+  hold(`the rule on screen does not name the staff column: "${now.rule}"`, now.rule.includes(`${rated.label} at least ${cut}`));
+  await press('#pbClear');
+  await press('#pbColsReset');
+  await press('#pbColsBtn');
+  now = await screen();
+  hold('after "Back to the first set" the main staff column is not first', !main || now.heads[7] === main.label);
+}
+
+// 9. Phone width: the page itself must not scroll sideways.
 await page.evaluate(() => { try { Object.keys(localStorage).filter(k => k.startsWith('hiltonhub_portal_')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing kept */ } });
 await page.setViewport({ width: 390, height: 844 });
 await open();
@@ -214,5 +277,6 @@ await browser.close();
 errors.forEach(e => problems.push('script error: ' + e));
 problems.forEach(p => console.log('FAIL  ' + p));
 console.log(problems.length ? `\n${problems.length} problem${problems.length === 1 ? '' : 's'} in ${checks} checks.`
-  : `Portal board: ${checks} checks passed for ${season} (${groups.mid.rotation.toLocaleString()} mid-major and ${groups.power.rotation.toLocaleString()} power-conference players in a rotation).`);
+  : `Portal board: ${checks} checks passed for ${season} (${groups.mid.rotation.toLocaleString()} mid-major and ${groups.power.rotation.toLocaleString()} power-conference players in a rotation; `
+    + (staff ? `${staffCols.length} staff column${staffCols.length === 1 ? '' : 's'}, opening on ${openName}` : 'no staff columns file, opening on box plus-minus') + ').');
 process.exit(problems.length ? 1 : 0);

@@ -5,6 +5,11 @@
 // A percentile is where a number stands among Division I rotation players at the
 // same position. The pipeline works them out (pipeline/build_pool.py); this page
 // only draws them, as the bar under each number.
+//
+// Staff can lay columns of their own over the pool (pipeline/staff_columns.py writes
+// data/staff_columns_<season>.json, which is kept out of the repository). When that
+// file is there its columns lead the board, and the one it marks as the main rating
+// is the first column and the opening sort. Without the file the board is unchanged.
 (function () {
   'use strict';
 
@@ -57,6 +62,7 @@
   ];
   const COL = Object.fromEntries(COLS.map(c => [c.id, c]));
   const DEFAULT_COLS = ['bpm', 'minPct', 'usg', 'pts100', 'tsPct', 'fg3Pct', 'fg3a100', 'astPct', 'tovPct', 'orbPct', 'drbPct', 'stlPct', 'blkPct', 'onOff'];
+  const STAFF_ID = /^staff_[a-z0-9_]+$/;       // the only names a staff column may go by
   // Columns about who the player is, sorted like any other. Hometown can be switched off.
   const WHO = [
     { id: 'posNum', label: 'POS', tip: 'Estimated position: 1.0 is a point guard, 5.0 a center' },
@@ -87,6 +93,7 @@
   const FILTER_FIELD = Object.fromEntries(FILTER_FIELDS.map(f => [f.id, f]));
 
   let pool = null;            // the file
+  let staff = null;           // the staff's own columns, when their file is there
   let players = [];           // one object per player, with .t (his team) and .p (his percentiles by field)
   let shown = [];             // the players that pass the filters, in sorted order
   let showAll = false;
@@ -97,7 +104,8 @@
   });
   let state = blank();
   let sort = { key: 'bpm', dir: -1 };
-  let cols = load('cols', DEFAULT_COLS).filter(id => COL[id]);
+  let firstCols = DEFAULT_COLS;                // the first set, with the staff's main rating in front when there is one
+  let cols = load('cols', null);               // settled in start(), once every column is known
   let showHome = load('home', false);
   let customNeeds = load('needs', []);
 
@@ -240,7 +248,7 @@
       if (pct != null) {
         meter = '<span class="pb-meter"><i style="width:' + pct + '%"></i></span>';
         tip += ' · ' + ordinal(pct) + ' percentile among Division I rotation ' + (POSITION_NAMES[p.pos] || 'players')
-          + (pool.meta.lowerIsBetter.includes(col.id) ? ' (fewer is better, so a longer bar is fewer)' : '');
+          + (col.lower || pool.meta.lowerIsBetter.includes(col.id) ? ' (fewer is better, so a longer bar is fewer)' : '');
       } else {
         meter = '<span class="pb-meter empty"></span>';
         if (value != null && floor && p[floor.field] < floor.min) {
@@ -248,14 +256,15 @@
         }
       }
     }
-    return '<td title="' + esc(tip) + '"><span class="pb-val' + (value == null ? ' none' : '') + '">' + fmt(value, col) + '</span>' + sub + meter + '</td>';
+    return '<td' + (col.main ? ' class="main"' : '') + ' title="' + esc(tip) + '"><span class="pb-val' + (value == null ? ' none' : '') + '">' + fmt(value, col) + '</span>' + sub + meter + '</td>';
   }
 
-  function headCell(key, label, tip, left) {
+  function headCell(key, label, tip, left, main) {
     const active = sort.key === key;
     const arrow = active ? (sort.dir === 1 ? ' ▲' : ' ▼') : '';
-    return '<th' + (left ? ' class="l"' : '') + (active ? ' aria-sort="' + (sort.dir === 1 ? 'ascending' : 'descending') + '"' : '')
-      + ' scope="col"><button type="button" data-sort="' + key + '" title="' + esc(tip || '') + '">' + esc(label) + arrow + '</button></th>';
+    const cls = [left ? 'l' : '', main ? 'main' : ''].filter(Boolean).join(' ');
+    return '<th' + (cls ? ' class="' + cls + '"' : '') + (active ? ' aria-sort="' + (sort.dir === 1 ? 'ascending' : 'descending') + '"' : '')
+      + ' scope="col"><button type="button" data-sort="' + esc(key) + '" title="' + esc(tip || '') + '">' + esc(label) + arrow + '</button></th>';
   }
 
   function renderTable() {
@@ -266,7 +275,7 @@
       + headCell('rank', 'TEAM RANK', "The team's place in the site's schedule-adjusted ratings", false)
       + WHO.map(w => headCell(w.id, w.label, w.tip, w.id === 'posNum' || w.id === 'cls')).join('')
       + (showHome ? headCell('home', 'HOMETOWN', 'Where ESPN lists the player as from', true) : '')
-      + visible.map(c => headCell(c.id, c.label, c.tip, false)).join('')
+      + visible.map(c => headCell(c.id, c.label, c.tip, false, c.main)).join('')
       + '<th class="l" scope="col" style="padding:6px 7px;" title="Everyone is on the watch list until the portal window opens on April 6">STATUS</th></tr></thead><tbody>';
     rows.forEach((p, i) => {
       const t = p.t;
@@ -355,7 +364,7 @@
     COLS.forEach(c => { if (!groups.includes(c.group)) groups.push(c.group); });
     $('pbColsBox').innerHTML = '<div class="pb-cols">' + groups.map(group =>
       '<div><h4>' + esc(group) + '</h4>' + COLS.filter(c => c.group === group).map(c =>
-        '<label title="' + esc(c.tip) + '"><input type="checkbox" data-col="' + c.id + '"' + (cols.includes(c.id) ? ' checked' : '') + '> ' + esc(c.label) + '</label>').join('') + '</div>').join('')
+        '<label title="' + esc(c.tip) + '"><input type="checkbox" data-col="' + esc(c.id) + '"' + (cols.includes(c.id) ? ' checked' : '') + '> ' + esc(c.label) + '</label>').join('') + '</div>').join('')
       + '<div><h4>Who</h4><label><input type="checkbox" id="pbHomeCol"' + (showHome ? ' checked' : '') + '> HOMETOWN</label>'
       + '<button type="button" class="pb-pill small" id="pbColsReset" style="margin-top:8px;">Back to the first set</button></div></div>';
   }
@@ -365,7 +374,7 @@
     box.hidden = !state.stats.length;
     box.innerHTML = state.stats.map(([field, mode, op, value], i) =>
       '<div class="pb-statrow" data-row="' + i + '">'
-      + '<select data-part="field" aria-label="Stat">' + FILTER_FIELDS.map(f => '<option value="' + f.id + '"' + (f.id === field ? ' selected' : '') + '>' + esc(f.label) + '</option>').join('') + '</select>'
+      + '<select data-part="field" aria-label="Stat">' + FILTER_FIELDS.map(f => '<option value="' + esc(f.id) + '"' + (f.id === field ? ' selected' : '') + '>' + esc(f.label) + '</option>').join('') + '</select>'
       + '<select data-part="mode" aria-label="Filter by its value or its percentile">'
       + '<option value="value"' + (mode === 'value' ? ' selected' : '') + '>value</option>'
       + (FILTER_FIELD[field] && FILTER_FIELD[field].pct ? '<option value="pct"' + (mode === 'pct' ? ' selected' : '') + '>percentile</option>' : '') + '</select>'
@@ -486,7 +495,7 @@
     });
     $('pbColsBox').addEventListener('click', e => {
       if (e.target.id !== 'pbColsReset') return;
-      cols = DEFAULT_COLS.slice(); showHome = false;
+      cols = firstCols.slice(); showHome = false;
       save('cols', cols); save('home', showHome);
       renderColumnPicker(); renderTable();
     });
@@ -524,13 +533,14 @@
     // so a text cell that starts that way gets a quote mark in front; numbers are left alone.
     const plain = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v));
     const quote = v => (v == null ? '' : /[",\n]/.test(plain(v)) ? '"' + plain(v).replace(/"/g, '""') + '"' : plain(v));
-    const fields = pool.fields.filter(f => !['team', 'photo', 'id'].includes(f));
-    const head = ['player', 'team', 'conference', 'group', 'team_rank', 'height', ...fields.filter(f => f !== 'name'),
-      ...pool.pctFields.map(f => f + '_percentile'), 'espn_id'];
-    const lines = [head.join(',')];
+    const fields = pool.fields.filter(f => !['team', 'photo', 'id', 'name'].includes(f));
+    const own = COLS.filter(c => c.staff);         // the staff's columns go first, as on the board
+    const head = ['player', 'team', 'conference', 'group', 'team_rank', 'height', ...own.map(c => c.label), ...fields,
+      ...own.map(c => c.label + ' percentile'), ...pool.pctFields.map(f => f + '_percentile'), 'espn_id'];
+    const lines = [head.map(quote).join(',')];
     shown.forEach(p => {
       lines.push([p.name, p.t.name, p.t.conf, pool.meta.groups[p.t.group].label, p.t.rank, feet(p.ht),
-        ...fields.filter(f => f !== 'name').map(f => p[f]), ...pool.pctFields.map(f => p.p[f]), p.id].map(quote).join(','));
+        ...own.map(c => p[c.id]), ...fields.map(f => p[f]), ...own.map(c => p.p[c.id]), ...pool.pctFields.map(f => p.p[f]), p.id].map(quote).join(','));
     });
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
@@ -552,6 +562,7 @@
       + g.mid.players.toLocaleString() + ' on ' + g.mid.teams + ' mid-major teams and ' + g.power.players.toLocaleString() + ' on ' + g.power.teams
       + ' power-conference teams (' + esc(m.powerConferences.join(', ')) + '). The board opens on players with at least ' + share
       + "% of their team's minutes. Before the portal window opens on April 6 this is a scouting list of players on other rosters, not a list of available players, so everyone's status is Watch list.</p>"
+      + staffNote()
       + '<p><b>The bar under a number</b> is its percentile among Division I rotation players at the same position ('
       + m.positions.labels.map(l => pos[l].toLocaleString() + ' ' + l).join(', ') + '). A longer bar is always better: for turnovers it means fewer. A percentage on fewer than '
       + m.floors.fg3Pct.min + ' threes, ' + m.floors.fg2Pct.min + ' twos or ' + m.floors.ftPct.min + ' free throws shows its makes and attempts and gets no bar.</p>'
@@ -564,7 +575,52 @@
       + ' team-games; the rest are estimated from minutes. Only games between two Division I teams count. Numbers run through the last game in the data, and early in a season they still move a lot.</p>';
   }
 
-  function start(file) {
+  // What the staff's own columns are and how many players they reach, for the foot of the page.
+  function staffNote() {
+    if (!staff) return '';
+    const m = staff.match || {};
+    const day = /^\d{4}-\d{2}-\d{2}/.test(staff.asOf || '') ? new Date(staff.asOf.slice(0, 10) + 'T12:00:00') : null;
+    return '<p><b>' + esc(staff.title || 'Staff columns') + '.</b> ' + esc(staff.footnote || '')
+      + (m.rotation ? ' Matched to ' + Number(m.rotationWithValue).toLocaleString() + ' of the ' + Number(m.rotation).toLocaleString() + ' Division I rotation players.' : '')
+      + (day ? ' Numbers as of ' + day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '.' : '') + '</p>';
+  }
+
+  // Lay the staff's columns over the pool: in front of the public ones in the picker, the
+  // filters and the export, with the main rating as the first column and the opening sort.
+  function addStaffColumns(extra) {
+    if (!extra || extra.season !== pool.season || !Array.isArray(extra.columns) || !extra.players) return;
+    const added = extra.columns.map((c, at) => ({
+      id: String(c.id), label: String(c.label), group: String(extra.title || 'Staff'),
+      digits: Math.min(4, Math.max(0, Math.round(Number(c.digits) || 0))),
+      pct: true, signed: !!c.signed, lower: !!c.lowerIsBetter, tip: String(c.tip || ''), staff: true, main: !!c.main, at,
+    })).filter(c => STAFF_ID.test(c.id) && !COL[c.id]);
+    if (!added.length) return;
+    staff = extra;
+    const number = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    players.forEach(p => {
+      const values = extra.players[p.id], ranks = extra.pct ? extra.pct[p.id] : null;
+      added.forEach(c => {
+        p[c.id] = values ? number(values[c.at]) : null;
+        p.p[c.id] = ranks ? number(ranks[c.at]) : null;
+      });
+    });
+    COLS.unshift(...added);
+    FILTER_FIELDS.unshift(...added);
+    added.forEach(c => { COL[c.id] = c; FILTER_FIELD[c.id] = c; });
+    const main = added.find(c => c.main);
+    if (!main) return;
+    firstCols = [main.id, ...DEFAULT_COLS];
+    sort = { key: main.id, dir: -1 };
+    // A browser that chose its columns before the rating arrived gets it added once; after that the choice is the user's.
+    const seen = load('staff', []);
+    if (Array.isArray(cols) && !(Array.isArray(seen) && seen.includes(main.id))) {
+      cols = [main.id, ...cols.filter(id => id !== main.id)];
+      save('cols', cols);
+    }
+    save('staff', added.map(c => c.id));
+  }
+
+  function start(file, extra) {
     pool = file;
     const F = pool.fields, P = pool.pctFields;
     players = pool.players.map((row, i) => {
@@ -575,6 +631,8 @@
       P.forEach((name, at) => { p.p[name] = pool.pct[i][at]; });
       return p;
     });
+    addStaffColumns(extra);
+    cols = (Array.isArray(cols) ? cols : firstCols).filter(id => COL[id]);
     SITE.learnTeams(pool.teams);
     $('pbSeason').textContent = pool.season;
     fillSelects();
@@ -584,9 +642,13 @@
     refresh();
   }
 
-  fetch('data/portal_pool_' + SEASON + '.json')
-    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(start)
+  // The staff's file is optional: a site without one answers 404, and the board goes on without it.
+  const optional = name => fetch(name).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  Promise.all([
+    fetch('data/portal_pool_' + SEASON + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+    optional('data/staff_columns_' + SEASON + '.json'),
+  ])
+    .then(([file, extra]) => start(file, extra))
     .catch(err => {
       $('pbCount').textContent = 'The pool file for ' + SEASON + ' could not be loaded (' + err.message + '). Run the pipeline, then reload.';
     });

@@ -245,6 +245,24 @@ has played. `pipeline/README.md` ("The portal pool") has the method behind each 
 
 Percentages are out of 100, like the league file. A blank is `null`.
 
+## `staff_columns_<season>.json`
+
+Read by: portal (the board), when it is there. **Built** by `pipeline/staff_columns.py` from a CSV the
+staff keep; optional, and listed in `.gitignore`, so a clone of the repository does not have it.
+The board lays its columns over the pool's players.
+
+- `season`: the pool it was matched to. The board ignores a file for another season.
+- `updated`, and `asOf`, the day the staff's numbers are from when the settings give one
+- `title`: the name of the group of columns; `footnote`: a note for the foot of the board
+- `columns`: one per column, in order: `id` (`staff_` and the label in lower case, the only form
+  the board accepts), `label`, `digits`, `main` (true on the one column the board opens on),
+  `signed`, `lowerIsBetter`, `tip`
+- `players`: pool player id -> one number per column, `null` where the CSV had none
+- `pct`: pool player id -> one percentile per column, ranked like the pool's own (among Division I
+  rotation players at the same position)
+- `match`: how the rows found their players: `rows`, `matched`, `byId`, `byName`, `byNearName`,
+  and `rotation` and `rotationWithValue`, the pool's rotation players and how many have a number
+
 ## `league_roster_<season>.json`
 
 Read by: inseason, index, transactions.

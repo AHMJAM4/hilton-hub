@@ -44,7 +44,9 @@ python tools/make_preview.py inseason.html index.html shotcharts.html --out prev
 
 Each copy has its scripts and styles pasted in, carries the data files its page reads, and opens
 with a double click. Fonts, charts and player photos still load from the internet. A copy of the
-team or player stats page holds every Division I team, so it runs to about 10 MB.
+team or player stats page holds every Division I team, so it runs to about 10 MB. A copy of the
+portal board carries the staff's own columns when their file is there (see below), so it is for
+staff only.
 
 ## Refreshing the data
 
@@ -57,6 +59,13 @@ This downloads the current season from hoopR's public copy of ESPN's feed and re
 in `site/data/`, in about a minute. hoopR refreshes its copy each morning, so a game shows up the
 day after it is played. See `pipeline/README.md` for what is built and how it is checked. Nothing
 runs on a schedule yet.
+
+Numbers the staff keep themselves (an in-house rating, a model's projection) can be laid over the
+portal board without going into this repository. Put the CSV and a short settings file in
+`data_raw/staff/`, which git ignores, and the run above adds them to the board as extra columns;
+the one marked as the main rating becomes the board's first column and its opening sort. The file
+the board reads, `site/data/staff_columns_<season>.json`, is ignored by git as well. See "Staff
+columns" in `pipeline/README.md`.
 
 ## Pages
 

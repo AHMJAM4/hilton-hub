@@ -37,6 +37,9 @@ team splits: 365 teams, Iowa State ranked 25 in adjusted net rating
 game log: 3970 team lines, 42676 player lines
 ```
 
+A `staff columns:` line follows the portal pool when `data_raw/staff/columns.json` exists (see
+"Staff columns" below).
+
 An Iowa State game is flagged when a team's minutes do not total 200 (plus 25 per overtime), when
 a player's rebuilt minutes are more than 2.5 from the box score, when the possession points do
 not equal the final score, or when the feed has no usable play-by-play for it (the game is then
@@ -55,6 +58,7 @@ left out until it does). Flags are also written to `site/data/status.json`.
 | `build_team_data.py` | `team_data_<season>.json` and `team_data.json`: Iowa State's player season lines, five-man units, and the team with each player on and off the floor |
 | `build_league.py` | `league_lite_shots_<season>.json` (every Division I team: rates and shot zones at both ends, a season line per player, most used lineups) and `team_floor_<season>/<team id>.json` (every five-man unit a team has used, and its latest rotations) |
 | `build_pool.py` | `portal_pool_<season>.json`: one line for every Division I player with his size and class, estimated position, counted rates, box plus-minus and percentiles by position, in a mid-major and a power-conference group, for the portal board |
+| `staff_columns.py` | `staff_columns_<season>.json`, only when `data_raw/staff/columns.json` exists: columns from a staff CSV, matched to the pool's players, for the portal board. Never committed |
 | `build_team_stats.py` | `team_stats_<season>.json`: every team's numbers at home, away, at neutral sites, by opponent tier and by half, with and without garbage time |
 | `build_game_log.py` | `league_games_<season>.json`: every team-game and player-game, for the game and streak finder |
 | `run_all.py` | Runs the steps above and updates `status.json` |
@@ -171,6 +175,48 @@ mid-major point guard. Players level with each other share a place. A shooting p
 no percentile under 25 threes, 25 twos or 15 free throws (`FLOORS`). For turnovers 100 is the
 fewest, so a higher percentile is always better.
 
+## Staff columns
+
+The pool is built from public data. Staff keep numbers of their own for the same players: an
+in-house rating, a model's projection, a scout's grade. `staff_columns.py` lays them over the
+board without putting them in the repository.
+
+```
+python -m pipeline.staff_columns              # reads data_raw/staff/columns.json
+python -m pipeline.staff_columns --show 20    # and lists who was not matched
+```
+
+It reads a CSV and a settings file that names its columns (the layout is at the top of
+`staff_columns.py`), finds each row's player in the pool, and writes
+`site/data/staff_columns_<season>.json`. `run_all` runs it after the pool whenever the settings
+file exists, because the percentiles are ranked against the pool as it stands. Both the folder
+`data_raw/` and the file it writes are in `.gitignore`: the numbers, their names and the file
+that describes them stay on the machine that holds them.
+
+**Matching.** The pool is keyed by ESPN athlete id. A staff file usually is not, so a row finds its
+player in steps, tightest first:
+
+1. By ESPN id, when the CSV has one or the settings point at a table that links the CSV's own
+   player key to ESPN ids. It is accepted when the names agree or the player is on the team the
+   row names.
+2. Team names are spelt differently everywhere, so no list of spellings is kept. A team in the CSV
+   is paired with the pool team most of its already-identified players are on.
+3. Inside a paired team: by full name, then last name and first initial, then last name, then a
+   near spelling. A step only takes a pair that is the one candidate on both sides.
+4. A row whose team could not be paired is matched only on a full name that occurs once in each
+   file.
+
+Names are compared without case, accents, punctuation, nicknames and suffixes. When the CSV has
+a share-of-minutes column, a match looser than the full name is dropped if the two files are
+more than 25 points apart on it. The step prints how many rows were found each way and how many
+rotation players in the pool ended up with a number; `--show N` lists the misses.
+
+**On the board.** The columns get their own group in the column picker, sort and filter by value
+or percentile like any other, and are in the export. Percentiles follow the pool's rule: among
+Division I rotation players at the same position. The column marked `main` is the first column
+and the opening sort, with box plus-minus beside it. Without the file the board opens on box
+plus-minus, as it does for anyone who clones this repository.
+
 ## How lineups are rebuilt
 
 Starters come from the box score. Substitution rows are applied in order, and every substitution
@@ -267,11 +313,17 @@ true:
   units (28,539 rates). Iowa State's rates equal the ones its own records give. Every team's
   positions average 3 by minutes, and its box plus-minus adds up to its adjusted net rating plus
   the lead adjustment. Percentiles average 50 over the players they rank.
+- When the staff's columns are there, every row is a pool player, the column names are ones the
+  board accepts, and each percentile equals a recount. A failure here after a rebuild means the
+  staff step has not been run since.
 
 `node tools/check_pages.mjs` (see the top-level README) loads every page and reports script errors.
 `node tools/check_portal_board.mjs` works the portal board in a browser and holds what it lists
 against a recount of the pool file: the group counts, sorting both ways, filters by position,
 height, value and percentile, the needs, the column picker, the export and the phone layout.
+With the staff's columns there it also checks that the board opens on their main rating, shows
+the file's numbers, and sorts, filters and exports them; without them, that it opens on box
+plus-minus. Both checks treat the staff file as optional.
 
 ## Not built yet
 
