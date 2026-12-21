@@ -1,8 +1,8 @@
 """Download hoopR's season files of ESPN's men's college basketball feed.
 
-hoopR (the sportsdataverse project) republishes ESPN's play-by-play, box scores
-and schedule as one file per season on GitHub and refreshes them once a day
-during the season. A file that has not changed since the last run is skipped.
+hoopR (the sportsdataverse project) republishes ESPN's play-by-play, box scores,
+schedule and rosters as one file per season on GitHub and refreshes them once a
+day during the season. A file that has not changed since the last run is skipped.
 """
 from __future__ import annotations
 
@@ -24,14 +24,21 @@ def _open(url: str, method: str = "GET", timeout: int = 300):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
-def fetch(raw_dir: Path = config.RAW_DIR, year: int = config.SEASON_YEAR, force: bool = False) -> dict:
-    """Bring the four season files up to date. Returns what was found for each."""
+def fetch(raw_dir: Path = config.RAW_DIR, year: int = config.SEASON_YEAR, force: bool = False,
+          only: list | None = None) -> dict:
+    """Bring the season files up to date. Returns what was found for each.
+
+    only: the kinds to look at (keys of config.RELEASE_FILES), or None for all of
+    them. The files are meant to move together, so leave it out for a real run.
+    """
     raw_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = raw_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     for kind, (tag, name) in config.RELEASE_FILES.items():
+        if only is not None and kind not in only:
+            continue
         filename = name.format(year=year)
         url = f"{config.RELEASE_BASE}/{tag}/{filename}"
         target = raw_dir / filename
@@ -62,8 +69,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, default=config.RAW_DIR, help="folder to keep the files in")
     parser.add_argument("--force", action="store_true", help="download even when a file looks unchanged")
+    parser.add_argument("--only", nargs="+", choices=sorted(config.RELEASE_FILES), metavar="KIND",
+                        help="look at these files only: " + ", ".join(sorted(config.RELEASE_FILES)))
     args = parser.parse_args()
-    for filename, info in fetch(args.raw, force=args.force).items():
+    for filename, info in fetch(args.raw, force=args.force, only=args.only).items():
         print(f'{info["status"]:<10} {filename}  {info["bytes"]:,} bytes  source updated {info["last_modified"]}')
 
 

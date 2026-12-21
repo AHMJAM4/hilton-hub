@@ -22,6 +22,7 @@ RELEASE_FILES = {
     "player_box": ("espn_mens_college_basketball_player_boxscores", "player_box_{year}.parquet"),
     "team_box": ("espn_mens_college_basketball_team_boxscores", "team_box_{year}.parquet"),
     "schedule": ("espn_mens_college_basketball_schedules", "mbb_schedule_{year}.parquet"),
+    "rosters": ("espn_mens_college_basketball_rosters", "rosters_{year}.parquet"),
 }
 
 
