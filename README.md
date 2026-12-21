@@ -6,7 +6,8 @@ The page designs come from Capitanesverse, the site built for the Mexico City Ca
 (`nilehoops/capitanesverse`). This repo starts from those pages with the G League data and
 pipeline left behind, and its own pipeline fills them from ESPN's play-by-play: Iowa State's games
 possession by possession, and season tables for all 365 Division I teams. The in-season pages are
-live. The transfer portal pages are waiting for the portal pool.
+live. The transfer portal board is the first of the portal pages; the other offseason pages do
+not read the portal pool yet.
 
 ## Layout
 
@@ -23,6 +24,7 @@ live. The transfer portal pages are waiting for the portal pool.
 | `tools/check_pages.mjs` | Loads every page and reports script errors and missing files. |
 | `tools/check_zone_charts.mjs` | Checks that no number on a shot zone map is clipped, overlapping or outside its zone. |
 | `tools/check_data.py` | Holds the built data files against each other. |
+| `tools/check_portal_board.mjs` | Works the portal board in a browser and holds what it lists against the pool file. |
 | `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
 
@@ -67,6 +69,7 @@ runs on a schedule yet.
 | `shotcharts.html` | Team and player shot charts |
 | `team.html` | Scouting profile for any Division I team (`team.html?team=KU`) |
 | `playerstats.html` | Player stats for Iowa State or all of Division I, and a game and streak finder |
+| `portal.html` | Portal board: every other Division I team's players, mid-major or power conference, sorted and filtered by position, size, class and any stat |
 | `index.html` | Offseason board: rankings, mock roster builder, team trait comparison |
 | `player.html` | Player page: an Iowa State profile, or any Division I player's season (`player.html?pid=<ESPN id>`) |
 | `compare.html` | Player comparison |

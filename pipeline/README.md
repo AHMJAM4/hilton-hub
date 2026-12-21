@@ -5,9 +5,10 @@ Python that builds the JSON in `site/data/` from ESPN's play-by-play and box sco
 ## Where the data comes from
 
 ESPN's men's college basketball feed, through the public daily release that the hoopR project
-(sportsdataverse) keeps on GitHub. Four season files are downloaded into `data_raw/hoopr/`, which
-is never committed: play-by-play, player box scores, team box scores and the schedule. hoopR
-refreshes them each morning, about 7 AM Eastern, so a game shows up the morning after it is played.
+(sportsdataverse) keeps on GitHub. Five season files are downloaded into `data_raw/hoopr/`, which
+is never committed: play-by-play, player box scores, team box scores, the schedule and the rosters
+(heights, weights, classes and hometowns). hoopR refreshes them each morning, about 7 AM Eastern,
+so a game shows up the morning after it is played.
 
 ## Run it
 
@@ -18,7 +19,7 @@ python -m pipeline.run_all --offline  # rebuild from the files already downloade
 python tools/check_data.py            # check the files it wrote against each other
 ```
 
-A run takes about 40 seconds, most of it rebuilding the lineups of every Division I game. It
+A run takes about 45 seconds, most of it rebuilding the lineups of every Division I game. It
 prints one line per step:
 
 ```
@@ -31,6 +32,7 @@ games: 12 built, 0 flagged
 lineups: 59 duos, 132 trios, 157 quads, 77 fiveman
 season tables: 13 players, 77 five-man units
 league file: 365 teams, 5160 player lines
+portal pool: 4018 mid-major players on 286 teams, 1129 power conference players on 78 teams
 team splits: 365 teams, Iowa State ranked 25 in adjusted net rating
 game log: 3970 team lines, 42676 player lines
 ```
@@ -52,6 +54,7 @@ left out until it does). Flags are also written to `site/data/status.json`.
 | `build_lineups.py` | The `duos`, `trios`, `quads` and `fiveman` lists in `lineup_data_<season>.json`: possessions, minutes and rates for every Iowa State group that shared the floor |
 | `build_team_data.py` | `team_data_<season>.json` and `team_data.json`: Iowa State's player season lines, five-man units, and the team with each player on and off the floor |
 | `build_league.py` | `league_lite_shots_<season>.json` (every Division I team: rates and shot zones at both ends, a season line per player, most used lineups) and `team_floor_<season>/<team id>.json` (every five-man unit a team has used, and its latest rotations) |
+| `build_pool.py` | `portal_pool_<season>.json`: one line for every Division I player with his size and class, estimated position, counted rates, box plus-minus and percentiles by position, in a mid-major and a power-conference group, for the portal board |
 | `build_team_stats.py` | `team_stats_<season>.json`: every team's numbers at home, away, at neutral sites, by opponent tier and by half, with and without garbage time |
 | `build_game_log.py` | `league_games_<season>.json`: every team-game and player-game, for the game and streak finder |
 | `run_all.py` | Runs the steps above and updates `status.json` |
@@ -61,7 +64,10 @@ puts right what the feed gets wrong),
 `teams.py` (who is Division I, conferences), `stints.py` (who is on the floor in one game),
 `possessions.py` (what a possession is), `floor.py` (lineups for a whole season, by team),
 `splits.py` (totals by half and leverage), `ratings.py` (schedule-adjusted ratings and opponent
-tiers), `zones.py` (shot zones), `league.py` (Division I averages and single-game norms).
+tiers), `zones.py` (shot zones), `league.py` (Division I averages and single-game norms),
+`bios.py` (heights, weights, classes and hometowns from the roster file), `rates.py` (the chances
+behind assist, rebound, steal and block rates, counted from who was on the floor), `bpm.py`
+(estimated position, offensive role and box plus-minus).
 
 The shapes of the files are in `docs/data_shapes.md`.
 
@@ -91,6 +97,79 @@ points from the player's true rank. True shooting and usage weigh a free throw a
 
 **Garbage time and clutch.** hoopR's own flags, carried as `lev` on every Iowa State record and
 used for the `competitive` tables in `team_stats`.
+
+## The portal pool
+
+`build_pool.py` writes one line for every Division I player who has played, 5,160 so far, for the
+portal board (`site/portal.html`). The numbers a player already has in the league file are carried
+over unchanged, so the board, the team page and the player stats page agree. This step adds the
+rest.
+
+**Groups.** A team is `mid` (outside the ACC, Big 12, Big Ten, SEC and Big East: 286 teams, 4,018
+players, 2,581 of them in a rotation), `power` (those five conferences without Iowa State: 78
+teams, 1,129 players, 703 in a rotation) or `own` (Iowa State, 13 players, kept in the file so a
+candidate can be set beside them and never listed as candidates). The conferences are
+`POWER_CONFERENCES` in `teams.py`. Nobody is in the portal before the window opens, so until then
+this is every player on another roster, not a list of available players.
+
+**Sizes and classes.** From ESPN's rosters (`bios.py`): height for 99.8% of rotation players,
+class for 99.6%, hometown for 99.7%, weight for 95.1%. The class is the one ESPN lists, Freshman
+to Senior, and says nothing about eligibility left. Birth dates are missing for nearly everyone.
+
+**Counted rates.** AST%, ORB%, DRB%, TRB%, STL% and BLK% divide what a player did by what was
+there to be done while he was on the floor, counted from his team's five-man units (`rates.py`):
+
+- AST% = assists / (his team's made field goals with him on the floor - his own)
+- ORB% = offensive rebounds / (his team's offensive rebounds + the opponents' defensive rebounds on the floor), DRB% the mirror image, TRB% both together
+- STL% = steals / the opponents' possessions on the floor
+- BLK% = blocks / the opponents' two-point attempts on the floor
+- TOV% = turnovers / (field goal attempts + 0.44 x free throw attempts + turnovers), which needs no lineups
+
+Lineups hold up in 3,879 of 3,958 team-games. In the other 79 a player is given his share of the
+team's box score totals by minutes played, the estimate public sites use for every game. Iowa
+State's rebound, steal and turnover rates here equal the ones counted from its own play-by-play
+records; BLK% is within 0.05 and AST% within 0.6 (one count places a shot by the lineup on the
+floor at the shot, the other by the lineup at the end of the possession). The player stats page
+still estimates these from minutes for other teams, so its numbers can sit a little off the
+board's.
+
+**Estimated position.** A place on a scale from 1.0 (point guard) to 5.0 (center), the position
+estimate of box plus-minus 2.0 (`bpm.py`): 2.130 + 8.668 x %TRB - 2.486 x %STL + 0.992 x %PF -
+3.536 x %AST + 1.667 x %BLK, where each % is the player's share of his team's total for the time
+he played (0.2 is an even share). The listed position counts as 50 more minutes (ESPN's G, F and C
+start a player at 1.5, 3.5 and 5), and one number is added to everyone on a team so its minutes
+average 3. So it describes a player's job on his own team, not his size: two teammates cannot
+both be the point guard. The name is the nearest position (`LABEL_CUTS`: under 1.5 PG, under 2.5
+SG, under 3.5 SF, under 4.5 PF, the rest C). Among rotation players that gives 243 PG, 926 SG,
+917 SF, 691 PF and 516 C, with median listed heights of 6-1, 6-3, 6-6, 6-8 and 6-10; the scale
+and listed height correlate at 0.82. About one rotation player in five sits within a tenth of a
+cut-off, which is why the pages print the number beside the name.
+
+**Box plus-minus.** Daniel Myers' published estimate of a player's impact per 100 possessions from
+box score numbers, in its 2.0 form (https://www.basketball-reference.com/about/bpm2.html): a
+weighted sum of his numbers per 100 possessions, with weights that slide with position and with
+offensive role, plus one number per team so that its players, weighted by minutes, add up to the
+team's rating. Read the top of `bpm.py` before leaning on it:
+
+- The weights were fitted on NBA seasons and are not refitted here.
+- The team rating is this site's schedule-adjusted net rating, so zero is an average Division I
+  player and a big line on a weak team is marked down.
+- It is blank under 50 possessions on the floor (`MIN_RATED_POSS`), where the formula returns
+  numbers in the hundreds: 4,051 of 5,160 players have one, and every rotation player does. The
+  players left blank still count toward their team's total, as the method has it, and each team's
+  row says how much of the total they hold (`bpmUnrated`).
+- It has not been set against a published college table or tested on transfers who moved up.
+  Treat it as a first sort.
+
+With a team rating of zero, the number added per team averages -7.7 across Division I. The
+method's own notes put it around -8 for NBA teams, which is the check that the weights and the
+per-100 base were read correctly.
+
+**Percentiles.** Each number is ranked against the rotation players at the same named position
+across all of Division I, not against the pool: 50 is the middle point guard, not the middle
+mid-major point guard. Players level with each other share a place. A shooting percentage gets
+no percentile under 25 threes, 25 twos or 15 free throws (`FLOORS`). For turnovers 100 is the
+fewest, so a higher percentile is always better.
 
 ## How lineups are rebuilt
 
@@ -183,14 +262,27 @@ true:
   counted twice.
 - The league file's player rates are per 100 possessions, the base the pages print, and each one
   equals the player's count over his possessions on the floor.
+- The portal pool holds every player of the league file once, in the right group. For the 288
+  teams with every game clean, each counted rate equals a recount from the team's own five-man
+  units (28,539 rates). Iowa State's rates equal the ones its own records give. Every team's
+  positions average 3 by minutes, and its box plus-minus adds up to its adjusted net rating plus
+  the lead adjustment. Percentiles average 50 over the players they rank.
 
 `node tools/check_pages.mjs` (see the top-level README) loads every page and reports script errors.
+`node tools/check_portal_board.mjs` works the portal board in a browser and holds what it lists
+against a recount of the pool file: the group counts, sorting both ways, filters by position,
+height, value and percentile, the needs, the column picker, the export and the phone layout.
 
 ## Not built yet
 
-- The portal pool (players outside the ACC, Big 12, Big Ten, SEC and Big East) and the offseason
-  pages that read it: the board, compare, rankings, blind rank and the portal tracker.
-- Player heights, weights and classes. They are not in hoopR's files.
+- The offseason pages still read their empty Capitanes-shaped files, not the portal pool: the
+  roster board, compare, rankings, blind rank, the portal tracker and the fuller player profile.
+  The pool and its own board (`portal.html`) are built; a player card and a compare page that read
+  the pool come next.
+- Portal statuses. There is no free official list of entrants, so the board shows everyone as on
+  the watch list until the window opens.
+- Heights, weights and classes outside the pool file. The Iowa State roster rows and the pages
+  above do not carry them yet.
 - Earlier seasons. The 2025-26 files are empty placeholders.
 - Files the pages still ask for and find empty: `league_game_extremes.json` (the report's and box
   score's "rare game" notes, which stay off), `lineup_league_<season>.json` (league lineup
