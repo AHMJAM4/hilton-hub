@@ -21,7 +21,12 @@ games passed (``floorGames`` of ``gp``).
 
 Percentages are written as numbers out of 100 with one decimal, the way the
 pages print them. Possessions are counted from the play-by-play, and counting
-stats per 75 possessions use the possessions a player was on the floor for.
+stats per 100 possessions use the possessions a player was on the floor for.
+Each of those fields carries the base in its name (``pts100``), so a page can
+never print a number against the wrong label. They keep three decimals: the
+pages print one and rank players on the rest. Rounded to a tenth, blocks put
+more than two hundred rotation players level on one figure, and a percentile
+taken from that sat as much as four points from the player's true rank.
 """
 from __future__ import annotations
 
@@ -36,7 +41,8 @@ import pandas as pd
 
 from . import config, floor, league, ratings, season as season_mod, source, zones
 
-PER = 75                 # counting stats are shown per 75 possessions on the floor
+PER = 100                # counting stats are shown per 100 possessions on the floor
+RATE_DIGITS = 3          # decimals kept on those rates; see the note above
 TOP_LINEUPS = 12         # most used combinations kept for each group size
 ROTATION_GAMES = 5       # latest clean games whose substitution pattern is kept
 MIN_OFF_FLOOR = 15       # possessions at each end without a player before his on/off is given
@@ -70,7 +76,7 @@ def pct(part, whole, digits: int = 1):
 
 
 def per(amount, possessions):
-    return round(PER * float(amount) / float(possessions), 1) if possessions and possessions > 0 else None
+    return round(PER * float(amount) / float(possessions), RATE_DIGITS) if possessions and possessions > 0 else None
 
 
 def percentile(value, pool: list, higher_is_better: bool = True):
@@ -312,7 +318,8 @@ def roster_rows(team_id: int, abbr: str, lines: pd.DataFrame, team_floor: floor.
             **{k: int(r[k]) for k in ("pts", "reb", "oreb", "dreb", "ast", "tov", "stl", "blk", "pf",
                                       "fgm", "fga", "fg3m", "fg3a", "ftm", "fta")},
             "poss": int(round(poss)),
-            **{f"{k}75": per(r[k], poss) for k in ("pts", "reb", "oreb", "dreb", "ast", "tov", "stl", "blk")},
+            **{f"{k}{PER}": per(r[k], poss)
+               for k in ("pts", "reb", "oreb", "dreb", "ast", "tov", "stl", "blk")},
             "fg2Pct": pct(fgm - fg3m, fga - fg3a), "fg3Pct": pct(fg3m, fg3a), "ftPct": pct(ftm, fta),
             "tsPct": pct(r["pts"], 2 * (fga + 0.44 * fta)),
             "threePar": pct(fg3a, fga), "ftr": pct(fta, fga),
@@ -332,8 +339,8 @@ def roster_rows(team_id: int, abbr: str, lines: pd.DataFrame, team_floor: floor.
             made, made3 = int(a["fgm"]), int(a["fg3m"])
             row.update(
                 astdPct=pct(a["astd"], made), unastdPct=pct(made - a["astd"], made),
-                fg2AstdPct=pct(a["fg2_astd"], made - made3), fg3AstdPct=pct(a["fg3_astd"], made3),
-                unastPts75=per(a["unast_pts"], poss))
+                fg2AstdPct=pct(a["fg2_astd"], made - made3), fg3AstdPct=pct(a["fg3_astd"], made3))
+            row[f"unastPts{PER}"] = per(a["unast_pts"], poss)
         rows.append({k: v for k, v in row.items() if v is not None})
     return rows
 

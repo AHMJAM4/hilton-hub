@@ -4846,12 +4846,12 @@ const PS_METRIC_DEFS = [
   { id: 'mpg',      lbl: 'MPG',     grp: 'Volume',   fn: r => r.mpg != null ? r.mpg.toFixed(1) : '—', num: r => r.mpg },
   { id: 'min',      lbl: 'MIN',     grp: 'Volume',   fn: r => r.min != null ? r.min.toFixed(0) : '—', num: r => r.min },
   { id: 'poss',     lbl: 'POSS',    grp: 'Volume',   fn: r => r.poss != null ? Math.round(r.poss) : '—', num: r => r.poss },
-  { id: 'pts75',    lbl: 'PTS/75',  grp: 'Per-75',   fn: r => r.pts75 != null ? r.pts75.toFixed(1) : '—', num: r => r.pts75 },
-  { id: 'reb75',    lbl: 'REB/75',  grp: 'Per-75',   fn: r => r.reb75 != null ? r.reb75.toFixed(1) : '—', num: r => r.reb75 },
-  { id: 'ast75',    lbl: 'AST/75',  grp: 'Per-75',   fn: r => r.ast75 != null ? r.ast75.toFixed(1) : '—', num: r => r.ast75 },
-  { id: 'tov75',    lbl: 'TOV/75',  grp: 'Per-75',   fn: r => r.tov75 != null ? r.tov75.toFixed(1) : '—', num: r => r.tov75 },
-  { id: 'stl75',    lbl: 'STL/75',  grp: 'Per-75',   fn: r => r.stl75 != null ? r.stl75.toFixed(1) : '—', num: r => r.stl75 },
-  { id: 'blk75',    lbl: 'BLK/75',  grp: 'Per-75',   fn: r => r.blk75 != null ? r.blk75.toFixed(1) : '—', num: r => r.blk75 },
+  { id: 'pts100',    lbl: 'PTS/100',  grp: 'Per-100',   fn: r => r.pts100 != null ? r.pts100.toFixed(1) : '—', num: r => r.pts100 },
+  { id: 'reb100',    lbl: 'REB/100',  grp: 'Per-100',   fn: r => r.reb100 != null ? r.reb100.toFixed(1) : '—', num: r => r.reb100 },
+  { id: 'ast100',    lbl: 'AST/100',  grp: 'Per-100',   fn: r => r.ast100 != null ? r.ast100.toFixed(1) : '—', num: r => r.ast100 },
+  { id: 'tov100',    lbl: 'TOV/100',  grp: 'Per-100',   fn: r => r.tov100 != null ? r.tov100.toFixed(1) : '—', num: r => r.tov100 },
+  { id: 'stl100',    lbl: 'STL/100',  grp: 'Per-100',   fn: r => r.stl100 != null ? r.stl100.toFixed(1) : '—', num: r => r.stl100 },
+  { id: 'blk100',    lbl: 'BLK/100',  grp: 'Per-100',   fn: r => r.blk100 != null ? r.blk100.toFixed(1) : '—', num: r => r.blk100 },
   { id: 'tsPct',    lbl: 'TS%',     grp: 'Shooting', fn: r => r.tsPct != null ? r.tsPct.toFixed(1) + '%' : '—', num: r => r.tsPct },
   { id: 'efg',      lbl: 'eFG%',    grp: 'Shooting', fn: r => r.efg != null ? r.efg.toFixed(1) + '%' : '—', num: r => r.efg },
   { id: 'fg2Pct',   lbl: '2P%',     grp: 'Shooting', fn: r => r.fg2Pct != null ? r.fg2Pct.toFixed(1) + '%' : '—', num: r => r.fg2Pct },
@@ -4871,9 +4871,9 @@ const PS_METRIC_DEFS = [
 ];
 
 const PS_PRESETS = {
-  overall: ['gp', 'mpg', 'pts75', 'tsPct', 'usg', 'netRtg', 'onOff', 'dre'],
-  offense: ['mpg', 'pts75', 'tsPct', 'efg', 'fg2Pct', 'fg3Pct', 'threePar', 'ftr', 'ast75', 'tovPct', 'ortg'],
-  defense: ['mpg', 'reb75', 'stl75', 'blk75', 'drtg', 'onOff', 'height', 'weight']
+  overall: ['gp', 'mpg', 'pts100', 'tsPct', 'usg', 'netRtg', 'onOff', 'dre'],
+  offense: ['mpg', 'pts100', 'tsPct', 'efg', 'fg2Pct', 'fg3Pct', 'threePar', 'ftr', 'ast100', 'tovPct', 'ortg'],
+  defense: ['mpg', 'reb100', 'stl100', 'blk100', 'drtg', 'onOff', 'height', 'weight']
 };
 
 let _psSelectedCols = (() => {
@@ -4953,9 +4953,9 @@ async function renderPsTab() {
       const dre = poss > 0 ? (100 / poss) * (0.792 * pts - 0.719 * fga - 0.299 * fta + 0.145 * reb + 0.369 * ast + 1.662 * stl + 0.696 * blk - 0.844 * tov) : null;
       return {
         nm: rp.name || '', tm: rp._tm || rp.team || '', gp, min, mpg, poss, efg, tovPct, dre,
-        pts75: rp.pts75 != null ? Number(rp.pts75) : null, reb75: rp.reb75 != null ? Number(rp.reb75) : null,
-        ast75: rp.ast75 != null ? Number(rp.ast75) : null, tov75: rp.tov75 != null ? Number(rp.tov75) : null,
-        stl75: rp.stl75 != null ? Number(rp.stl75) : null, blk75: rp.blk75 != null ? Number(rp.blk75) : null,
+        pts100: rp.pts100 != null ? Number(rp.pts100) : null, reb100: rp.reb100 != null ? Number(rp.reb100) : null,
+        ast100: rp.ast100 != null ? Number(rp.ast100) : null, tov100: rp.tov100 != null ? Number(rp.tov100) : null,
+        stl100: rp.stl100 != null ? Number(rp.stl100) : null, blk100: rp.blk100 != null ? Number(rp.blk100) : null,
         tsPct: rp.tsPct != null ? Number(rp.tsPct) : null, fg2Pct: rp.fg2Pct != null ? Number(rp.fg2Pct) : null,
         fg3Pct: rp.fg3Pct != null ? Number(rp.fg3Pct) : null, threePar: rp.threePar != null ? Number(rp.threePar) : null,
         ftr: rp.ftr != null ? Number(rp.ftr) : null, usg: rp.usg != null ? Number(rp.usg) : null,
@@ -5026,7 +5026,7 @@ async function renderPsTab() {
 
     let pickerHtml = '';
     if (_psPickerOpen) {
-      const groups = ['Volume', 'Per-75', 'Shooting', 'Impact', 'Bio'];
+      const groups = ['Volume', 'Per-100', 'Shooting', 'Impact', 'Bio'];
       pickerHtml = `<div style="background:var(--surface);border:1px solid var(--border);padding:5px 6px;margin-bottom:5px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:9.5px;">` +
         groups.map(g => {
           const items = PS_METRIC_DEFS.filter(m => m.grp === g).map(m => `<label style="display:flex;align-items:center;gap:3px;cursor:pointer;font-family:'Lora',serif;color:var(--text);"><input type="checkbox" ${_psSelectedCols.includes(m.id) ? 'checked' : ''} onchange="togglePsCol('${m.id}')" style="margin:0;">${m.lbl}</label>`).join('');

@@ -906,6 +906,7 @@ const rkOf = (key, hi = true) => {
   });
   const gamePlayers = playedIds.size ? allIsuSorted.filter(pl => playedIds.has(Number(pl.PLAYER_ID))) : allIsuSorted;
   const isuPlayers = gamePlayers.length ? gamePlayers : allIsuSorted;
+  const RATE_FLOOR_POSS = 75;
   const rawPlStats = isuPlayers.slice(0, 15).map(pl => {
     const pid = Number(pl.PLAYER_ID);
     let onOffP = 0, onOffPts = 0, offOffP = 0, offOffPts = 0, onDefP = 0, onDefPts = 0, offDefP = 0, offDefPts = 0;
@@ -916,7 +917,10 @@ const rkOf = (key, hi = true) => {
       else { if (on) { onDefP++; onDefPts += pts; } else { offDefP++; offDefPts += pts; } }
     });
     const poss = (onOffP + onDefP) || Math.round(Number(pl.POSS || 0));
-    const p75 = Math.max(1, (onOffP || (poss / 2)) / 75);
+    // Hundreds of possessions on the floor, so a count over it is per 100. A player with
+    // fewer than RATE_FLOOR_POSS is rated as if he had that many, so a few minutes cannot
+    // turn into a huge rate.
+    const hundreds = Math.max(RATE_FLOOR_POSS, onOffP || (poss / 2)) / 100;
     const onNet = (onOffP > 0 && onDefP > 0) ? ((onOffPts / onOffP) * 100 - (onDefPts / onDefP) * 100) : Number(pl.NET_RATING || 0);
     const offNet = (offOffP >= 10 && offDefP >= 10) ? ((offOffPts / offOffP) * 100 - (offDefPts / offDefP) * 100) : null;
     const onOff = offNet != null ? (onNet - offNet) : null;
@@ -925,26 +929,26 @@ const rkOf = (key, hi = true) => {
     const stl = Number(pl.STL || 0), blk = Number(pl.BLK || 0), pf = Number(pl.PF || 0);
     const fgm = Number(pl.FGM || 0), fga = Number(pl.FGA || 0), fg3m = Number(pl.FG3M || 0), fg3a = Number(pl.FG3A || 0);
     const ftm = Number(pl.FTM || 0), fta = Number(pl.FTA || 0), fg2m = fgm - fg3m, fg2a = fga - fg3a;
-    const dre = (0.79 * pts - 0.72 * fg2a - 0.55 * fg3a - 0.16 * fta + 0.13 * orb + 0.40 * drb + 0.54 * ast + 1.68 * stl + 0.76 * blk - 1.36 * tov - 0.11 * pf) / p75;
+    const dre = (0.79 * pts - 0.72 * fg2a - 0.55 * fg3a - 0.16 * fta + 0.13 * orb + 0.40 * drb + 0.54 * ast + 1.68 * stl + 0.76 * blk - 1.36 * tov - 0.11 * pf) / hundreds;
     const pShots = allSznShots.filter(x => Number(x.pid) === pid);
     const unastM = pShots.filter(x => x.made && !x.astd).length;
-    const offScripts = (unastM * 1.15 + ast * 0.75 + (fta * 0.35) - tov * 0.65) / p75;
+    const offScripts = (unastM * 1.15 + ast * 0.75 + (fta * 0.35) - tov * 0.65) / hundreds;
     const astToNum = tov > 0 ? (ast / tov) : (ast > 0 ? ast : null);
     return {
       name: fmtShort(pl.PLAYER_NAME || pl.Player || ''), poss, dre, offScripts,
-      pts75: pts / p75, ast75: ast / p75, tov75: tov / p75, astToNum,
-      orb75: orb / p75, drb75: drb / p75, onNet, onOff,
+      pts100: pts / hundreds, ast100: ast / hundreds, tov100: tov / hundreds, astToNum,
+      orb100: orb / hundreds, drb100: drb / hundreds, onNet, onOff,
       fg2: fg2a ? (fg2m / fg2a) * 100 : null,
       fg3: fg3a ? (fg3m / fg3a) * 100 : null,
       fg3ar: fga ? (fg3a / fga) * 100 : null,
       ftr: fga ? (fta / fga) * 100 : null,
       ft: fta ? (ftm / fta) * 100 : null,
-      stks75: (stl + blk) / p75
+      stks100: (stl + blk) / hundreds
     };
   });
   const lgAllPls = (Array.isArray(b.lg.players) ? b.lg.players : Object.values(b.lg.players || {})).filter(lp => Number(lp.POSS || lp.GP * lp.MIN * 2 || 0) >= 120);
   const lgPoolMetrics = lgAllPls.map(lp => {
-    const p75 = Math.max(1, (Number(lp.POSS || (Number(lp.MIN || 0) * Number(lp.GP || 1) * 2)) / 2) / 75);
+    const hundreds = Math.max(RATE_FLOOR_POSS, Number(lp.POSS || (Number(lp.MIN || 0) * Number(lp.GP || 1) * 2)) / 2) / 100;
     const pts = Number(lp.PTS || 0), ast = Number(lp.AST || 0), tov = Number(lp.TOV || 0);
     const orb = Number(lp.OREB || lp.ORB || 0), drb = Number(lp.DREB || lp.DRB || 0);
     const stl = Number(lp.STL || 0), blk = Number(lp.BLK || 0);
@@ -952,18 +956,18 @@ const rkOf = (key, hi = true) => {
     const fta = Number(lp.FTA || 0), ftm = Number(lp.FTM || 0);
     const fg2a = Math.max(0, fga - fg3a), fg2m = Math.max(0, fgm - fg3m);
     const dre = Number(lp.DRE ?? ((pts + 0.2*drb + 0.7*orb + 0.5*ast + 1.7*stl + 0.7*blk - 0.7*fga - 0.4*fta - 1.4*tov) / Math.max(1, Number(lp.GP || 1))));
-    const offScr = Number(lp.OFF_SCRIPTS ?? ((ast + 0.5*fta - 0.8*tov) / p75));
+    const offScr = Number(lp.OFF_SCRIPTS ?? ((ast + 0.5*fta - 0.8*tov) / hundreds));
     return {
-      dre, offScr, pts75: pts / p75, ast75: ast / p75, tov75: tov / p75,
+      dre, offScr, pts100: pts / hundreds, ast100: ast / hundreds, tov100: tov / hundreds,
       astToNum: tov > 0 ? ast / tov : null,
-      orb75: orb / p75, drb75: drb / p75,
+      orb100: orb / hundreds, drb100: drb / hundreds,
       onNet: Number(lp.NET_RATING ?? NaN),
       fg2: fg2a ? (fg2m / fg2a) * 100 : null,
       fg3: fg3a ? (fg3m / fg3a) * 100 : null,
       fg3ar: fga ? (fg3a / fga) * 100 : null,
       ftr: fga ? (fta / fga) * 100 : null,
       ft: fta ? (ftm / fta) * 100 : null,
-      stks75: (stl + blk) / p75
+      stks100: (stl + blk) / hundreds
     };
   });
   const pctSup = (val, key, hi = true) => {
@@ -984,12 +988,12 @@ const rkOf = (key, hi = true) => {
       <td>${r.poss}</td>
       <td style="color:${cDre};font-weight:700;">${r.dre >= 0 ? '+' : ''}${r.dre.toFixed(1)}${pctSup(r.dre, 'dre', true)}</td>
       <td>${r.offScripts.toFixed(3)}${pctSup(r.offScripts, 'offScripts', true)}</td>
-      <td>${r.pts75.toFixed(1)}${pctSup(r.pts75, 'pts75', true)}</td>
-      <td>${r.ast75.toFixed(1)}${pctSup(r.ast75, 'ast75', true)}</td>
-      <td>${r.tov75.toFixed(1)}${pctSup(r.tov75, 'tov75', false)}</td>
+      <td>${r.pts100.toFixed(1)}${pctSup(r.pts100, 'pts100', true)}</td>
+      <td>${r.ast100.toFixed(1)}${pctSup(r.ast100, 'ast100', true)}</td>
+      <td>${r.tov100.toFixed(1)}${pctSup(r.tov100, 'tov100', false)}</td>
       <td>${r.astToNum != null ? (r.astToNum.toFixed(2) + pctSup(r.astToNum, 'astToNum', true)) : '&mdash;'}</td>
-      <td>${r.orb75.toFixed(1)}${pctSup(r.orb75, 'orb75', true)}</td>
-      <td>${r.drb75.toFixed(1)}${pctSup(r.drb75, 'drb75', true)}</td>
+      <td>${r.orb100.toFixed(1)}${pctSup(r.orb100, 'orb100', true)}</td>
+      <td>${r.drb100.toFixed(1)}${pctSup(r.drb100, 'drb100', true)}</td>
       <td style="color:${cNet};font-weight:700;">${r.onNet >= 0 ? '+' : ''}${r.onNet.toFixed(1)}${pctSup(r.onNet, 'onNet', true)}</td>
       <td style="color:${cOO};font-weight:700;">${r.onOff != null ? ((r.onOff >= 0 ? '+' : '') + r.onOff.toFixed(1) + pctSup(r.onOff, 'onOff', true)) : '&mdash;'}</td>
       <td>${r.fg2 != null ? (r.fg2.toFixed(0) + '%' + pctSup(r.fg2, 'fg2', true)) : '&mdash;'}</td>
@@ -997,7 +1001,7 @@ const rkOf = (key, hi = true) => {
       <td>${r.fg3ar != null ? (r.fg3ar.toFixed(0) + '%' + pctSup(r.fg3ar, 'fg3ar', true)) : '&mdash;'}</td>
       <td>${r.ftr != null ? (r.ftr.toFixed(0) + '%' + pctSup(r.ftr, 'ftr', true)) : '&mdash;'}</td>
       <td>${r.ft != null ? (r.ft.toFixed(0) + '%' + pctSup(r.ft, 'ft', true)) : '&mdash;'}</td>
-      <td>${r.stks75.toFixed(1)}${pctSup(r.stks75, 'stks75', true)}</td>
+      <td>${r.stks100.toFixed(1)}${pctSup(r.stks100, 'stks100', true)}</td>
     </tr>`;
   }).join('');
 
@@ -1012,7 +1016,7 @@ const rkOf = (key, hi = true) => {
       }).join('')
     + '</tbody></table></div></div>'
     + '<div style="font-family:Oswald;font-size:15px;font-weight:700;color:var(--accent);margin:10px 0 4px;">Season Stats</div>'
-    + '<div class="light-card"><table style=\"width:100%;table-layout:auto;font-size:8px;margin:0 auto;\"><thead><tr><th>PLAYER</th><th>POSS</th><th><a href="https://fansided.com/2015/02/23/introducing-dre-a-hopefully-better-simple-metric/" target="_blank" rel="noopener" style="color:#FBBF24;text-decoration:underline;">DRE</a></th><th><a href="https://medium.com" target="_blank" rel="noopener" style="color:#FBBF24;text-decoration:underline;">OFF-SCRIPTS</a></th><th>PTS/75</th><th>AST/75</th><th>TOV/75</th><th>AST/TO</th><th>OREB/75</th><th>DREB/75</th><th>NET</th><th>ON/OFF</th><th>2P%</th><th>3P%</th><th>3PAr</th><th>FTr</th><th>FT%</th><th>STKS/75</th></tr></thead><tbody>' + sznRows + '</tbody></table></div>'
+    + '<div class="light-card"><table style=\"width:100%;table-layout:auto;font-size:8px;margin:0 auto;\"><thead><tr><th>PLAYER</th><th>POSS</th><th><a href="https://fansided.com/2015/02/23/introducing-dre-a-hopefully-better-simple-metric/" target="_blank" rel="noopener" style="color:#FBBF24;text-decoration:underline;">DRE</a></th><th><a href="https://medium.com" target="_blank" rel="noopener" style="color:#FBBF24;text-decoration:underline;">OFF-SCRIPTS</a></th><th>PTS/100</th><th>AST/100</th><th>TOV/100</th><th>AST/TO</th><th>OREB/100</th><th>DREB/100</th><th>NET</th><th>ON/OFF</th><th>2P%</th><th>3P%</th><th>3PAr</th><th>FTr</th><th>FT%</th><th>STKS/100</th></tr></thead><tbody>' + sznRows + '</tbody></table></div>'
     + '<div style="font-family:Oswald;font-size:15px;font-weight:700;color:var(--accent);margin:8px 0 4px;" style="text-align:center;">Team Stats / Ranks (Through ' + gDate + ')</div>'
     + '<div class="rank-strip" style="grid-template-columns:repeat(6,1fr);margin-bottom:4px;">' + rankBadges + '</div>'
     + '<div class="rank-strip" style="grid-template-columns:repeat(6,1fr);margin-bottom:4px;">' + defBadges + '</div>'

@@ -1007,15 +1007,15 @@ function normName(s) {
     const pctOf = v => v == null ? '—' : Number(v).toFixed(1) + '%';
     const signed = v => v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(1);
     const cells = [
-      ['GP', row.gp], ['GS', row.gs], ['MPG', one(row.mpg)], ['PTS/75', one(row.pts75)], ['REB/75', one(row.reb75)],
-      ['AST/75', one(row.ast75)], ['TOV/75', one(row.tov75)], ['STL/75', one(row.stl75)], ['BLK/75', one(row.blk75)],
+      ['GP', row.gp], ['GS', row.gs], ['MPG', one(row.mpg)], ['PTS/100', one(row.pts100)], ['REB/100', one(row.reb100)],
+      ['AST/100', one(row.ast100)], ['TOV/100', one(row.tov100)], ['STL/100', one(row.stl100)], ['BLK/100', one(row.blk100)],
       ['USG%', pctOf(row.usg)], ['TS%', pctOf(row.tsPct)], ['2P%', pctOf(row.fg2Pct)], ['3P%', pctOf(row.fg3Pct)], ['FT%', pctOf(row.ftPct)],
       ['ORtg', one(row.ortg)], ['DRtg', one(row.drtg)], ['NET', signed(row.netRtg)], ['ON/OFF', signed(row.onOff)]
     ];
     host.innerHTML = `<div style="border:1px solid #D5D9DF;padding:8px 12px;background:#FFF;color:#111;margin-bottom:10px;overflow-x:auto;">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
         <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;color:var(--ink);">${szn} Season${row.pos ? ' · ' + row.pos : ''}${row.num ? ' · #' + row.num : ''}</div>
-        <div style="font-size:10.5px;color:#666;">Games against D-I teams. Per 75 possessions on the floor.</div>
+        <div style="font-size:10.5px;color:#666;">Games against D-I teams. Per 100 possessions on the floor.</div>
       </div>
       <table style="border-collapse:collapse;font-size:11.5px;width:100%;"><tr>${cells.map(c => `<th style="padding:3px 6px;text-align:right;font-family:'Oswald',sans-serif;font-size:10.5px;color:#666;border-bottom:1px solid #E2E5E9;white-space:nowrap;">${c[0]}</th>`).join('')}</tr>
       <tr>${cells.map(c => `<td style="padding:4px 6px;text-align:right;font-weight:700;white-space:nowrap;">${c[1] ?? '—'}</td>`).join('')}</tr></table>

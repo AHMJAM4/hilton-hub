@@ -162,15 +162,17 @@
     const stCand = raw.stats || raw.collegeStats || raw.ncaaStats || null;
     if (stCand && typeof stCand === 'object') {
       const st = stCand;
-      if (!isCollegeSrc && !cur.proStats && (st.pts != null || st.pts75 != null)) {
+      if (!isCollegeSrc && !cur.proStats && (st.pts != null || st.pts100 != null)) {
         const gp = Number(st.gp || 0);
         const totMin = Number(st.min || 0);
         const mpg = st.mpg != null ? Number(st.mpg) : (gp > 0 && totMin > 0 ? totMin / gp : null);
         const estPoss = Number(st.poss || 0) > 0 ? Number(st.poss) : (totMin > 0 ? totMin * 2.08 : 0);
-        const p75Scale = estPoss > 0 ? (75 / estPoss) : (mpg > 0 ? (36 / mpg) : 1);
-        const ptsRate = st.pts75 != null ? Number(st.pts75) : (st.pts != null ? Number(st.pts) * p75Scale : null);
-        const rebRate = st.reb75 != null ? Number(st.reb75) : (st.reb != null ? Number(st.reb) * p75Scale : null);
-        const astRate = st.ast75 != null ? Number(st.ast75) : (st.ast != null ? Number(st.ast) * p75Scale : null);
+        // Totals to per 100 possessions. With no possessions on file, 48 minutes stands in
+        // for 100 possessions at the 2.08 a minute used above, which is G League pace.
+        const per100Scale = estPoss > 0 ? (100 / estPoss) : (mpg > 0 ? (48 / mpg) : 1);
+        const ptsRate = st.pts100 != null ? Number(st.pts100) : (st.pts != null ? Number(st.pts) * per100Scale : null);
+        const rebRate = st.reb100 != null ? Number(st.reb100) : (st.reb != null ? Number(st.reb) * per100Scale : null);
+        const astRate = st.ast100 != null ? Number(st.ast100) : (st.ast != null ? Number(st.ast) * per100Scale : null);
         let tsRaw = st.tsPct ?? st.ts ?? null;
         if (tsRaw == null && st.pts != null && (Number(st.fga || 0) + 0.44 * Number(st.fta || 0)) > 0) {
           tsRaw = (Number(st.pts) / (2 * (Number(st.fga || 0) + 0.44 * Number(st.fta || 0)))) * 100;
@@ -185,12 +187,12 @@
           dreVal = null;
         }
         cur.proStats = {
-          season: st.season || src, cohort: 'gl_p75',
+          season: st.season || src, cohort: 'gl_p100',
           gp: gp || null, mpg, ptsRate, rebRate, astRate,
           tsPct: tsRaw != null ? (Number(tsRaw) <= 1 ? Number(tsRaw) * 100 : Number(tsRaw)) : null,
           impact: dreVal != null ? Number(dreVal) : null,
           impactLabel: dreVal != null ? 'DRE' : '',
-          unitSub: 'per 75 poss.', isNcaa: false,
+          unitSub: 'per 100 poss.', isNcaa: false,
         };
       } else if (isCollegeSrc && (st.ts != null || st.bpm != null || st.twoPM != null)) {
         if (cur.ncaaStats) {
@@ -551,7 +553,7 @@
 
     const cohortPools = {};
     allStObjs.forEach(st => {
-      const cKey = st.cohort || (st.isNcaa ? 'ncaa_p40' : 'gl_p75');
+      const cKey = st.cohort || (st.isNcaa ? 'ncaa_p40' : 'gl_p100');
       const bucket = cohortPools[cKey] || (cohortPools[cKey] = { pts: new Array(), reb: new Array(), ast: new Array(), ts: new Array(), impact: new Array() });
       if (st.ptsRate != null && !isNaN(st.ptsRate)) bucket.pts.push(st.ptsRate);
       if (st.rebRate != null && !isNaN(st.rebRate)) bucket.reb.push(st.rebRate);
@@ -565,7 +567,7 @@
 
     const getStPct = (st, key) => {
       if (!st) return null;
-      const cKey = (key === 'impact' && st.impactCohort) ? st.impactCohort : (st.cohort || (st.isNcaa ? 'ncaa_p40' : 'gl_p75'));
+      const cKey = (key === 'impact' && st.impactCohort) ? st.impactCohort : (st.cohort || (st.isNcaa ? 'ncaa_p40' : 'gl_p100'));
       const pool = cohortPools[cKey];
       if (!pool) return null;
       if (key === 'pts') return pctRank(st.ptsRate, pool.pts);
@@ -634,7 +636,7 @@
     const fmtDual = (rec, key, suffix) => {
       if (!rec || !rec.stats) return '?';
       const top = fmtSingle(rec.stats, key, suffix);
-      const _u = (key === 'ts' || key === 'impact') ? '' : (rec.stats.cohort === 'gl_p75' ? 'per 75 poss.' : (rec.stats.cohort === 'ncaa_p40_pct' ? (key === 'pts' ? 'per 40 mins.' : (key === 'reb' ? 'TRB%' : 'AST%')) : 'per 40 mins.')); const subU = _u ? `<div style="font-size:8.5px;color:var(--muted);">${_u}</div>` : '';
+      const _u = (key === 'ts' || key === 'impact') ? '' : (rec.stats.cohort === 'gl_p100' ? 'per 100 poss.' : (rec.stats.cohort === 'ncaa_p40_pct' ? (key === 'pts' ? 'per 40 mins.' : (key === 'reb' ? 'TRB%' : 'AST%')) : 'per 40 mins.')); const subU = _u ? `<div style="font-size:8.5px;color:var(--muted);">${_u}</div>` : '';
       if (rec.proStats && rec.ncaaStats && rec.stats === rec.proStats) {
         const bot = fmtSingle(rec.ncaaStats, key, suffix);
         if (bot !== '?') return `${top}${subU}<div style="font-size:9.5px;color:#475569;margin-top:2px;">NCAA: ${bot}</div>`;

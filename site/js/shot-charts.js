@@ -137,13 +137,16 @@ function buildPlayerInsights(pid, playerName, playerShots, allOffShots, allOffFt
     const thrSh = (fS.filter(s => s.val === 3).length / fga) * 100;
     return {
       poss: fP.length,
-      pts75: (pts / fP.length) * 75,
+      pts100: (pts / fP.length) * 100,
       efg: fS.length ? ((fgm + 0.5 * fg3m) / fS.length) * 100 : 0,
       rimSh,
       thrSh
     };
   };
 
+  // A scoring swing worth a note: 3.5 points per 75 possessions, held at the
+  // same size on the per-100 scale the page now prints (about 4.7).
+  const PTS_SWING = 3.5 * 100 / 75;
   const efgSwings = [];
   const ptsSwings = [];
   const dietSwings = [];
@@ -156,12 +159,12 @@ function buildPlayerInsights(pid, playerName, playerShots, allOffShots, allOffFt
 
     const name = getCleanLastName(mate.name);
     const efgD = w.efg - wo.efg;
-    const ptsD = w.pts75 - wo.pts75;
+    const ptsD = w.pts100 - wo.pts100;
     const rimD = w.rimSh - wo.rimSh;
     const thrD = w.thrSh - wo.thrSh;
 
     if (Math.abs(efgD) >= 5.0) efgSwings.push({ name, poss: w.poss, val: w.efg, d: efgD });
-    if (Math.abs(ptsD) >= 3.5) ptsSwings.push({ name, poss: w.poss, val: w.pts75, d: ptsD });
+    if (Math.abs(ptsD) >= PTS_SWING) ptsSwings.push({ name, poss: w.poss, val: w.pts100, d: ptsD });
     if (Math.abs(rimD) >= 8.0) dietSwings.push({ name, poss: w.poss, zone: 'Rim', val: w.rimSh, d: rimD });
     if (Math.abs(thrD) >= 8.0) dietSwings.push({ name, poss: w.poss, zone: '3PT', val: w.thrSh, d: thrD });
   });
@@ -173,7 +176,7 @@ function buildPlayerInsights(pid, playerName, playerShots, allOffShots, allOffFt
 
   ptsSwings.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 2).forEach(x => {
     const col = x.d > 0 ? 'var(--green)' : 'var(--red)';
-    bullets.push(`<span style="color:${col};font-weight:700;">SCORING VOLUME WITH ${x.name.toUpperCase()}:</span> Averages <b>${x.val.toFixed(1)} PTS/75</b> (<b>${x.d >= 0 ? '+' : ''}${x.d.toFixed(1)}</b> vs. off).`);
+    bullets.push(`<span style="color:${col};font-weight:700;">SCORING VOLUME WITH ${x.name.toUpperCase()}:</span> Averages <b>${x.val.toFixed(1)} PTS/100</b> (<b>${x.d >= 0 ? '+' : ''}${x.d.toFixed(1)}</b> vs. off).`);
   });
 
   dietSwings.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 1).forEach(x => {
@@ -252,12 +255,12 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
 
     return {
       poss: possCnt,
-      pts75: (pts / possCnt) * 75,
-      reb75: (reb / possCnt) * 75,
-      ast75: (ast / possCnt) * 75,
-      tov75: (fT.length / possCnt) * 75,
-      stl75: (stl / possCnt) * 75,
-      blk75: (blk / possCnt) * 75,
+      pts100: (pts / possCnt) * 100,
+      reb100: (reb / possCnt) * 100,
+      ast100: (ast / possCnt) * 100,
+      tov100: (fT.length / possCnt) * 100,
+      stl100: (stl / possCnt) * 100,
+      blk100: (blk / possCnt) * 100,
       usg,
       efg: fga ? ((fgm + 0.5 * fg3m) / fga) * 100 : 0,
       ts: tsDenom > 0 ? (pts / tsDenom) * 100 : 0,
@@ -270,11 +273,13 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
   const base = calcStats('all', null);
   if (!base) return '';
 
-  const fmtCell = (val, baseVal, dec, suffix, invert = false, bold = false) => {
+  // The with-or-without gap that colours a per-100 cell: half a point per 75
+  // possessions, held at the same size on the per-100 scale.
+  const RATE_SWING = 0.5 * 100 / 75;
+  const fmtCell = (val, baseVal, dec, suffix, invert = false, bold = false, thresh = dec === 0 ? 3.0 : 0.5) => {
     const vStr = `${val.toFixed(dec)}${suffix}`;
     if (baseVal == null) return bold ? `<b>${vStr}</b>` : vStr;
     const d = val - baseVal;
-    const thresh = dec === 0 ? 3.0 : 0.5;
     const good = invert ? d <= -thresh : d >= thresh;
     const bad = invert ? d >= thresh : d <= -thresh;
     const col = good ? 'var(--green)' : (bad ? 'var(--red)' : 'var(--dim)');
@@ -288,12 +293,12 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
     return `<tr style="${bg}">
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);font-weight:700;white-space:nowrap;">${label}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;color:var(--muted);">${st.poss}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.pts75, w?.pts75, 1, '', false, true)}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.reb75, w?.reb75, 1, '')}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.ast75, w?.ast75, 1, '')}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.tov75, w?.tov75, 1, '', true)}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.stl75, w?.stl75, 1, '')}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.blk75, w?.blk75, 1, '')}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.pts100, w?.pts100, 1, '', false, true, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.reb100, w?.reb100, 1, '', false, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.ast100, w?.ast100, 1, '', false, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.tov100, w?.tov100, 1, '', true, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.stl100, w?.stl100, 1, '', false, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.blk100, w?.blk100, 1, '', false, false, RATE_SWING)}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.usg, w?.usg, 1, '%')}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.efg, w?.efg, 1, '%', false, true)}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.astdPct, w?.astdPct, 0, '%')}</td>
@@ -318,7 +323,7 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
 
   return `
     <div class="sc-card" style="grid-column:1 / -1;">
-      <div class="sc-card-title" style="font-size:13px;">Teammate Synergy &amp; Per-75 Production — ${playerName}</div>
+      <div class="sc-card-title" style="font-size:13px;">Teammate Synergy &amp; Per-100 Production — ${playerName}</div>
       <div class="sc-card-sub">Every column shows WITH teammate value + (WITH minus WITHOUT teammate diff)</div>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:10px;">
@@ -326,12 +331,12 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
             <tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;">
               <th style="padding:3px 5px;text-align:left;border-bottom:1px solid var(--border);">Lineup Context</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">Poss</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">PTS/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">REB/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">AST/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">TOV/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">STL/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">BLK/75</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">PTS/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">REB/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">AST/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">TOV/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">STL/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">BLK/100</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">USG%</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">eFG% (vs Off)</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">%Ast'd</th>

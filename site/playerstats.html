@@ -171,10 +171,10 @@ const PS_METRICS = [
   { id: 'mpg',      lbl: 'MPG',     grp: 'Volume',   fn: r => r.mpg != null ? r.mpg.toFixed(1) : '—' },
   { id: 'min',      lbl: 'MIN',     grp: 'Volume',   fn: r => r.min != null ? r.min.toFixed(0) : '—' },
   { id: 'poss',     lbl: 'POSS',    grp: 'Volume',   fn: r => r.poss != null ? Math.round(r.poss) : '—' },
-  { id: 'pts75',    lbl: 'PTS/75',  grp: 'Per-75',   fn: r => r.pts75 != null ? r.pts75.toFixed(1) : '—' },
-  { id: 'reb75',     lbl: 'REB/75',    grp: 'Rebounding', fn: r => r.reb75 != null ? r.reb75.toFixed(1) : '—' },
-  { id: 'oreb75',   lbl: 'OREB/75', grp: 'Rebounding', fn: r => r.oreb75 != null ? r.oreb75.toFixed(1) : '—' },
-  { id: 'dreb75',   lbl: 'DREB/75', grp: 'Rebounding', fn: r => r.dreb75 != null ? r.dreb75.toFixed(1) : '—' },
+  { id: 'pts100',    lbl: 'PTS/100',  grp: 'Per-100',   fn: r => r.pts100 != null ? r.pts100.toFixed(1) : '—' },
+  { id: 'reb100',     lbl: 'REB/100',    grp: 'Rebounding', fn: r => r.reb100 != null ? r.reb100.toFixed(1) : '—' },
+  { id: 'oreb100',   lbl: 'OREB/100', grp: 'Rebounding', fn: r => r.oreb100 != null ? r.oreb100.toFixed(1) : '—' },
+  { id: 'dreb100',   lbl: 'DREB/100', grp: 'Rebounding', fn: r => r.dreb100 != null ? r.dreb100.toFixed(1) : '—' },
   { id: 'pctReb',    lbl: '%REB',      grp: 'Rebounding', fn: r => r.pctReb != null ? r.pctReb.toFixed(1) + '%' : '—' },
   { id: 'orebPct',   lbl: 'OREB%',     grp: 'Rebounding', tip: 'Share of the available offensive rebounds the player took while on the floor', fn: r => r.orebPct != null ? r.orebPct.toFixed(1) + '%' : '—' },
   { id: 'drebPct',   lbl: 'DREB%',     grp: 'Rebounding', tip: 'Share of the available defensive rebounds the player took while on the floor', fn: r => r.drebPct != null ? r.drebPct.toFixed(1) + '%' : '—' },
@@ -184,17 +184,17 @@ const PS_METRICS = [
   { id: 'orebOnOff', lbl: 'OREB +/-',  grp: 'Rebounding', homeOnly: true, tip: 'TM OREB% with the player on the floor minus with him off', fn: r => r.orebOnOff != null ? ((r.orebOnOff >= 0 ? '+' : '') + r.orebOnOff.toFixed(1) + '%') : '—', signed: true },
   { id: 'drebOnOff', lbl: 'DREB +/-',  grp: 'Rebounding', homeOnly: true, tip: 'TM DREB% with the player on the floor minus with him off', fn: r => r.drebOnOff != null ? ((r.drebOnOff >= 0 ? '+' : '') + r.drebOnOff.toFixed(1) + '%') : '—', signed: true },
   { id: 'rebOnOff',  lbl: 'REB +/-',   grp: 'Rebounding', homeOnly: true, tip: 'TM REB% with the player on the floor minus with him off', fn: r => r.rebOnOff != null ? ((r.rebOnOff >= 0 ? '+' : '') + r.rebOnOff.toFixed(1) + '%') : '—', signed: true },
-  { id: 'stl75',    lbl: 'STL/75',   grp: 'Defense',  fn: r => r.stl75 != null ? r.stl75.toFixed(1) : '—' },
-  { id: 'blk75',    lbl: 'BLK/75',   grp: 'Defense',  fn: r => r.blk75 != null ? r.blk75.toFixed(1) : '—' },
-  { id: 'stocks75', lbl: 'STKS/75',  grp: 'Defense',  fn: r => r.stocks75 != null ? r.stocks75.toFixed(1) : '—' },
+  { id: 'stl100',    lbl: 'STL/100',   grp: 'Defense',  fn: r => r.stl100 != null ? r.stl100.toFixed(1) : '—' },
+  { id: 'blk100',    lbl: 'BLK/100',   grp: 'Defense',  fn: r => r.blk100 != null ? r.blk100.toFixed(1) : '—' },
+  { id: 'stocks100', lbl: 'STKS/100',  grp: 'Defense',  fn: r => r.stocks100 != null ? r.stocks100.toFixed(1) : '—' },
   { id: 'stlPct',   lbl: 'STL%',     grp: 'Defense',  tip: 'Steals per 100 opponent possessions while the player is on the floor', fn: r => r.stlPct != null ? r.stlPct.toFixed(1) + '%' : '—' },
   { id: 'blkPct',   lbl: 'BLK%',     grp: 'Defense',  tip: 'Share of opponent two-point attempts the player blocked while on the floor', fn: r => r.blkPct != null ? r.blkPct.toFixed(1) + '%' : '—' },
   { id: 'defOnOff', lbl: 'DEF +/-',  grp: 'Defense',  homeOnly: true, tip: 'Points allowed per 100 possessions with the player off the floor minus with him on', fn: r => r.defOnOff != null ? ((r.defOnOff >= 0 ? '+' : '') + r.defOnOff.toFixed(1)) : '—', signed: true },
-  { id: 'ast75',    lbl: 'AST/75',  grp: 'Passing',  fn: r => r.ast75 != null ? r.ast75.toFixed(1) : '—' },
-  { id: 'tov75',    lbl: 'TOV/75',  grp: 'Passing',  fn: r => r.tov75 != null ? r.tov75.toFixed(1) : '—' },
+  { id: 'ast100',    lbl: 'AST/100',  grp: 'Passing',  fn: r => r.ast100 != null ? r.ast100.toFixed(1) : '—' },
+  { id: 'tov100',    lbl: 'TOV/100',  grp: 'Passing',  fn: r => r.tov100 != null ? r.tov100.toFixed(1) : '—' },
   { id: 'astTo',    lbl: 'AST/TO',  grp: 'Passing',  fn: r => r.astTo != null ? r.astTo.toFixed(2) : '—' },
   { id: 'astPct',   lbl: 'AST%',    grp: 'Passing',  fn: r => r.astPct != null ? r.astPct.toFixed(1) + '%' : '—' },
-  { id: 'astUsg',   lbl: 'AST/USG', grp: 'Passing',  fn: r => r.astUsg != null ? r.astUsg.toFixed(2) : '—' },
+  { id: 'astUsg',   lbl: 'AST/USG', grp: 'Passing',  tip: 'Assists per 100 possessions over usage: his assists for each possession he uses himself', fn: r => r.astUsg != null ? r.astUsg.toFixed(2) : '—' },
   { id: 'pctFga',   lbl: '%FGA',    grp: 'Share',    fn: r => r.pctFga != null ? r.pctFga.toFixed(1) + '%' : '—' },
   { id: 'pct3Pa',   lbl: '%3PA',    grp: 'Share',    fn: r => r.pct3Pa != null ? r.pct3Pa.toFixed(1) + '%' : '—' },
   { id: 'pctFta',   lbl: '%FTA',    grp: 'Share',    fn: r => r.pctFta != null ? r.pctFta.toFixed(1) + '%' : '—' },
@@ -221,7 +221,7 @@ const PS_METRICS = [
   { id: 'unastdPct',lbl: "UNAST'd%",grp: 'Creation', fn: r => r.unastdPct != null ? r.unastdPct.toFixed(1) + '%' : '—' },
   { id: 'fg2AstdPct',lbl: "2P AST'd%",grp: 'Creation', fn: r => r.fg2AstdPct != null ? r.fg2AstdPct.toFixed(1) + '%' : '—' },
   { id: 'fg3AstdPct',lbl: "3P AST'd%",grp: 'Creation', fn: r => r.fg3AstdPct != null ? r.fg3AstdPct.toFixed(1) + '%' : '—' },
-  { id: 'unastPts75',lbl: 'UNAST/75',grp: 'Creation', fn: r => r.unastPts75 != null ? r.unastPts75.toFixed(1) : '—' },
+  { id: 'unastPts100',lbl: 'UNAST/100',grp: 'Creation', fn: r => r.unastPts100 != null ? r.unastPts100.toFixed(1) : '—' },
   { id: 'usg',      lbl: 'USG%',    grp: 'Impact',   fn: r => r.usg != null ? r.usg.toFixed(1) + '%' : '—' },
   { id: 'ortg',     lbl: 'ORtg',    grp: 'Impact',   fn: r => r.ortg != null ? r.ortg.toFixed(1) : '—' },
   { id: 'drtg',     lbl: 'DRtg',    grp: 'Impact',   fn: r => r.drtg != null ? r.drtg.toFixed(1) : '—' },
@@ -234,7 +234,7 @@ const PS_METRICS = [
   { id: 'height',   lbl: 'HT',      grp: 'Bio',      fn: r => r.height || '—', sortKey: 'heightIn' },
   { id: 'weight',   lbl: 'WT',      grp: 'Bio',      fn: r => r.weight != null ? Math.round(r.weight) : '—' }
 ];
-let _psSelectedCols = ['pos', 'mpg', 'poss', 'dre', 'offScripts', 'usg', 'pts75', 'ast75', 'tov75', 'astTo', 'oreb75', 'dreb75', 'stl75', 'blk75', 'netRtg', 'onOff', 'ortg', 'drtg'];
+let _psSelectedCols = ['pos', 'mpg', 'poss', 'dre', 'offScripts', 'usg', 'pts100', 'ast100', 'tov100', 'astTo', 'oreb100', 'dreb100', 'stl100', 'blk100', 'netRtg', 'onOff', 'ortg', 'drtg'];
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -294,7 +294,7 @@ function psShareBelow(sorted, v) {
 // of the team's minutes), so a deep reserve's two possessions do not set the scale.
 // A season with no such flag falls back to everyone.
 function computePsPercentiles(rows) {
-  const lowerBetter = new Set(['tov75', 'tovPct', 'pctTov', 'drtg']);
+  const lowerBetter = new Set(['tov100', 'tovPct', 'pctTov', 'drtg']);
   const pool = rows.some(r => r.q) ? rows.filter(r => r.q) : rows;
   _psPctPool = pool.length;
   _psPctMap = {};
@@ -357,7 +357,7 @@ function runPsQuery() {
 
 function renderPsPicker() {
   const box = document.getElementById('psPickerBox');
-  const groups = ['Volume', 'Per-75', 'Passing', 'Share', 'Rebounding', 'Shooting', 'Zones', 'Creation', 'Defense', 'Impact', 'Bio'];
+  const groups = ['Volume', 'Per-100', 'Passing', 'Share', 'Rebounding', 'Shooting', 'Zones', 'Creation', 'Defense', 'Impact', 'Bio'];
   box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;font-size:11.5px;">` +
     groups.map(g => `<div><div style="font-family:'Oswald',sans-serif;font-weight:700;color:var(--ink);font-size:11px;margin-bottom:3px;">${g.toUpperCase()}</div>` +
       PS_METRICS.filter(m => m.grp === g && (_psHasData.has(m.id) || _psSelectedCols.includes(m.id))).map(m => `<label title="${esc(m.tip || '')}" style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:'Lora',serif;margin-bottom:2px;"><input type="checkbox" ${_psSelectedCols.includes(m.id) ? 'checked' : ''} onchange="togglePsCol('${m.id}')">${m.lbl}${m.homeOnly ? ` <span style="font-family:'Oswald',sans-serif;font-size:9px;color:var(--muted);">${PS_HOME}</span>` : ''}</label>`).join('') +
@@ -527,8 +527,8 @@ async function loadPsPageData() {
         const dDiff = mine ? (defOnOffById[key] ?? defOnOffByName[lname] ?? null) : null;
         const rb = mine ? (rebPbpById[key] || rebPbpByName[lname] || {}) : {};
         const zn = zonesById[key] || {};
-        const s75 = rp.stl75 != null ? Number(rp.stl75) : null;
-        const b75 = rp.blk75 != null ? Number(rp.blk75) : null;
+        const s100 = rp.stl100 != null ? Number(rp.stl100) : null;
+        const b100 = rp.blk100 != null ? Number(rp.blk100) : null;
         const minShare = (min > 0 && tmMin > 0) ? (min / (tmMin / 5)) : 0;
         const pctReb = (minShare > 0 && tmReb > 0) ? (100 * reb) / (minShare * tmReb) : null;
         const pctFga = (minShare > 0 && tmFga > 0) ? (100 * fga) / (minShare * tmFga) : null;
@@ -552,7 +552,7 @@ async function loadPsPageData() {
           rebOnOff: rb.rebOnOff ?? null,
           pctFga, pct3Pa, pctFta, pctTov,
           offScripts: null,
-          stocks75: (s75 != null && b75 != null) ? (s75 + b75) : null,
+          stocks100: (s100 != null && b100 != null) ? (s100 + b100) : null,
           stlPct: rateOf(stl, oppPoss),
           blkPct: rateOf(blk, opp2Pa),
           defOnOff: dDiff,
@@ -566,16 +566,16 @@ async function loadPsPageData() {
           fg2AstdPct: ac ? (ac.fg2AstdPct ?? null) : (rp.fg2AstdPct ?? null),
           fg3AstdPct: ac ? (ac.fg3AstdPct ?? null) : (rp.fg3AstdPct ?? null),
           unastPts: ac ? (ac.unastPts ?? null) : null,
-          unastPts75: ac ? ((ac.unastPts != null && poss > 0) ? (ac.unastPts / poss) * 75 : null) : (rp.unastPts75 ?? null),
+          unastPts100: ac ? ((ac.unastPts != null && poss > 0) ? (ac.unastPts / poss) * 100 : null) : (rp.unastPts100 ?? null),
           name: rp.name || '', team: ab, gp, min, mpg, poss,
           efg, tovPct, dre,
           astTo: tov > 0 ? (ast / tov) : (ast > 0 ? ast : null),
           astPct: (min > 0 && tmMin > 0 && tmFgm > 0) ? Math.max(0, Math.min(100, (100 * ast) / Math.max(1, ((min / (tmMin / 5)) * tmFgm) - fgm))) : null,
-          astUsg: (rp.ast75 != null && rp.usg != null && Number(rp.usg) > 0) ? (Number(rp.ast75) / Number(rp.usg)) : null,
-          pts75: rp.pts75 != null ? Number(rp.pts75) : null, reb75: rp.reb75 != null ? Number(rp.reb75) : null, oreb75: rp.oreb75 != null ? Number(rp.oreb75) : null,
-          dreb75: rp.dreb75 != null ? Number(rp.dreb75) : null,
-          ast75: rp.ast75 != null ? Number(rp.ast75) : null, tov75: rp.tov75 != null ? Number(rp.tov75) : null,
-          stl75: rp.stl75 != null ? Number(rp.stl75) : null, blk75: rp.blk75 != null ? Number(rp.blk75) : null,
+          astUsg: (rp.ast100 != null && rp.usg != null && Number(rp.usg) > 0) ? (Number(rp.ast100) / Number(rp.usg)) : null,
+          pts100: rp.pts100 != null ? Number(rp.pts100) : null, reb100: rp.reb100 != null ? Number(rp.reb100) : null, oreb100: rp.oreb100 != null ? Number(rp.oreb100) : null,
+          dreb100: rp.dreb100 != null ? Number(rp.dreb100) : null,
+          ast100: rp.ast100 != null ? Number(rp.ast100) : null, tov100: rp.tov100 != null ? Number(rp.tov100) : null,
+          stl100: rp.stl100 != null ? Number(rp.stl100) : null, blk100: rp.blk100 != null ? Number(rp.blk100) : null,
           tsPct: rp.tsPct != null ? Number(rp.tsPct) : null, fg2Pct: rp.fg2Pct != null ? Number(rp.fg2Pct) : null,
           fg3Pct: rp.fg3Pct != null ? Number(rp.fg3Pct) : null, threePar: rp.threePar != null ? Number(rp.threePar) : null,
           ftr: rp.ftr != null ? Number(rp.ftr) : null, ftPct: (rp.ftPct != null ? Number(rp.ftPct) : (Number(rp.fta || 0) > 0 ? (Number(rp.ftm || 0) / Number(rp.fta)) * 100 : null)), usg: rp.usg != null ? Number(rp.usg) : null,
@@ -691,16 +691,16 @@ async function loadPsPageData() {
         const totZoneA = Object.values(m.zones).reduce((s, z) => s + z.a, 0);
 
         row.poss = Math.round(sidePoss);
-        if (row.unastPts != null) row.unastPts75 = (row.unastPts / sidePoss) * 75;
-        row.pts75 = (m.pts / sidePoss) * 75;
-        row.reb75 = (m.reb / sidePoss) * 75;
-        row.oreb75 = (m.oreb > 0) ? (m.oreb / sidePoss) * 75 : (row.oreb75 ?? 0);
-        row.dreb75 = (m.dreb > 0) ? (m.dreb / sidePoss) * 75 : (row.dreb75 ?? 0);
-        row.ast75 = (m.ast / sidePoss) * 75;
-        row.tov75 = (m.tov / sidePoss) * 75;
-        row.stl75 = (m.stl / sidePoss) * 75;
-        row.blk75 = (m.blk / sidePoss) * 75;
-        row.stocks75 = row.stl75 + row.blk75;
+        if (row.unastPts != null) row.unastPts100 = (row.unastPts / sidePoss) * 100;
+        row.pts100 = (m.pts / sidePoss) * 100;
+        row.reb100 = (m.reb / sidePoss) * 100;
+        row.oreb100 = (m.oreb > 0) ? (m.oreb / sidePoss) * 100 : (row.oreb100 ?? 0);
+        row.dreb100 = (m.dreb > 0) ? (m.dreb / sidePoss) * 100 : (row.dreb100 ?? 0);
+        row.ast100 = (m.ast / sidePoss) * 100;
+        row.tov100 = (m.tov / sidePoss) * 100;
+        row.stl100 = (m.stl / sidePoss) * 100;
+        row.blk100 = (m.blk / sidePoss) * 100;
+        row.stocks100 = row.stl100 + row.blk100;
         row.tsPct = (m.fga + 0.44 * m.fta) > 0 ? (m.pts / (2 * (m.fga + 0.44 * m.fta))) * 100 : null;
         row.efg = m.fga > 0 ? ((m.fgm + 0.5 * m.fg3m) / m.fga) * 100 : null;
         row.fg2Pct = fg2a > 0 ? (fg2m / fg2a) * 100 : null;
@@ -716,7 +716,7 @@ async function loadPsPageData() {
         row.tovPct = (m.fga + 0.44 * m.fta + m.tov) > 0 ? (m.tov / (m.fga + 0.44 * m.fta + m.tov)) * 100 : null;
         row.astTo = m.tov > 0 ? (m.ast / m.tov) : (m.ast > 0 ? m.ast : null);
         row.astPct = Math.max(0, Math.min(100, (100 * m.ast) / Math.max(1, m.onFgm - m.fgm)));
-        row.astUsg = row.usg > 0 ? (row.ast75 / row.usg) : null;
+        row.astUsg = row.usg > 0 ? (row.ast100 / row.usg) : null;
         row.dre = (100 / sidePoss) * (0.792 * m.pts - 0.719 * m.fga - 0.299 * m.fta + 0.145 * m.reb + 0.369 * m.ast + 1.662 * m.stl + 0.696 * m.blk - 0.844 * m.tov);
         if (totZoneA > 0) {
           row.rimFreq = (m.zones.rim.a / totZoneA) * 100; row.rimPct = m.zones.rim.a > 0 ? (m.zones.rim.m / m.zones.rim.a) * 100 : null;
@@ -836,7 +836,7 @@ function renderPsPageTable() {
     ? `${count} Hover a number for its percentile among the ${_psPctPool.toLocaleString()} ${SITE.league.short} players with at least ${share}% of their team's minutes.`
     : '';
   document.getElementById('psFootnote').innerHTML = _psRows.length
-    ? `Games against ${SITE.league.short} teams only. Per-75 numbers are per 75 possessions the player was on the floor for. OREB%, DREB%, STL% and BLK% take a player's share of his team's minutes as his share of the chances. ${esc(SITE.team.school)}'s rows are recounted from its play-by-play, so they follow the Low-Lev (garbage time) switch; other teams' rows are full-season totals.`
+    ? `Games against ${SITE.league.short} teams only. Per-100 numbers are per 100 possessions the player was on the floor for. OREB%, DREB%, STL% and BLK% take a player's share of his team's minutes as his share of the chances. ${esc(SITE.team.school)}'s rows are recounted from its play-by-play, so they follow the Low-Lev (garbage time) switch; other teams' rows are full-season totals.`
     : '';
 }
 (function buildPsSeasonButtons() {

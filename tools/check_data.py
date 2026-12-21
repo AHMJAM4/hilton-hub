@@ -16,6 +16,8 @@ They are built by different steps, so they can be held against each other:
    and a player's season line equals the sum of his game lines.
 5. No team's shot zones hold more three-point attempts than its box scores
    (the sign of plays counted twice or twos filed as threes).
+6. A player's per-possession numbers are per 100 possessions, the base the
+   pages print, and each one equals his count over his possessions.
 
 Exits with an error when a check fails, so it can guard a scheduled run.
 ``--detail`` lists every count of check 2 next to the box score.
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -49,6 +52,10 @@ MUST_MATCH = ("offPoss", "defPoss")
 EXTRA_THREES = 8        # zone threes over box threes before it is a failure; the two are entered separately
 PLAYER_SUMS = {"pts": "pts", "fgm": "fgm", "fga": "fga", "fg3m": "fg3m", "fg3a": "fg3a", "ftm": "ftm", "fta": "fta",
                "oreb": "oreb", "dreb": "dreb", "ast": "ast", "stl": "stl", "blk": "blk", "tov": "tov"}
+RATE_BASE = 100         # the pages read pts100, reb100 and so on, and label them per 100 possessions
+RATE_ROUNDING = 0.0005  # rates keep three decimals, so that ranking players on them is not decided by rounding
+RATE_COUNTS = ("pts", "reb", "oreb", "dreb", "ast", "tov", "stl", "blk")
+RATE_FIELD = re.compile(r"^(%s|unastPts)(\d+)$" % "|".join(RATE_COUNTS))
 
 
 def load(folder: Path, name: str):
@@ -287,6 +294,40 @@ def check_league(folder: Path, season: str, parsed: dict) -> list[str]:
     return failures
 
 
+def check_rates(folder: Path, season: str) -> list[str]:
+    league = load(folder, f"league_lite_shots_{season}.json")
+    base = league["meta"].get("per")
+    if base != RATE_BASE:
+        return [f"rates: the league file is per {base} possessions, the pages print per {RATE_BASE}"]
+    failures, values, off = [], 0, 0
+    for team in league["teams"]:
+        for player in team["rosterStats"]:
+            other = sorted(k for k in player if (m := RATE_FIELD.match(k)) and int(m.group(2)) != base)
+            if other:
+                off += 1
+                if off <= 5:
+                    failures.append(f'rates: {player["name"]} ({team["abbrev"]}) carries {", ".join(other)}')
+                continue
+            poss = player.get("poss")
+            if not poss:
+                continue        # too few possessions to round to one; nothing to hold the rate against
+            for stat in RATE_COUNTS:
+                rate = player.get(f"{stat}{base}")
+                # The file keeps possessions as a whole number, so the rate may sit
+                # anywhere the half possession either way allows, plus its own rounding.
+                low, high = base * player[stat] / (poss + 0.5), base * player[stat] / (poss - 0.5)
+                values += 1
+                if rate is None or not low - RATE_ROUNDING - 1e-9 <= rate <= high + RATE_ROUNDING + 1e-9:
+                    off += 1
+                    if off <= 5:
+                        failures.append(f'rates: {player["name"]} ({team["abbrev"]}) {stat} per {base} is {rate}, '
+                                        f"with {player[stat]} in {poss} possessions")
+    if off > 5:
+        failures.append(f"rates: {off} player lines are off in all")
+    print(f"rates: per {base} possessions; {values} player rates equal the count over the possessions on the floor")
+    return failures
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data", type=Path, default=config.SITE_DATA, help="the site's data folder")
@@ -301,6 +342,7 @@ def main() -> None:
         *check_game_log(args.data, args.season, parsed),
         *check_league(args.data, args.season, parsed),
         *check_zones(args.data, args.season),
+        *check_rates(args.data, args.season),
     ]
     for line in failures:
         print("FAIL", line)
