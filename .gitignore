@@ -15,3 +15,7 @@ tools/shots/
 
 # Single-file page copies made by tools/make_preview.py
 preview/
+
+# Optional columns from the staff's own files, written by tools/staff_columns.py.
+# They are internal numbers and stay off GitHub.
+site/data/staff_columns_*.json

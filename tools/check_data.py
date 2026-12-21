@@ -23,6 +23,10 @@ They are built by different steps, so they can be held against each other:
    State's rates equal the ones its own records give; every team's positions
    average 3 and its box plus-minus adds up to its rating; and the percentiles
    run from 0 to 100 and average 50 over the players they rank.
+8. When the staff's own columns are there (staff_columns_<season>.json, which
+   is optional and not in the repository), every row belongs to a pool player,
+   the column names are ones the board accepts, and the percentiles equal a
+   recount among rotation players at the same position.
 
 Exits with an error when a check fails, so it can guard a scheduled run.
 ``--detail`` lists every count of check 2 next to the box score.
@@ -30,6 +34,7 @@ Exits with an error when a check fails, so it can guard a scheduled run.
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import re
 import sys
@@ -526,6 +531,64 @@ def check_pool(folder: Path, season: str, parsed: dict) -> list[str]:
     return failures
 
 
+def check_staff(folder: Path, season: str) -> list[str]:
+    """The staff's own columns are optional. When the file is there it has to fit the pool it lies over."""
+    path = folder / f"staff_columns_{season}.json"
+    if not path.exists():
+        print("staff columns: no file, so the board shows the public columns alone")
+        return []
+    staff = load(folder, path.name)
+    pool = load(folder, f"portal_pool_{season}.json")
+    rows = {row["id"]: row for row in (dict(zip(pool["fields"], line)) for line in pool["players"])}
+    columns, values, ranks = staff["columns"], staff["players"], staff["pct"]
+    failures = []
+    if staff["season"] != pool["season"]:
+        failures.append(f'staff columns: the file is for {staff["season"]} and the pool for {pool["season"]}')
+    names = [column["id"] for column in columns]
+    if (len(set(names)) != len(names) or sum(1 for column in columns if column["main"]) > 1
+            or not all(re.fullmatch(r"staff_[a-z0-9_]+", name) and name not in pool["fields"] for name in names)):
+        failures.append("staff columns: the column names must differ, start with staff_ and mark one main column at most")
+    strangers = [player for player in values if player not in rows]
+    if strangers or set(ranks) != set(values):
+        failures.append(f"staff columns: {len(strangers)} rows are for players the pool does not hold, "
+                        f"and {len(set(ranks) ^ set(values))} rows have numbers or percentiles but not both")
+    if any(len(line) != len(columns) for line in list(values.values()) + list(ranks.values())):
+        failures.append("staff columns: a row does not have one number for every column")
+        return failures
+
+    compared = off = 0
+    for at, column in enumerate(columns):
+        pools = defaultdict(list)
+        for player, line in values.items():
+            row = rows.get(player)
+            if row and row["q"] and row["pos"] and line[at] is not None:
+                pools[row["pos"]].append(line[at])
+        for ranked in pools.values():
+            ranked.sort()
+        for player, line in values.items():
+            row, have = rows.get(player), ranks.get(player, [None] * len(columns))[at]
+            ranked = pools.get(row["pos"], []) if row else []
+            want = None
+            if line[at] is not None and len(ranked) >= 2:
+                below = bisect.bisect_left(ranked, line[at])
+                level = bisect.bisect_right(ranked, line[at]) - below
+                place = 100 * (below + 0.5 * level) / len(ranked)
+                want = int(round(100 - place if column.get("lowerIsBetter") else place))
+            compared += 1
+            off += have != want
+    if off:
+        failures.append(f"staff columns: {off} of {compared} percentiles differ from a recount. "
+                        "Run python -m pipeline.staff_columns again: the pool has changed since the file was written")
+    rotation = [row for row in rows.values() if row["q"]]
+    covered = sum(1 for row in rotation if row["id"] in values)
+    if staff["match"]["rotation"] != len(rotation) or staff["match"]["rotationWithValue"] != covered:
+        failures.append(f'staff columns: the file says {staff["match"]["rotationWithValue"]} of {staff["match"]["rotation"]} '
+                        f"rotation players have a number, a recount gives {covered} of {len(rotation)}")
+    print(f"staff columns: {len(columns)} columns for {len(values)} pool players; {compared - off} of {compared} percentiles "
+          f"equal a recount; {covered} of {len(rotation)} rotation players have a number")
+    return failures
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data", type=Path, default=config.SITE_DATA, help="the site's data folder")
@@ -542,6 +605,7 @@ def main() -> None:
         *check_zones(args.data, args.season),
         *check_rates(args.data, args.season),
         *check_pool(args.data, args.season, parsed),
+        *check_staff(args.data, args.season),
     ]
     for line in failures:
         print("FAIL", line)

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import (build_game_log, build_league, build_lineups, build_pool, build_roster, build_schedule,
                build_shot_charts, build_team_data, build_team_stats, config, hoopr_fetch, season as season_mod,
-               source)
+               source, staff_columns)
 
 # Parts of the site this pipeline does not fill yet, each with the pages it
 # leaves empty. Those pages say so in a note; take an entry out when its step
@@ -93,6 +93,9 @@ def main() -> None:
     print("portal pool: " + ", ".join(
         f'{group["players"]} {group["label"].lower()} players on {group["teams"]} teams'
         for key, group in pool["payload"]["meta"]["groups"].items() if key != "own"))
+    # The staff's own columns lie over the pool, so they are matched to it again after every rebuild.
+    if staff_columns.SETTINGS.is_file():
+        print("staff columns: " + staff_columns.build(staff_columns.SETTINGS, args.out, config.SEASON_LABEL)["lines"][0])
     team_stats = build_team_stats.build(args.out, season)
     own = season.ratings.loc[config.TEAM_ID] if config.TEAM_ID in season.ratings.index else None
     print(f'team splits: {team_stats["payload"]["meta"]["teams"]} teams'
