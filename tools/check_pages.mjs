@@ -14,7 +14,7 @@ const outDir = process.argv[3] || 'shots';
 const PAGES = [
   'index.html', 'inseason.html', 'boxscore.html', 'report.html', 'lineupstudies.html',
   'shotcharts.html', 'team.html?team=ISU', 'playerstats.html', 'player.html', 'compare.html',
-  'blindrank.html', 'rankings.html', 'transactions.html'
+  'blindrank.html', 'rankings.html', 'transactions.html', 'portal.html'
 ];
 const CHROME = process.env.CHROME_PATH || [
   '/usr/bin/google-chrome',

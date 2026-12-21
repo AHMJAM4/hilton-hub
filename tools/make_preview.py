@@ -35,6 +35,7 @@ OUTPUT_NAMES = {
     "index.html": "hilton-hub-offseason-board.html",
     "inseason.html": "hilton-hub-inseason.html",
     "shotcharts.html": "hilton-hub-shot-charts.html",
+    "portal.html": "hilton-hub-portal-board.html",
 }
 
 STYLESHEET = re.compile(r"<link\b[^>]*>", re.I)
