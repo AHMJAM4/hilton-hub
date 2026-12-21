@@ -16,19 +16,27 @@
   .tm-card { border:1px solid var(--border); padding:7px 9px; background:var(--bg); }
   .tm-card-title { font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; color:var(--ink); margin-bottom:3px; }
   .tm-card-sub { font-size:10px; font-weight:600; color:var(--dim); margin-bottom:6px; }
-  .tm-shot-wrap { display:flex; gap:8px; align-items:flex-start; }
-  .tm-svg-box { flex:0 0 46%; max-width:280px; }
-  .tm-tbl-box { flex:1; min-width:0; overflow-x:auto; }
+  .tm-shot-sub { font-size:12px; line-height:1.35; }
+  /* The court gets the width it needs to be read, up to what fits the window's height. The zone table sits beside it on a wide screen and under it on a laptop. */
+  .tm-shot-wrap { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 14px; align-items:flex-start; }
+  .tm-svg-box { flex:1 1 420px; min-width:0; max-width:clamp(400px, 64vh, 520px); }
+  .tm-tbl-box { flex:1 1 360px; min-width:0; overflow-x:auto; }
+  .tm-zone-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+  .tm-zone-tbl th, .tm-zone-tbl td { padding:3px 5px; border-bottom:1px solid var(--border); text-align:right; }
+  .tm-zone-tbl th:first-child, .tm-zone-tbl td:first-child { text-align:left; }
+  .tm-zone-tbl thead tr { background:var(--surface); color:var(--muted); font-family:'Oswald',sans-serif; }
   .rot-game { border-top:1px solid var(--border); padding-top:5px; margin-top:5px; }
   .rot-row { display:flex; align-items:center; gap:6px; margin-bottom:2px; font-size:9.5px; }
   .rot-pname { width:105px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
   .rot-track { flex:1; height:10px; background:var(--surface); border:1px solid var(--border); position:relative; }
   .rot-bar { position:absolute; top:0; bottom:0; background:var(--primary); opacity:0.85; }
-  @media (max-width: 1050px) { .tm-grid-2, .tm-shot-wrap { grid-template-columns:1fr; flex-direction:column; } }
+  @media (max-width: 1050px) { .tm-grid-2 { grid-template-columns:1fr; } }
 </style>
   <link rel="stylesheet" href="css/mobile.css?v=1">
+<link rel="stylesheet" href="css/zone-chart.css?v=1">
 <link rel="stylesheet" href="css/theme.css">
 <script src="js/site-config.js"></script>
+<script src="js/zone-chart.js?v=1"></script>
 </head>
 <body>
 <div class="tm-head">
@@ -55,28 +63,6 @@ function normName(s) {
     .join(' ');
 }
 
-const ZONES_CFG = {
-  "Restricted Area":        { lx: 0,    ly: 18,  path: "M -40 -47.5 L -40 0 A 40 40 0 0 0 40 0 L 40 -47.5 Z" },
-  "Paint (Non-RA)":         { lx: 0,    ly: 98,  path: "M -80 -47.5 L -80 142.5 L 80 142.5 L 80 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 1 -40 0 L -40 -47.5 Z" },
-  "Left Baseline Mid":      { lx: -145, ly: 20,  path: "M -220 -47.5 L -80 -47.5 L -80 85 L -220 85 Z" },
-  "Right Baseline Mid":     { lx: 145,  ly: 20,  path: "M 80 -47.5 L 220 -47.5 L 220 85 L 80 85 Z" },
-  "Left Elbow / Wing Mid":  { lx: -135, ly: 145, path: "M -220 85 L -80 85 L -80 142.5 L -75 225 L -165 170 A 237.5 237.5 0 0 1 -220 92.5 Z" },
-  "Right Elbow / Wing Mid": { lx: 135,  ly: 145, path: "M 80 85 L 220 85 L 220 92.5 A 237.5 237.5 0 0 1 165 170 L 75 225 L 80 142.5 Z" },
-  "Center Mid-Range":       { lx: 0,    ly: 190, path: "M -80 142.5 L 80 142.5 L 75 225 A 237.5 237.5 0 0 1 -75 225 Z" },
-  "Left Corner 3":          { lx: -235, ly: 22,  path: "M -250 -47.5 L -220 -47.5 L -220 92.5 L -250 92.5 Z" },
-  "Right Corner 3":         { lx: 235,  ly: 22,  path: "M 220 -47.5 L 250 -47.5 L 250 92.5 L 220 92.5 Z" },
-  "Left Wing 3":            { lx: -175, ly: 255, path: "M -250 92.5 L -220 92.5 A 237.5 237.5 0 0 0 -165 170 L -85 222 L -115 422.5 L -250 422.5 Z" },
-  "Right Wing 3":           { lx: 175,  ly: 255, path: "M 220 92.5 L 250 92.5 L 250 422.5 L 115 422.5 L 85 222 L 165 170 A 237.5 237.5 0 0 0 220 92.5 Z" },
-  "Center / Top 3":         { lx: 0,    ly: 300, path: "M -85 222 A 237.5 237.5 0 0 0 85 222 L 115 422.5 L -115 422.5 Z" }
-};
-function getHeatColor(diff, isDef) {
-  const d = isDef ? -diff : diff;
-  if (d >= 5) return { fill: '#D81F2A', txt: '#FFFFFF' };
-  if (d >= 2) return { fill: '#F07D7B', txt: '#111111' };
-  if (d > -2) return { fill: '#EAECEF', txt: '#111111' };
-  if (d > -5) return { fill: '#7BAFD4', txt: '#111111' };
-  return { fill: '#004B8D', txt: '#FFFFFF' };
-}
 function switchTeam(val) {
   const url = new URL(window.location); url.searchParams.set('team', val); window.history.replaceState({}, '', url); loadTeamProfile();
 }
@@ -85,21 +71,22 @@ function buildCourtCard(title, zonesObj, lgZones, statsObj, isDef) {
   Object.values(zonesObj || {}).forEach(pair => { totA += (pair.slice(1, 2).pop() || 0); });
   const s = statsObj || {};
   const subLine = `2PT: <b>${s.fg2Pct ?? '—'}%</b> · 3PT: <b>${s.fg3Pct ?? '—'}%</b> · TS%: <b>${s.tsPct ?? '—'}%</b> · 3PAr: <b>${s.threePar ?? '—'}%</b> · FTr: <b>${s.ftr ?? '—'}%</b> · TOV%: <b>${s.tovPct ?? '—'}%</b>`;
-  let poly = '', lbl = '', rows = '';
-  Object.entries(ZONES_CFG).forEach(([z, cfg]) => {
+  const chartZones = new Array();
+  let rows = '';
+  SITE.zoneChart.leagueZones.forEach(cfg => {
+    const z = cfg.name;
     const pair = (zonesObj && zonesObj[z]) ? zonesObj[z] : new Array(0, 0);
     const lpair = (lgZones && lgZones[z]) ? lgZones[z] : new Array(0, 0);
     const m = pair.slice(0, 1).pop() || 0, a = pair.slice(1, 2).pop() || 0, lm = lpair.slice(0, 1).pop() || 0, la = lpair.slice(1, 2).pop() || 0;
     const pct = a > 0 ? (m / a) * 100 : 0, lgPct = la > 0 ? (lm / la) * 100 : 40, diff = a > 0 ? (pct - lgPct) : 0, share = totA > 0 ? (a / totA) * 100 : 0;
-    const c = a > 0 ? getHeatColor(diff, isDef) : { fill: '#F4F4F4', txt: '#888' }, isCorner = z.includes('Corner');
-    poly += `<path d="${cfg.path}" fill="${c.fill}" stroke="#FFFFFF" stroke-width="1.5"/>`;
-    lbl += `<g transform="translate(${cfg.lx},${cfg.ly})" pointer-events="none"><text x="0" y="-3" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${isCorner ? 12 : 15}" font-weight="700" fill="${c.txt}">${a ? pct.toFixed(1)+'%' : '—'}</text><text x="0" y="9" text-anchor="middle" font-family="Oswald,sans-serif" font-size="${isCorner ? 9 : 10.5}" font-weight="600" fill="${c.txt}">${isCorner ? share.toFixed(0)+'% sh' : m+'/'+a+' ('+share.toFixed(0)+'%)'}</text></g>`;
+    // The map colours a zone by how the team does there: on defence a low number is the good one.
+    chartZones.push({ name: z, d: cfg.d, lx: cfg.lx, ly: cfg.ly, edge: cfg.edge, made: m, att: a, share, bench: la > 0 ? lgPct : null, rel: a > 0 ? (isDef ? -diff : diff) : null });
     const dGood = isDef ? (diff <= -2) : (diff >= 2), dBad = isDef ? (diff >= 2) : (diff <= -2);
     const dCol = dGood ? 'var(--green)' : (dBad ? 'var(--red)' : 'var(--dim)');
-    rows += `<tr><td style="padding:2px 4px;border-bottom:1px solid var(--border);font-weight:600;">${z}</td><td style="padding:2px 4px;border-bottom:1px solid var(--border);text-align:right;">${m}-${a}</td><td style="padding:2px 4px;border-bottom:1px solid var(--border);text-align:right;font-weight:700;">${a ? pct.toFixed(1)+'%' : '—'}</td><td style="padding:2px 4px;border-bottom:1px solid var(--border);text-align:right;">${share.toFixed(1)}%</td><td style="padding:2px 4px;border-bottom:1px solid var(--border);text-align:right;color:${dCol};font-weight:700;">${a ? (diff>=0?'+':'')+diff.toFixed(1)+'%' : '—'}</td></tr>`;
+    rows += `<tr><td style="font-weight:600;">${z}</td><td>${m}-${a}</td><td style="font-weight:700;">${a ? pct.toFixed(1)+'%' : '—'}</td><td>${share.toFixed(1)}%</td><td style="color:${dCol};font-weight:700;">${a ? (diff>=0?'+':'')+diff.toFixed(1)+'%' : '—'}</td></tr>`;
   });
-  const court = `<g fill="none" stroke="#222" stroke-width="1.5"><rect x="-250" y="-47.5" width="500" height="470"/><rect x="-80" y="-47.5" width="160" height="190"/><circle cx="0" cy="142.5" r="60"/><path d="M -220 -47.5 L -220 92.5 A 237.5 237.5 0 0 0 220 92.5 L 220 -47.5"/><circle cx="0" cy="0" r="7.5" stroke="#D81F2A" stroke-width="2"/></g>`;
-  return `<div class="tm-card"><div class="tm-card-title">${title}</div><div class="tm-card-sub">${subLine}</div><div class="tm-shot-wrap"><div class="tm-svg-box"><svg viewBox="-250 -47.5 500 470" style="width:100%;height:auto;display:block;border:1px solid var(--border);background:#FAFAFA;">${poly}${court}${lbl}</svg></div><div class="tm-tbl-box"><table style="width:100%;border-collapse:collapse;font-size:10px;"><thead><tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;"><th style="padding:2px 4px;text-align:left;border-bottom:1px solid var(--border);">Zone</th><th style="padding:2px 4px;text-align:right;border-bottom:1px solid var(--border);">FGM-FGA</th><th style="padding:2px 4px;text-align:right;border-bottom:1px solid var(--border);">FG%</th><th style="padding:2px 4px;text-align:right;border-bottom:1px solid var(--border);">Share%</th><th style="padding:2px 4px;text-align:right;border-bottom:1px solid var(--border);">vs LG</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+  const chart = SITE.zoneChart.render({ zones: chartZones, cuts: { near: 2, far: 5 }, isDef, decimals: 1, basis: SITE.league.short + ' average', title });
+  return `<div class="tm-card"><div class="tm-card-title">${title}</div><div class="tm-card-sub tm-shot-sub">${subLine}</div><div class="tm-shot-wrap"><div class="tm-svg-box">${chart}</div><div class="tm-tbl-box"><table class="tm-zone-tbl"><thead><tr><th>Zone</th><th>FGM-FGA</th><th>FG%</th><th>Share%</th><th>vs LG</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
 }
 
 function buildInsightsAndTov(active, lgZ, allTeams) {
@@ -162,7 +149,7 @@ function buildInsightsAndTov(active, lgZ, allTeams) {
 
   // 4. Offensive Hot Zone & Defensive Vulnerability with exact 31-team zone percentiles
   let bestOff = null, worstDef = null;
-  Object.entries(ZONES_CFG).forEach(([z]) => {
+  SITE.zoneChart.leagueZones.forEach(({ name: z }) => {
     const op = (active.zones && active.zones[z]) ? active.zones[z] : new Array(0, 0);
     const dp = (active.defZones && active.defZones[z]) ? active.defZones[z] : new Array(0, 0);
     const lp = (lgZ && lgZ[z]) ? lgZ[z] : new Array(0, 0);

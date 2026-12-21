@@ -5861,19 +5861,29 @@ async function renderInlineShotCharts() {
     const poss = (sc.poss || new Array()).filter(p => _inlineScSpan === 'season' || gidSet.has(String(p.gid || '').trim()));
 
     const ZONE_POLYS = new Array(
-      { k: 'c3_l',   d: 'M 0 0 L 30 0 L 30 140 L 0 140 Z', lx: 15, ly: 76, avg: 0.375 },
-      { k: 'c3_r',   d: 'M 470 0 L 500 0 L 500 140 L 470 140 Z', lx: 485, ly: 76, avg: 0.375 },
-      { k: 'w3_l',   d: 'M 0 140 L 30 140 A 237.5 237.5 0 0 0 185 280 L 90 385 L 0 385 Z', lx: 82, ly: 292, avg: 0.355 },
-      { k: 'ab3_c',  d: 'M 185 280 A 237.5 237.5 0 0 0 315 280 L 410 385 L 90 385 Z', lx: 250, ly: 334, avg: 0.355 },
-      { k: 'w3_r',   d: 'M 470 140 L 500 140 L 500 385 L 410 385 L 315 280 A 237.5 237.5 0 0 0 470 140 Z', lx: 418, ly: 292, avg: 0.355 },
-      { k: 'mid_l',  d: 'M 30 0 L 170 0 L 170 140 L 30 140 Z', lx: 100, ly: 76, avg: 0.395 },
-      { k: 'mid_r',  d: 'M 330 0 L 470 0 L 470 140 L 330 140 Z', lx: 400, ly: 76, avg: 0.395 },
-      { k: 'mid_bl', d: 'M 30 140 L 170 140 L 170 190 L 198 228 L 185 280 A 237.5 237.5 0 0 1 30 140 Z', lx: 118, ly: 205, avg: 0.395 },
-      { k: 'mid_bc', d: 'M 198 228 L 302 228 L 315 280 A 237.5 237.5 0 0 1 185 280 Z', lx: 250, ly: 256, avg: 0.405 },
-      { k: 'mid_br', d: 'M 330 140 L 470 140 A 237.5 237.5 0 0 1 315 280 L 302 228 L 330 190 Z', lx: 382, ly: 205, avg: 0.395 },
-      { k: 'paint',  d: 'M 170 0 L 330 0 L 330 190 L 302 228 L 198 228 L 170 190 Z', lx: 250, ly: 158, avg: 0.425 },
-      { k: 'rim',    d: 'M 205 0 L 295 0 L 295 52 A 45 45 0 0 1 205 52 Z', lx: 250, ly: 52, avg: 0.635 }
+      // lx, ly: where the zone's numbers are centred. A corner is too narrow to hold
+      // them, so its label sits on the sideline (edge) with half of it in the margin.
+      { k: 'c3_l',   d: 'M 0 0 L 30 0 L 30 140 L 0 140 Z', edge: 'left', ly: 70, avg: 0.375 },
+      { k: 'c3_r',   d: 'M 470 0 L 500 0 L 500 140 L 470 140 Z', edge: 'right', ly: 70, avg: 0.375 },
+      { k: 'w3_l',   d: 'M 0 140 L 30 140 A 237.5 237.5 0 0 0 185 280 L 90 385 L 0 385 Z', lx: 72, ly: 300, avg: 0.355 },
+      { k: 'ab3_c',  d: 'M 185 280 A 237.5 237.5 0 0 0 315 280 L 410 385 L 90 385 Z', lx: 250, ly: 340, avg: 0.355 },
+      { k: 'w3_r',   d: 'M 470 140 L 500 140 L 500 385 L 410 385 L 315 280 A 237.5 237.5 0 0 0 470 140 Z', lx: 428, ly: 300, avg: 0.355 },
+      { k: 'mid_l',  d: 'M 30 0 L 170 0 L 170 140 L 30 140 Z', lx: 100, ly: 70, avg: 0.395 },
+      { k: 'mid_r',  d: 'M 330 0 L 470 0 L 470 140 L 330 140 Z', lx: 400, ly: 70, avg: 0.395 },
+      { k: 'mid_bl', d: 'M 30 140 L 170 140 L 170 190 L 198 228 L 185 280 A 237.5 237.5 0 0 1 30 140 Z', lx: 112, ly: 198, avg: 0.395 },
+      { k: 'mid_bc', d: 'M 198 228 L 302 228 L 315 280 A 237.5 237.5 0 0 1 185 280 Z', lx: 250, ly: 259, avg: 0.405 },
+      { k: 'mid_br', d: 'M 330 140 L 470 140 A 237.5 237.5 0 0 1 315 280 L 302 228 L 330 190 Z', lx: 388, ly: 198, avg: 0.395 },
+      { k: 'paint',  d: 'M 170 0 L 330 0 L 330 190 L 302 228 L 198 228 L 170 190 Z', lx: 250, ly: 160, avg: 0.425 },
+      { k: 'rim',    d: 'M 205 0 L 295 0 L 295 52 A 45 45 0 0 1 205 52 Z', lx: 250, ly: 21, avg: 0.635 }
     );
+    // This drawing's own court lines: baseline along y = 0, basket at 250,52.
+    const ZONE_COURT = '<rect class="zc-edge" x="0" y="0" width="500" height="385"/>'
+      + '<rect x="170" y="0" width="160" height="190"/>'
+      + '<circle cx="250" cy="190" r="60"/>'
+      + '<path d="M 30 0 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 0"/>'
+      + '<path d="M 210 52 A 40 40 0 0 0 290 52"/>'
+      + '<line class="zc-rim" x1="220" y1="40" x2="280" y2="40"/>'
+      + '<circle class="zc-rim" cx="250" cy="52" r="8"/>';
     // The averages above came from the G League. When the pipeline supplies this season's
     // Division I field goal percentage by zone (shot_charts.zoneBench), use those.
     const ZONE_BENCH_NAME = {
@@ -5938,66 +5948,27 @@ async function renderInlineShotCharts() {
         if (Number(s.made) === 1) byZ[zk].m++;
       });
 
-      const ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('viewBox', '0 0 500 385');
-      svg.style.cssText = 'width:100%;height:auto;border:1px solid #94a3b8;background:#f4f4f4;display:block;';
-
-      const addEl = (tag, attrs) => {
-        const node = document.createElementNS(ns, tag);
-        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
-        svg.appendChild(node);
-        return node;
-      };
-
-      const zoneStyle = (st, avg) => {
-        if (!st.a) return { fill: '#f1f5f9', dark: false };
-        const diff = (st.m / st.a) - avg;
-        const rel = side === 'def' ? -diff : diff;
-        if (rel >= 0.06) return { fill: '#22a559', dark: true };
-        if (rel >= 0.02) return { fill: '#86efac', dark: false };
-        if (rel > -0.025) return { fill: '#fef08a', dark: false };
-        if (rel > -0.065) return { fill: '#fca5a5', dark: false };
-        return { fill: '#dc3545', dark: true };
-      };
-
-      ZONE_POLYS.forEach(z => {
+      // Each zone's counts and how far it sits from the Division I mark, signed so
+      // that a positive number is good for Iowa State at either end of the floor.
+      const chartZones = ZONE_POLYS.map(z => {
         const st = byZ[z.k] || { m: 0, a: 0 };
-        const sty = zoneStyle(st, z.avg);
-        addEl('path', { d: z.d, fill: sty.fill, stroke: '#ffffff', 'stroke-width': 1.5 });
+        const diff = st.a ? (st.m / st.a) - z.avg : null;
+        return {
+          name: ZONE_BENCH_NAME[z.k], d: z.d, lx: z.lx, ly: z.ly, edge: z.edge,
+          made: st.m, att: st.a, share: totA ? (st.a / totA) * 100 : 0, bench: z.avg * 100,
+          rel: diff == null ? null : (side === 'def' ? -diff : diff)
+        };
       });
-
-      addEl('rect', { x: 0, y: 0, width: 500, height: 385, fill: 'none', stroke: '#334155', 'stroke-width': 2 });
-      addEl('rect', { x: 170, y: 0, width: 160, height: 190, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.6 });
-      addEl('circle', { cx: 250, cy: 190, r: 60, fill: 'none', stroke: '#334155', 'stroke-width': 1.4 });
-      addEl('path', { d: 'M 210 52 A 40 40 0 0 0 290 52', fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4 });
-      addEl('path', { d: 'M 30 0 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 0', fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5 });
-      addEl('path', { d: 'M 30 0 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 0', fill: 'none', stroke: '#1e293b', 'stroke-width': 1.2 });
-      addEl('line', { x1: 220, y1: 40, x2: 280, y2: 40, stroke: '#ffffff', 'stroke-width': 3 });
-      addEl('circle', { cx: 250, cy: 52, r: 8, fill: 'none', stroke: '#ffffff', 'stroke-width': 2 });
-
-      ZONE_POLYS.forEach(z => {
-        const st = byZ[z.k] || { m: 0, a: 0 };
-        const sty = zoneStyle(st, z.avg);
-        const pct = st.a ? Math.round((st.m / st.a) * 100) : 0;
-        const freq = totA ? Math.round((st.a / totA) * 100) : 0;
-        const isCorner = z.k === 'c3_l' || z.k === 'c3_r';
-        const txtCol = sty.dark ? '#ffffff' : '#0A0A0A';
-        const strokeCol = sty.dark ? '#111827' : '#ffffff';
-
-        const t1 = addEl('text', {
-          x: z.lx, y: z.ly - 2, 'text-anchor': 'middle',
-          'font-family': 'Oswald,sans-serif', 'font-size': isCorner ? '11' : '15', 'font-weight': '700',
-          fill: txtCol, stroke: strokeCol, 'stroke-width': '2.4px', 'paint-order': 'stroke', 'stroke-linejoin': 'round'
-        });
-        t1.textContent = st.a ? (pct + '%') : '0%';
-
-        const t2 = addEl('text', {
-          x: z.lx, y: z.ly + 11, 'text-anchor': 'middle',
-          'font-family': 'Oswald,sans-serif', 'font-size': isCorner ? '8' : '9.8', 'font-weight': '600',
-          fill: txtCol, stroke: strokeCol, 'stroke-width': '2px', 'paint-order': 'stroke', 'stroke-linejoin': 'round'
-        });
-        t2.textContent = st.m + '/' + st.a + ' (' + freq + '%)';
+      const chart = document.createElement('div');
+      chart.innerHTML = SITE.zoneChart.render({
+        box: [0, 0, 500, 385],
+        court: ZONE_COURT,
+        zones: chartZones,
+        cuts: { near: 0.02, far: 0.06, nearBad: 0.025, farBad: 0.065 },
+        cutScale: 100,
+        isDef: side === 'def',
+        basis: (sc.zoneBench ? SITE.league.short : 'league') + ' average',
+        title
       });
 
       const card = document.createElement('div');
@@ -6019,7 +5990,7 @@ async function renderInlineShotCharts() {
                     + 'TOV%: <b style="color:var(--ink);">' + tovPct + '%</b>';
       card.appendChild(sub);
 
-      card.appendChild(svg);
+      card.appendChild(chart);
       return card;
     };
 

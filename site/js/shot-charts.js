@@ -99,8 +99,8 @@ function buildShotTypeTableHtml(shots) {
 
   return `
     <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);">
-      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;color:var(--ink);margin-bottom:3px;">SHOT TYPE BREAKDOWN</div>
-      <table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;color:var(--ink);margin-bottom:3px;">SHOT TYPE BREAKDOWN</div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
         <thead>
           <tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;">
             <th style="padding:2px 4px;text-align:left;border-bottom:1px solid var(--border);">Shot Type</th>
@@ -723,18 +723,20 @@ const LG_ZONE_BENCH = {
 };
 
 const ZONE_SHAPES = {
-  'Left Corner 3':         { d: 'M -250 -47.5 L -220 -47.5 L -220 92.5 L -250 92.5 Z', lx: -235, ly: 25 },
-  'Right Corner 3':        { d: 'M 220 -47.5 L 250 -47.5 L 250 92.5 L 220 92.5 Z',   lx: 235,  ly: 25 },
-  'Left Wing 3':           { d: 'M -250 92.5 L -220 92.5 A 237.5 237.5 0 0 0 -85 221.5 L -165 422.5 L -250 422.5 Z', lx: -175, ly: 225 },
-  'Top of Key 3':          { d: 'M -85 221.5 A 237.5 237.5 0 0 0 85 221.5 L 165 422.5 L -165 422.5 Z',               lx: 0,    ly: 295 },
-  'Right Wing 3':          { d: 'M 85 221.5 A 237.5 237.5 0 0 0 220 92.5 L 250 92.5 L 250 422.5 L 165 422.5 Z',    lx: 175,  ly: 225 },
-  'Left Baseline Mid':     { d: 'M -220 -47.5 L -80 -47.5 L -80 92.5 L -220 92.5 Z',  lx: -150, ly: 25 },
-  'Right Baseline Mid':    { d: 'M 80 -47.5 L 220 -47.5 L 220 92.5 L 80 92.5 Z',     lx: 150,  ly: 25 },
-  'Left Elbow / Wing Mid': { d: 'M -220 92.5 L -80 92.5 L -80 142.5 L -50 142.5 L -85 221.5 A 237.5 237.5 0 0 1 -220 92.5 Z', lx: -135, ly: 145 },
-  'Top of Key Mid':        { d: 'M -50 142.5 L 50 142.5 L 85 221.5 A 237.5 237.5 0 0 1 -85 221.5 Z', lx: 0, ly: 185 },
-  'Right Elbow / Wing Mid':{ d: 'M 50 142.5 L 80 142.5 L 80 92.5 L 220 92.5 A 237.5 237.5 0 0 1 85 221.5 Z', lx: 135, ly: 145 },
-  'Paint (Non-RA)':        { d: 'M -80 -47.5 L 80 -47.5 L 80 142.5 L -80 142.5 Z',    lx: 0,    ly: 95 },
-  'Restricted Area':       { d: 'M -40 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 1 -40 0 Z', lx: 0,   ly: 12 },
+// lx, ly: where the zone's numbers are centred. A corner is too narrow to hold
+// them, so its label sits on the sideline (edge) with half of it in the margin.
+  'Left Corner 3':         { d: 'M -250 -47.5 L -220 -47.5 L -220 92.5 L -250 92.5 Z', edge: 'left',  ly: 22.5 },
+  'Right Corner 3':        { d: 'M 220 -47.5 L 250 -47.5 L 250 92.5 L 220 92.5 Z',   edge: 'right', ly: 22.5 },
+  'Left Wing 3':           { d: 'M -250 92.5 L -220 92.5 A 237.5 237.5 0 0 0 -85 221.5 L -165 422.5 L -250 422.5 Z', lx: -185, ly: 290 },
+  'Top of Key 3':          { d: 'M -85 221.5 A 237.5 237.5 0 0 0 85 221.5 L 165 422.5 L -165 422.5 Z',               lx: 0,    ly: 328 },
+  'Right Wing 3':          { d: 'M 85 221.5 A 237.5 237.5 0 0 0 220 92.5 L 250 92.5 L 250 422.5 L 165 422.5 Z',    lx: 185,  ly: 290 },
+  'Left Baseline Mid':     { d: 'M -220 -47.5 L -80 -47.5 L -80 92.5 L -220 92.5 Z',  lx: -150, ly: 22.5 },
+  'Right Baseline Mid':    { d: 'M 80 -47.5 L 220 -47.5 L 220 92.5 L 80 92.5 Z',     lx: 150,  ly: 22.5 },
+  'Left Elbow / Wing Mid': { d: 'M -220 92.5 L -80 92.5 L -80 142.5 L -50 142.5 L -85 221.5 A 237.5 237.5 0 0 1 -220 92.5 Z', lx: -140, ly: 142 },
+  'Top of Key Mid':        { d: 'M -50 142.5 L 50 142.5 L 85 221.5 A 237.5 237.5 0 0 1 -85 221.5 Z', lx: 0, ly: 180 },
+  'Right Elbow / Wing Mid':{ d: 'M 50 142.5 L 80 142.5 L 80 92.5 L 220 92.5 A 237.5 237.5 0 0 1 85 221.5 Z', lx: 140, ly: 142 },
+  'Paint (Non-RA)':        { d: 'M -80 -47.5 L 80 -47.5 L 80 142.5 L -80 142.5 Z',    lx: 0,    ly: 112 },
+  'Restricted Area':       { d: 'M -40 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 1 -40 0 Z', lx: 0,   ly: -26.5 },
 };
 
 function computeTeamBenchmarks(shots, side) {
@@ -937,22 +939,6 @@ function onShooterSelect() {
   buildRosterStrip();
   renderShotPage();
 }
-function getZoneFill(fgPct, bench, fga, sharePct, baseMode, isDef) {
-  if (fga === 0) return { fill: '#F3F4F6', text: '#6B7280' };
-  if (baseMode === 'freq') {
-    if (sharePct >= 22) return { fill: 'rgba(22, 49, 255, 0.78)', text: '#FFFFFF' };
-    if (sharePct >= 12) return { fill: 'rgba(22, 49, 255, 0.45)', text: '#FFFFFF' };
-    if (sharePct >= 6)  return { fill: 'rgba(22, 49, 255, 0.20)', text: '#0A0A0A' };
-    return { fill: '#F3F4F6', text: '#333333' };
-  }
-  const diff = isDef ? (bench - fgPct) : (fgPct - bench);
-  if (diff >= 0.08)  return { fill: 'rgba(24, 175, 74, 0.78)', text: '#FFFFFF' };
-  if (diff >= 0.03)  return { fill: 'rgba(24, 175, 74, 0.42)', text: '#0A0A0A' };
-  if (diff <= -0.08) return { fill: 'rgba(216, 31, 42, 0.78)', text: '#FFFFFF' };
-  if (diff <= -0.03) return { fill: 'rgba(216, 31, 42, 0.42)', text: '#0A0A0A' };
-  return { fill: 'rgba(255, 212, 0, 0.35)', text: '#0A0A0A' };
-}
-
 function groupShotsByZone(shots) {
   const grouped = {};
   Object.keys(ZONE_SHAPES).forEach(z => grouped[z] = { fga: 0, fgm: 0, pts: 0 });
@@ -979,31 +965,21 @@ function buildCourtCard(title, shots, view, baseMode, isDef, subFts, subTovs, ex
 
   const grouped = groupShotsByZone(shots);
   const teamBench = isDef ? _teamDefBench : _teamOffBench;
-  const benchLabel = baseMode === 'team' ? 'ISU Avg' : 'LG Avg';
 
-  let polygonsSvg = '';
-  let labelsSvg = '';
+  // Each zone's counts and how far it sits from its benchmark, signed so that
+  // a positive number is good for Iowa State at either end of the floor.
+  const chartZones = [];
   if (view === 'zones' || view === 'hybrid') {
     Object.entries(ZONE_SHAPES).forEach(([z, cfg]) => {
       const g = grouped[z];
       const bench = baseMode === 'team' ? (teamBench[z] || 0.40) : (LG_ZONE_BENCH[z] || 0.40);
       const pct = g.fga > 0 ? g.fgm / g.fga : 0;
       const shareNum = totalFga > 0 ? (g.fga / totalFga) * 100 : 0;
-      const { fill, text } = getZoneFill(pct, bench, g.fga, shareNum, baseMode, isDef);
-      const pctLabel = g.fga > 0 ? `${(pct * 100).toFixed(0)}%` : '—';
-
-      polygonsSvg += `<path d="${cfg.d}" fill="${fill}" stroke="#FFFFFF" stroke-width="2">
-        <title>${z}: ${g.fgm}/${g.fga} (${pctLabel}) | ${benchLabel}: ${(bench * 100).toFixed(1)}% | Share: ${shareNum.toFixed(1)}%</title>
-      </path>`;
-
-      const halo = text === '#FFFFFF' ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.85)';
-      const isCorner = z.includes('Corner');
-      const subTxt = isCorner ? `${shareNum.toFixed(0)}% sh` : `${g.fgm}/${g.fga} (${shareNum.toFixed(0)}%)`;
-      labelsSvg += `
-        <g transform="translate(${cfg.lx}, ${cfg.ly})" pointer-events="none">
-          <text class="sc-svg-lbl" stroke="${halo}" x="0" y="-4" text-anchor="middle" font-family="Oswald, sans-serif" font-size="${isCorner ? 13 : 16}" font-weight="700" fill="${text}">${pctLabel}</text>
-          <text class="sc-svg-lbl" stroke="${halo}" x="0" y="9" text-anchor="middle" font-family="Oswald, sans-serif" font-size="${isCorner ? 9.5 : 11}" font-weight="600" fill="${text}">${subTxt}</text>
-        </g>`;
+      chartZones.push({
+        name: z, d: cfg.d, lx: cfg.lx, ly: cfg.ly, edge: cfg.edge,
+        made: g.fgm, att: g.fga, share: shareNum, bench: bench * 100,
+        rel: g.fga > 0 ? (isDef ? (bench - pct) : (pct - bench)) : null
+      });
     });
   }
 
@@ -1018,17 +994,17 @@ function buildCourtCard(title, shots, view, baseMode, isDef, subFts, subTovs, ex
     }).join('');
   }
 
-  const courtLines = `
-    <rect x="-250" y="-47.5" width="500" height="470" fill="none" stroke="#222" stroke-width="2"/>
-    <rect x="-80" y="-47.5" width="160" height="190" fill="none" stroke="#222" stroke-width="1.4"/>
-    <circle cx="0" cy="142.5" r="60" fill="none" stroke="#222" stroke-width="1.4"/>
-    <line x1="-220" y1="-47.5" x2="-220" y2="92.5" stroke="#222" stroke-width="1.6"/>
-    <line x1="220" y1="-47.5" x2="220" y2="92.5" stroke="#222" stroke-width="1.6"/>
-    <path d="M -220 92.5 A 237.5 237.5 0 0 0 220 92.5" fill="none" stroke="#222" stroke-width="1.6"/>
-    <path d="M -40 0 A 40 40 0 0 0 40 0" fill="none" stroke="#222" stroke-width="1.4"/>
-    <line x1="-30" y1="-7.5" x2="30" y2="-7.5" stroke="#111" stroke-width="2.5"/>
-    <circle cx="0" cy="0" r="7.5" fill="none" stroke="#111" stroke-width="2"/>
-  `;
+  const courtSvg = SITE.zoneChart.render({
+    zones: chartZones,
+    marks: dotsSvg,
+    colorBy: baseMode === 'freq' ? 'share' : 'fg',
+    cuts: { near: 0.03, far: 0.08 },
+    cutScale: 100,
+    isDef,
+    basis: baseMode === 'team' ? 'ISU average' : SITE.league.short + ' average',
+    title,
+    marksKey: dotsSvg ? '<span class="zc-cap"><i class="zc-dot" style="background:#18AF4A;border:1.5px solid #117A34;"></i>Made</span><span class="zc-cap"><i class="zc-dot" style="border:1.5px solid #B91C1C;"></i>Missed</span>' : ''
+  });
 
   const tableRows = Object.entries(grouped)
     .filter(([, g]) => g.fga > 0)
@@ -1057,16 +1033,11 @@ function buildCourtCard(title, shots, view, baseMode, isDef, subFts, subTovs, ex
   return `
     <div class="sc-card">
       <div class="sc-card-title">${title}</div>
-      <div class="sc-card-sub">
+      <div class="sc-card-sub sc-shot-sub">
         ${computeHeaderMetrics(shots, subFts, subTovs, exactPossCount)}
       </div>
-      <div class="sc-card-body"><div class="sc-court-wrap"><svg viewBox="-250 -47.5 500 470" style="width:100%;height:auto;display:block;background:#FAFAFA;border:1px solid var(--border);">
-        ${polygonsSvg}
-        ${courtLines}
-        ${dotsSvg}
-        ${labelsSvg}
-      </svg></div><div class="sc-table-wrap">
-        <table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <div class="sc-card-body"><div class="sc-court-wrap">${courtSvg}</div><div class="sc-table-wrap">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
           <thead>
             <tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;">
               <th style="padding:4px 5px;text-align:left;border-bottom:1px solid var(--border);">Zone</th>

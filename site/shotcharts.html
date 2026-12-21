@@ -48,19 +48,22 @@
 
   .sc-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:6px 8px; align-items:start; }
   .sc-stack { display:flex; flex-direction:column; gap:8px; }
-  .sc-card { border:1px solid var(--border); padding:6px 8px; background:var(--bg); }
+  .sc-card { border:1px solid var(--border); padding:6px 8px; background:var(--bg); min-width:0; }
   .sc-card-title { font-family:'Oswald',sans-serif; font-weight:700; font-size:13px; color:var(--ink); line-height:1.15; }
   .sc-card-sub { font-size:10px; font-weight:600; color:var(--dim); margin:2px 0 5px; line-height:1.25; }
-  .sc-card-body { display:flex; gap:8px; align-items:flex-start; }
-  .sc-court-wrap { flex:0 0 46%; max-width:295px; }
-  .sc-table-wrap { flex:1; min-width:0; overflow-x:auto; }
-  .sc-svg-lbl { paint-order:stroke; stroke-width:2.5px; stroke-linejoin:round; }
+  .sc-shot-sub { font-size:12px; line-height:1.35; }
+  /* The court gets the width it needs to be read, up to what fits the window's height. The tables sit beside it on a wide screen and under it on a laptop. */
+  .sc-card-body { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 14px; align-items:flex-start; }
+  .sc-court-wrap { flex:1 1 420px; min-width:0; max-width:clamp(400px, 64vh, 520px); }
+  .sc-table-wrap { flex:1 1 430px; min-width:0; overflow-x:auto; }
   @media (max-width: 1380px) { .sc-top-bar { flex-wrap:wrap; } }
   @media (max-width: 1050px) { .sc-grid { grid-template-columns:1fr; } }
 </style>
   <link rel="stylesheet" href="css/mobile.css?v=1">
+<link rel="stylesheet" href="css/zone-chart.css?v=1">
 <link rel="stylesheet" href="css/theme.css">
 <script src="js/site-config.js"></script>
+<script src="js/zone-chart.js?v=1"></script>
 </head>
 <body>
 <div class="sc-top-bar">
@@ -116,6 +119,6 @@
 </div>
 
 <div id="scGrid" class="sc-grid"><div style="color:var(--muted);font-size:12px;">Loading shot chart data...</div></div>
-<script src="js/shot-charts.js?v=2153"></script>
+<script src="js/shot-charts.js?v=2154"></script>
 </body>
 </html>
