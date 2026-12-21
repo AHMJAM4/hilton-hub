@@ -79,8 +79,12 @@ over. The same count is used for Iowa State and for every other team, so a rate 
 the same thing on another. A game with no play-by-play falls back on the box score estimate
 (about a dozen team-games so far).
 
-**Rates.** Player counting stats are per 75 possessions the player was on the floor for (`PER`
-in `build_league.py`). True shooting and usage weigh a free throw attempt at 0.44.
+**Rates.** Player counting stats are per 100 possessions the player was on the floor for (`PER`
+in `build_league.py`), and each field carries that base in its name (`pts100`), so a page cannot
+print a number against the wrong label. The file keeps three decimals on them and the pages print
+one. The extra decimals are for ranking: rounded to a tenth, blocks put more than two hundred
+rotation players level on one figure, and a percentile taken from that sat as much as four
+points from the player's true rank. True shooting and usage weigh a free throw attempt at 0.44.
 
 **Rotation players.** A player with at least 20% of his team's minutes (`q` in the league file,
 3,293 of 5,160 players). The player stats page ranks percentiles against this group.
@@ -177,6 +181,8 @@ true:
   line equals the sum of his game lines.
 - No team's shot zones hold more three-point attempts than its box scores, the sign of plays
   counted twice.
+- The league file's player rates are per 100 possessions, the base the pages print, and each one
+  equals the player's count over his possessions on the floor.
 
 `node tools/check_pages.mjs` (see the top-level README) loads every page and reports script errors.
 

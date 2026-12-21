@@ -160,8 +160,8 @@ Read by: team, playerstats, player, report, boxscore, lineupstudies, index, tran
 box and opponent panel on inseason. **Built** by `pipeline/build_league.py`. Percentages are out of 100.
 
 - `season`
-- `meta`: `updated`, `source`, `scope`, `teams`, `games`, `teamGames`, `cleanTeamGames`, `per` (75),
-  `qualifiedShare` (0.2), `tiers`
+- `meta`: `updated`, `source`, `scope`, `teams`, `games`, `teamGames`, `cleanTeamGames`, `per` (100, the
+  possessions the player rates are scaled to), `qualifiedShare` (0.2), `tiers`
 - `leagueZones`: zone name to `[makes, attempts]` over Division I. The zone names are the twelve the team
   page draws; two differ from the shot chart page's (`Center Mid-Range` for `Top of Key Mid`,
   `Center / Top 3` for `Top of Key 3`). `SITE.zoneGroups` in `js/site-config.js` knows both.
@@ -177,9 +177,11 @@ box and opponent panel on inseason. **Built** by `pipeline/build_league.py`. Per
   - `rosterStats`: a season line per player: `id`, `name`, `team`, `pos`, `num`, `photo` (1 when ESPN has
     a headshot), `gp`, `gs`, `min`, `mpg`, `q` (1 for a rotation player, at least 20% of team minutes),
     `pts`, `reb`, `oreb`, `dreb`, `ast`, `tov`, `stl`, `blk`, `pf`, `fgm`, `fga`, `fg3m`, `fg3a`, `ftm`,
-    `fta`, `poss` (possessions on the floor), `pts75`, `reb75`, `oreb75`, `dreb75`, `ast75`, `tov75`,
-    `stl75`, `blk75`, `fg2Pct`, `fg3Pct`, `ftPct`, `tsPct`, `threePar`, `ftr`, `usg`, `ortg`, `drtg`,
-    `netRtg`, `onOff`, `astdPct`, `unastdPct`, `fg2AstdPct`, `fg3AstdPct`, `unastPts75`
+    `fta`, `poss` (possessions on the floor), `pts100`, `reb100`, `oreb100`, `dreb100`, `ast100`,
+    `tov100`, `stl100`, `blk100`, `fg2Pct`, `fg3Pct`, `ftPct`, `tsPct`, `threePar`, `ftr`, `usg`, `ortg`,
+    `drtg`, `netRtg`, `onOff`, `astdPct`, `unastdPct`, `fg2AstdPct`, `fg3AstdPct`, `unastPts100`. The
+    `...100` fields are per 100 possessions on the floor and keep three decimals: the pages print
+    one and rank players on the rest (see "Rates" in `pipeline/README.md`).
   - `lineups`: `duos`, `trios`, `quads`, `fiveman`, the twelve most used of each: `players`, `min`,
     `poss`, `ortg`, `drtg`, `netRtg`
 - `players`: one per player with a located shot: `id`, `name`, `team`, `abbrev`, `zones`

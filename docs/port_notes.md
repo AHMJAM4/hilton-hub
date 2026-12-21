@@ -126,8 +126,21 @@ the 2025-26 buttons show empty pages.
 **Opponent strength.** Opponent tiers (Top 50, 51-150, 151+) come from the site's own
 schedule-adjusted net rating, not the NET or KenPom. The cut points are a first choice.
 
-**Per-75 rates.** Player counting stats are per 75 possessions, as on the Capitanes site. Per 100
-possessions or per 40 minutes is one constant in `pipeline/build_league.py` plus the page labels.
+**Per-100 rates.** Player counting stats are per 100 possessions on the floor. The Capitanes site
+used per 75. The switch was a change of scale and nothing else: every rate is 4/3 of what it was.
+Three things on the pages follow the scale and are worth knowing:
+
+- AST/USG on the player stats page is assists per 100 possessions over usage, so it is also 4/3
+  of what it was. It now reads as assists for each possession the player uses himself.
+- DRE and OFF-SCRIPTS in the game report's season table were per 75 possessions and are now per
+  100, the base the box score and the player stats page already used for DRE. The report still
+  rates a player with fewer than 75 possessions as if he had 75 (`RATE_FLOOR_POSS`).
+- The shot chart page's teammate notes and coloured gaps kept their size: a scoring swing of 3.5
+  points per 75 possessions is `3.5 * 100 / 75` per 100 (`PTS_SWING`, `RATE_SWING` in
+  `js/shot-charts.js`), so the same notes and colours show.
+
+The inherited free-agent block of `transactions.html` reads `pts100` and scales totals to per 100
+with G League pace (2.08 possessions a minute); it is rebuilt with the portal tracker.
 
 **Jumper labels.** ESPN's play-by-play tags a dribble move on about one jumper in seven, so the
 shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)".
