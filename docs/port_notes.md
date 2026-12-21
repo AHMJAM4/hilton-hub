@@ -36,7 +36,8 @@ and `gleague_game_extremes` are `league_roster_*`, `league_player_index` and `le
 
 Data values use ink, not cardinal, because these pages already use red for negatives and
 below-average numbers. A cardinal number next to a red one would read as bad.
-The shot-zone heat scale keeps its original colours. It encodes data, not brand.
+The shot zone maps do not use the theme either, because their colours encode data, not brand.
+They have one scale of their own in `site/js/zone-chart.js` (see "One zone chart" below).
 
 **Config.** `site/js/site-config.js` holds the team, seasons, repo and feature switches.
 Page text such as "ISU" and "Cyclones" is written into the pages directly.
@@ -83,6 +84,25 @@ Done since the port. `pipeline/README.md` has the method and the checks.
   page, and `pipeline/zones.py` mirrors it. `SITE.zoneGroups` maps the two spellings of the zone
   names (shot chart page and league file) onto rim, paint, mid-range, corner three and above the
   break.
+- **One zone chart.** The team page, the player page, the shot charts page and the in-season
+  dashboard draw their zone maps through `SITE.zoneChart.render` in `js/zone-chart.js`, styled by
+  `css/zone-chart.css`. The Capitanes pages each drew their own, with labels of 6 to 9 pixels on a
+  laptop and three colour schemes (red for a good zone and blue for a bad one on the team and
+  player pages, green and red on the other two).
+  - Colour: teal is better for the team than the benchmark, orange is worse, grey is close to it,
+    at either end of the floor. The five steps were measured, not picked by eye: every pair stays
+    apart for red-green colour-blind readers (the old strong green and strong red did not), and
+    near-black numbers read on all of them. Share of shots uses one blue, light to dark.
+  - Cut-offs: unchanged and still each page's own (team and player 2 and 5 points, shot charts 3
+    and 8, dashboard +2 and +6 against -2.5 and -6.5). The key under each court prints them.
+  - Small samples: a zone with fewer than five shots is hatched, not coloured (`MIN_SHOTS`), so
+    0 for 3 is no longer the loudest zone on the court. Its numbers still show, in grey.
+  - Numbers: HTML over the drawing, sized in screen pixels, so they stay readable when the court
+    is small. A zone shows FG% over makes-attempts; the second line drops out under 400 pixels
+    of court. Share of shots moved to the table and to the box that opens on hover or keyboard
+    focus. A corner's numbers sit on a plate across the sideline.
+  - Not changed: the zone shapes, the court lines and every number. `tools/check_zone_charts.mjs`
+    checks that no label is clipped, overlapping or outside its zone.
 
 ## Still G League-shaped
 

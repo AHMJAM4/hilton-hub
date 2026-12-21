@@ -16,10 +16,12 @@ live. The transfer portal pages are waiting for the portal pool.
 | `site/data/` | JSON the pages read. The pipeline writes the 2026-27 files; the rest are placeholders. |
 | `site/js/site-config.js` | Team name, ids, seasons, repo and feature switches. |
 | `site/css/theme.css` | Cardinal, gold and ink colours. |
+| `site/js/zone-chart.js`, `site/css/zone-chart.css` | The shot zone map four pages share: colours, numbers, key and hover details. |
 | `pipeline/` | Python that builds `site/data/`. See `pipeline/README.md`. |
 | `docs/data_shapes.md` | The structure each page expects from each data file. |
 | `docs/port_notes.md` | What changed from Capitanesverse and what is still G League-shaped. |
 | `tools/check_pages.mjs` | Loads every page and reports script errors and missing files. |
+| `tools/check_zone_charts.mjs` | Checks that no number on a shot zone map is clipped, overlapping or outside its zone. |
 | `tools/check_data.py` | Holds the built data files against each other. |
 | `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
@@ -93,8 +95,11 @@ cd tools
 npm install puppeteer-core
 python -m http.server 8000 --directory ../site &
 node check_pages.mjs http://127.0.0.1:8000
+node check_zone_charts.mjs http://127.0.0.1:8000
 ```
 
 The first holds the data files against each other and against the box scores. The second loads
-every page and reports script errors; it needs Chrome installed. Set `CHROME_PATH` if Chrome is
-not in the usual place.
+every page and reports script errors. The third loads the four pages with a shot zone map at
+several window sizes and reports any number that is clipped, sits on another or leaves its zone;
+add `--stress` to try the longest numbers a zone can show. The last two need Chrome installed.
+Set `CHROME_PATH` if Chrome is not in the usual place.
