@@ -19,8 +19,8 @@ from . import (build_game_log, build_league, build_lineups, build_pool, build_ro
 # is added below.
 PENDING = [
     {"what": "the transfer portal pool (see the Portal Board page)",
-     "pages": ["index.html", "compare.html", "blindrank.html", "rankings.html", "transactions.html", "player.html"]},
-    {"what": "player heights, weights and classes", "pages": ["index.html", "compare.html", "player.html"]},
+     "pages": ["index.html", "blindrank.html", "rankings.html", "transactions.html", "player.html"]},
+    {"what": "player heights, weights and classes", "pages": ["index.html", "player.html"]},
 ]
 
 # A game is flagged when its rebuilt lineups stop matching the box score.
