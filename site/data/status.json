@@ -1,10 +1,10 @@
 {
  "placeholder": false,
- "updated": "2026-12-21T16:23:37Z",
+ "updated": "2026-12-23T03:23:10Z",
  "source": "ESPN play-by-play and box scores via hoopR",
- "source_updated": "2026-12-19T12:23:16Z",
- "through": "Dec 18 vs. Missouri State",
- "games": 12,
+ "source_updated": "2026-12-22T12:22:03Z",
+ "through": "Dec 21 vs. Northern Arizona",
+ "games": 13,
  "pending": [
   {
    "what": "the transfer portal pool (see the Portal Board page)",
@@ -29,6 +29,6 @@
  "warnings": [],
  "feed_repairs": [
   "1 game entered twice in the feed, 467 extra plays dropped",
-  "941 shots in 20 games given their value from score_value"
+  "943 shots in 21 games given their value from score_value"
  ]
 }

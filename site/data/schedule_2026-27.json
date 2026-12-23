@@ -24,7 +24,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Allen Fieldhouse",
-   "oppRank": 6,
+   "oppRank": 9,
    "oppTier": "vs_elite"
   },
   {
@@ -37,7 +37,7 @@
    "time": "4:30 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 31,
+   "oppRank": 36,
    "oppTier": "vs_elite"
   },
   {
@@ -50,7 +50,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Foster Pavilion",
-   "oppRank": 35,
+   "oppRank": 37,
    "oppTier": "vs_elite"
   },
   {
@@ -63,7 +63,7 @@
    "time": "9:00 pm CT",
    "future": true,
    "venue": "Desert Financial Arena",
-   "oppRank": 70,
+   "oppRank": 60,
    "oppTier": "vs_mid"
   },
   {
@@ -76,7 +76,7 @@
    "time": "7:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 29,
+   "oppRank": 30,
    "oppTier": "vs_elite"
   },
   {
@@ -89,7 +89,7 @@
    "time": "1:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 6,
+   "oppRank": 9,
    "oppTier": "vs_elite"
   },
   {
@@ -102,7 +102,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Gallagher-Iba Arena",
-   "oppRank": 27,
+   "oppRank": 24,
    "oppTier": "vs_elite"
   },
   {
@@ -128,7 +128,7 @@
    "time": "8:30 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 187,
+   "oppRank": 197,
    "oppTier": "vs_weak"
   },
   {
@@ -141,7 +141,7 @@
    "time": "5:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 136,
+   "oppRank": 129,
    "oppTier": "vs_mid"
   },
   {
@@ -154,7 +154,7 @@
    "time": "1:00 pm CT",
    "future": true,
    "venue": "Addition Financial Arena",
-   "oppRank": 93,
+   "oppRank": 94,
    "oppTier": "vs_mid"
   },
   {
@@ -167,7 +167,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 22,
+   "oppRank": 23,
    "oppTier": "vs_elite"
   },
   {
@@ -180,7 +180,7 @@
    "time": "7:00 pm CT",
    "future": true,
    "venue": "United Supermarkets Arena",
-   "oppRank": 8,
+   "oppRank": 21,
    "oppTier": "vs_elite"
   },
   {
@@ -193,7 +193,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Fertitta Center",
-   "oppRank": 3,
+   "oppRank": 2,
    "oppTier": "vs_elite"
   },
   {
@@ -206,7 +206,7 @@
    "time": "1:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 27,
+   "oppRank": 24,
    "oppTier": "vs_elite"
   },
   {
@@ -219,7 +219,7 @@
    "time": "10:00 pm CT",
    "future": true,
    "venue": "CU Events Center",
-   "oppRank": 86,
+   "oppRank": 92,
    "oppTier": "vs_mid"
   },
   {
@@ -232,7 +232,7 @@
    "time": "7:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 18,
+   "oppRank": 15,
    "oppTier": "vs_elite"
   },
   {
@@ -245,7 +245,7 @@
    "time": "7:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 289,
+   "oppRank": 294,
    "oppTier": "vs_weak"
   },
   {
@@ -254,11 +254,13 @@
    "opp": "NAU",
    "oppName": "Northern Arizona",
    "loc": "Home",
-   "label": "2026-12-21 · ISU vs. NAU",
+   "label": "2026-12-21 · ISU vs. NAU (W)",
    "time": "5:00 pm CT",
-   "future": true,
+   "future": false,
    "venue": "Hilton Coliseum",
-   "oppRank": 212,
+   "wl": "W",
+   "score": "75-52",
+   "oppRank": 209,
    "oppTier": "vs_weak"
   },
   {
@@ -273,7 +275,7 @@
    "venue": "T-Mobile Center",
    "wl": "W",
    "score": "69-55",
-   "oppRank": 240,
+   "oppRank": 273,
    "oppTier": "vs_weak"
   },
   {
@@ -288,7 +290,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "93-42",
-   "oppRank": 349,
+   "oppRank": 348,
    "oppTier": "vs_weak"
   },
   {
@@ -318,7 +320,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "69-43",
-   "oppRank": 74,
+   "oppRank": 56,
    "oppTier": "vs_mid"
   },
   {
@@ -363,7 +365,7 @@
    "venue": "Michelob ULTRA Arena",
    "wl": "L",
    "score": "64-75",
-   "oppRank": 43,
+   "oppRank": 38,
    "oppTier": "vs_elite"
   },
   {
@@ -378,7 +380,7 @@
    "venue": "Michelob ULTRA Arena",
    "wl": "W",
    "score": "81-68",
-   "oppRank": 32,
+   "oppRank": 31,
    "oppTier": "vs_elite"
   },
   {
@@ -393,7 +395,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "66-45",
-   "oppRank": 342,
+   "oppRank": 327,
    "oppTier": "vs_weak"
   },
   {
@@ -408,7 +410,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "84-47",
-   "oppRank": 322,
+   "oppRank": 338,
    "oppTier": "vs_weak"
   },
   {
@@ -423,7 +425,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "83-57",
-   "oppRank": 267,
+   "oppRank": 279,
    "oppTier": "vs_weak"
   },
   {
@@ -438,7 +440,7 @@
    "venue": "Sanford Pentagon",
    "wl": "L",
    "score": "76-80",
-   "oppRank": 79,
+   "oppRank": 77,
    "oppTier": "vs_mid"
   }
  ]

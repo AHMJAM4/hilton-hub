@@ -29,6 +29,8 @@ yet.
 | `tools/check_portal_card.mjs` | Opens player cards, the compare page and the profile header and holds their numbers against the pool file and the league's game file. |
 | `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
+| `tools/keep_real_changes.py` | Puts back the data files a rebuild changed in time stamps only, before the nightly run commits. |
+| `.github/workflows/nightly.yml` | The nightly run: rebuilds `site/data/` every morning and commits what changed. |
 
 ## Run it locally
 
@@ -59,8 +61,8 @@ python -m pipeline.run_all
 
 This downloads the current season from hoopR's public copy of ESPN's feed and rebuilds the files
 in `site/data/`, in about a minute. hoopR refreshes its copy each morning, so a game shows up the
-day after it is played. See `pipeline/README.md` for what is built and how it is checked. Nothing
-runs on a schedule yet.
+day after it is played. See `pipeline/README.md` for what is built and how it is checked. GitHub
+does the same every morning: see "The nightly run" below.
 
 Numbers the staff keep themselves (an in-house rating, a model's projection) can be laid over the
 portal board without going into this repository. Put the CSV and a short settings file in
@@ -68,6 +70,34 @@ portal board without going into this repository. Put the CSV and a short setting
 the one marked as the main rating becomes the board's first column and its opening sort. The file
 the board reads, `site/data/staff_columns_<season>.json`, is ignored by git as well. See "Staff
 columns" in `pipeline/README.md`.
+
+## The nightly run
+
+`.github/workflows/nightly.yml` refreshes the data on GitHub with nobody at a keyboard. It runs
+every day at 13:10 UTC (8:10 AM Eastern in winter, 9:10 in summer time), which is after hoopR's
+morning update, and again at 17:10 UTC in case that update ran late. It also runs when a change
+under `pipeline/` lands on `main`, and by hand from the Actions tab ("Nightly data", then "Run
+workflow"). Each run:
+
+1. downloads the season's files and rebuilds `site/data/`;
+2. runs `tools/check_data.py` and stops if a check fails;
+3. puts back the files that differ from the committed ones in time stamps only
+   (`tools/keep_real_changes.py`), so a morning without new games commits nothing;
+4. commits the rest to `main` as `github-actions[bot]`.
+
+A run that fails commits nothing, so the site keeps the last good data. It opens an issue named
+"The nightly data run failed" with a link to its log, and the next run that passes closes it.
+
+What the run does not do:
+
+- It never sees the staff's own columns, which are not in the repository. Refresh those from the
+  machine that holds the files.
+- It does not make the single-file copies of `tools/make_preview.py`.
+- It cannot switch itself back on. GitHub stops a schedule in a public repository after 60 days
+  without activity; the Actions tab then shows a button to enable it again.
+
+The run owns the current season's files in `site/data/`, so a pull request should leave them
+alone: change the pipeline, and the run rebuilds the data once the change is merged.
 
 ## Pages
 
