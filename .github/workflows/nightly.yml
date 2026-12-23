@@ -1,0 +1,94 @@
+# Rebuilds the site's data from the latest game files and commits what changed.
+# The README's "The nightly run" says what it does and what it leaves to a person.
+name: Nightly data
+
+on:
+  schedule:
+    # hoopR refreshes its files between about 11:40 and 12:25 UTC. The first run follows
+    # that (8:10 AM Eastern in winter); the second catches a morning when hoopR ran late.
+    - cron: "10 13 * * *"
+    - cron: "10 17 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "pipeline/**"
+      - "tools/check_data.py"
+      - "tools/keep_real_changes.py"
+      - ".github/workflows/nightly.yml"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: nightly-data
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  ISSUE_LABEL: nightly-run
+
+jobs:
+  refresh:
+    # The run commits to main, so it only ever starts from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install the pipeline's packages
+        run: python -m pip install -r pipeline/requirements.txt
+
+      - name: Download the game files and rebuild the data
+        run: python -m pipeline.run_all
+
+      - name: Check the data
+        run: python tools/check_data.py
+
+      - name: Put back the files that changed in time stamps only
+        run: python tools/keep_real_changes.py
+
+      - name: Commit what changed
+        run: |
+          git add --all site/data
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          message=$(python -c "import json; s = json.load(open('site/data/status.json', encoding='utf-8')); print('Refresh the data: feed of ' + (s['source_updated'] or s['updated'])[:10] + ', through ' + s['through'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "$message"
+          # main can move while the run works. The run only touches site/data, so its
+          # commit sits on top of whatever landed.
+          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+
+      - name: Close the failure issue once a run passes
+        continue-on-error: true
+        run: |
+          open=$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "A later run passed: $RUN_URL"
+          fi
+
+      - name: Open an issue when the run fails
+        if: failure()
+        run: |
+          gh label create "$ISSUE_LABEL" --color B60205 --description "Opened by the nightly data run when it fails" --force
+          open=$(gh issue list --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "It failed again: $RUN_URL"
+          else
+            gh issue create --label "$ISSUE_LABEL" --title "The nightly data run failed" \
+              --body "The run that rebuilds the site's data stopped before it could commit, so the site keeps the last good data. Its log: $RUN_URL
+
+          The next run that passes closes this issue."
+          fi
