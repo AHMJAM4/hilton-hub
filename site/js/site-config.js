@@ -124,6 +124,15 @@ window.SITE = {
   seasons: ['2026-27', '2025-26', '2024-25'],
   currentSeason: '2026-27',
 
+  // The season an in-season page opens on: the one in its address, else the one last picked
+  // on the hub's switch, else the current one. Never a season the site does not have.
+  openingSeason() {
+    const asked = new URLSearchParams(location.search).get('season');
+    let kept = null;
+    try { kept = localStorage.getItem('hiltonhub_season'); } catch (e) { /* no storage */ }
+    return [asked, kept].find(season => this.seasons.includes(season)) || this.currentSeason;
+  },
+
   // Mirrors css/theme.css for the few canvas drawings that need raw values.
   colors: { primary: '#C8102E', accent: '#F1BE48', ink: '#1F3A5F' },
 

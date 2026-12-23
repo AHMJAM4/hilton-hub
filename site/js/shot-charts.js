@@ -756,12 +756,11 @@ function computeTeamBenchmarks(shots, side) {
   return out;
 }
 async function loadShotSeason() {
-  const _initParams = new URLSearchParams(window.location.search);
-  const _reqSzn = _initParams.get('season');
+  // The first load opens on the season in the address or the one last picked on the hub.
   const _sznEl = document.getElementById('scSeason');
-  if (_reqSzn && _sznEl && !window._seasonUrlApplied) {
+  if (_sznEl && !window._seasonUrlApplied) {
     window._seasonUrlApplied = true;
-    _sznEl.value = _reqSzn;
+    _sznEl.value = SITE.openingSeason();
   }
   const season = _sznEl?.value || SITE.currentSeason;
   const grid = document.getElementById('scGrid');

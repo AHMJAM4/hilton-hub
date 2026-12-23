@@ -94,7 +94,7 @@
 </div>
 <script>
 const params = new URLSearchParams(location.search);
-let currentSeason = params.get('season') || '2026-27';
+let currentSeason = SITE.openingSeason();
 let requestedGid = params.get('game') || '';
 const cacheBySeason = {};
 let currentGameData = null;
