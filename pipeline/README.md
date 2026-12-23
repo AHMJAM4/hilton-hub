@@ -19,6 +19,9 @@ python -m pipeline.run_all --offline  # rebuild from the files already downloade
 python tools/check_data.py            # check the files it wrote against each other
 ```
 
+GitHub runs the same steps every morning and commits what changed: see "The nightly run" in the
+top-level README.
+
 A run takes about 45 seconds, most of it rebuilding the lineups of every Division I game. It
 prints one line per step:
 
@@ -317,6 +320,11 @@ true:
   board accepts, and each percentile equals a recount. A failure here after a rebuild means the
   staff step has not been run since.
 
+Nine of the files carry the time of the run that wrote them (`updated`, `fetched_at`) or the day
+the feed last changed (`source_updated`, `rostersUpdated`), at the top of the file or in its
+`meta` block. Two runs on the same games give the same files apart from those stamps, which is
+what lets `tools/keep_real_changes.py` put a file back when nothing else in it moved.
+
 `node tools/check_pages.mjs` (see the top-level README) loads every page and reports script errors.
 `node tools/check_portal_board.mjs` works the portal board in a browser and holds what it lists
 against a recount of the pool file: the group counts, sorting both ways, filters by position,
@@ -342,5 +350,3 @@ plus-minus. Both checks treat the staff file as optional.
   `league_roster_<season>.json` and `league_player_index.json`.
 - Licensed refresh on the PC. KenPom, Synergy exports and Evan Miya files are read from the PC and
   never committed in raw form.
-- A schedule. Nothing runs on its own yet. Every run also stamps the files with the time it ran,
-  so a nightly job would change every data file each night whether or not a game was played.
