@@ -163,7 +163,7 @@
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <a class="btn sec" href="inseason.html">&larr; In-Season Hub</a>
     <a id="advBoxLink" class="btn sec" href="boxscore.html">Advanced Box Score</a>
-    <select id="rptSzn" style="padding:4px 6px;font-family:'Oswald',sans-serif;"><option value="2026-27">2026-27</option><option value="2025-26">2025-26</option></select>
+    <select id="rptSzn" style="padding:4px 6px;font-family:'Oswald',sans-serif;"><option value="2026-27">2026-27</option><option value="2025-26">2025-26</option><option value="2024-25">2024-25</option></select>
     <select id="rptGame" style="padding:4px 6px;font-family:'Oswald',sans-serif;max-width:260px;"></select>
   </div>
   <button class="btn" onclick="window.print()">Export PDF / Print Report</button>
@@ -175,7 +175,7 @@
 window.__allExtTms = [];
 const wmLayer = '<svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;"><defs><pattern id="cvWm" width="300" height="175" patternUnits="userSpaceOnUse" patternTransform="rotate(-26)"><text x="150" y="78" fill="#0f172a" fill-opacity="0.065" font-family="Lora,Georgia,serif" font-size="19" font-weight="700" text-anchor="middle">Hilton Hub</text><text x="150" y="94" fill="#0f172a" fill-opacity="0.065" font-family="Lora,Georgia,serif" font-size="9.5" text-anchor="middle">Iowa State Single Game Report</text></pattern></defs><rect width="100%" height="100%" fill="url(#cvWm)"/></svg>';
 const p = new URLSearchParams(location.search);
-let curSzn = p.get('season') || '2026-27';
+let curSzn = SITE.openingSeason();
 let reqGid = p.get('game') || '';
 const TEAM_NAMES = { ISU: 'Iowa State Cyclones' }; // other names come from the data files
 const ord = n => { const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };

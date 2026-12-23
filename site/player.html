@@ -917,9 +917,9 @@ function normName(s) {
   // the stats or team page carries the id and the name is only a fallback.
   let qPid = params.get('pid');
 
-  const [d27, d26, idxResp] = await Promise.all([
-    fetch('data/league_lite_shots_2026-27.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch('data/league_lite_shots_2025-26.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
+  // One league file for each season the site has, newest first (SITE.seasons).
+  const [liteFiles, idxResp] = await Promise.all([
+    Promise.all(SITE.seasons.map(s => fetch('data/league_lite_shots_' + s + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null))),
     fetch('data/players_index.json?v=' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => [])
   ]);
 
@@ -945,10 +945,10 @@ function normName(s) {
   };
   const findIn = (ds) => (qPid ? ds?.players?.find(p => String(p.id) === String(qPid))
     : (targetName ? ds?.players?.find(p => normName(p.name) === normName(targetName)) : null)) || rosterHit(ds);
-  const p27 = findIn(d27);
-  const p26 = findIn(d26);
-  if (!p27 && !p26) {
-    // Nothing in either season's file for this link: say so instead of leaving a blank page.
+  // The seasons that hold him, newest first.
+  const held = SITE.seasons.map((season, i) => ({ season, ds: liteFiles[i], p: findIn(liteFiles[i]) })).filter(h => h.p);
+  if (!held.length) {
+    // Nothing in any season's file for this link: say so instead of leaving a blank page.
     const blank = document.getElementById('app');
     if (!qId && blank && !blank.innerHTML.trim()) {
       const miss = document.createElement('div');
@@ -961,7 +961,7 @@ function normName(s) {
 
   const appEl = document.getElementById('app');
   if ((qName || qPid) && !qId && appEl) {
-    const pObj = p27 || p26;
+    const pObj = held[0].p;
     document.title = pObj.name + ' — ' + SITE.name;
     appEl.innerHTML = `<div style="max-width:1050px;margin:16px auto;padding:0 14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--primary);padding-bottom:6px;margin-bottom:10px;">
@@ -1008,8 +1008,8 @@ function normName(s) {
   }
 
   function renderSeason(szn) {
-    const ds = szn === '2026-27' ? d27 : d26;
-    const pObj = szn === '2026-27' ? p27 : p26;
+    const one = held.find(h => h.season === szn) || {};
+    const ds = one.ds, pObj = one.p;
     const host = document.getElementById('liteShotCard');
     if (!host || !ds || !pObj) return;
     renderSeasonLine(ds, pObj, szn);
@@ -1051,10 +1051,9 @@ function normName(s) {
     });
     const chart = SITE.zoneChart.render({ zones: chartZones, cuts: { near: 2, far: 5 }, decimals: 1, basis: SITE.league.short + ' average', title: pObj.name + ' shot chart by zone, ' + szn });
 
-    const toggleHtml = (p27 && p26) ? `
+    const toggleHtml = held.length > 1 ? `
       <select id="liteSznSel" style="font-family:'Lora',serif;font-size:11px;padding:1px 5px;border:1px solid #CCC;">
-        <option value="2026-27" ${szn==='2026-27'?'selected':''}>2026-27</option>
-        <option value="2025-26" ${szn==='2025-26'?'selected':''}>2025-26</option>
+        ${held.map(h => `<option value="${h.season}" ${szn === h.season ? 'selected' : ''}>${h.season}</option>`).join('')}
       </select>` : `<span style="font-size:11px;color:#666;">${szn}</span>`;
 
     host.innerHTML = `
@@ -1089,7 +1088,7 @@ function normName(s) {
     if (sel) sel.addEventListener('change', () => renderSeason(sel.value));
   }
 
-  renderSeason(p27 ? '2026-27' : '2025-26');
+  renderSeason(held[0].season);
 })();
 </script>
 </body>

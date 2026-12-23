@@ -2,7 +2,7 @@ const STAFF_PATH = 'data/staff_notes.json';
 // XREF_PATH is now dynamic via dataPath('lineup_data')
 
 const ISU_TEAM_ID = SITE.team.id;
-const AVAILABLE_SEASONS = ['2026-27', '2025-26'];
+const AVAILABLE_SEASONS = SITE.seasons;
 let SEASON = localStorage.getItem('hiltonhub_season') || '2026-27';
 
 // Season-specific file paths
@@ -4009,7 +4009,9 @@ async function renderLineupContent(data) {
   const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, '').trim();
 
   let rawArr = [...(data[tierKey] || [])];
-  if (activeKeys && activeKeys.size > 0) {
+  // This season the panel lists groups of players still on the roster. An earlier season lists
+  // every group that played, or it would show only the few players who are still here.
+  if (SEASON === SITE.currentSeason && activeKeys && activeKeys.size > 0) {
     rawArr = rawArr.filter(c => {
       const members = (c.GROUP_NAME || '').split(' - ').map(m => normName(m));
       return members.length > 0 && members.every(m => {

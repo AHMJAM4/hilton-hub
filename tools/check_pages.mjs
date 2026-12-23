@@ -23,16 +23,17 @@ const CHROME = process.env.CHROME_PATH || [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(p => fs.existsSync(p));
-// The pages with a season switch: how each is told the season (the hub reads the choice kept
-// in the browser, four take it in the address, two have a menu) and where it says which
-// season it is showing.
+// The pages with a season switch: how each is told the season and where it says which season
+// it is showing. The hub reads the choice kept in the browser, and the box score, the report
+// and the shot charts must follow that choice when their address names no season, so a click
+// from the hub stays in the season. Two more are given it in the address and one by its menu.
 const SEASON_PAGES = [
   { page: 'inseason.html', how: 'kept', shows: '#seasonLabel' },
-  { page: 'boxscore.html', how: 'address', shows: '#seasonSelect' },
-  { page: 'report.html', how: 'address', shows: '#rptSzn' },
+  { page: 'boxscore.html', how: 'kept', shows: '#seasonSelect' },
+  { page: 'report.html', how: 'kept', shows: '#rptSzn' },
   { page: 'lineupstudies.html', how: 'address', shows: '#lsSeasonLbl' },
   { page: 'playerstats.html', how: 'address', shows: '#psSeasonLbl' },
-  { page: 'shotcharts.html', how: 'menu', shows: '#scSeason' },
+  { page: 'shotcharts.html', how: 'kept', shows: '#scSeason' },
   { page: 'team.html?team=ISU', how: 'menu', shows: '#tmSeason' },
 ];
 // Files a page asks for and does without: the staff's own columns are kept out of the repository,

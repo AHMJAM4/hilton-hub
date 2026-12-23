@@ -71,7 +71,7 @@
 </div>
 <div class="controls">
   <label style="font-family:'Oswald',sans-serif;font-size:11px;color:var(--muted);">SEASON</label>
-  <select id="seasonSelect"><option value="2026-27">2026-27</option><option value="2025-26">2025-26</option></select>
+  <select id="seasonSelect"><option value="2026-27">2026-27</option><option value="2025-26">2025-26</option><option value="2024-25">2024-25</option></select>
   <label style="font-family:'Oswald',sans-serif;font-size:11px;color:var(--muted);">GAME</label>
   <select id="gameSelect" style="min-width:290px;"></select>
   <button class="ctrl-btn" id="prevGameBtn">← Prev</button>
@@ -94,7 +94,7 @@
 </div>
 <script>
 const params = new URLSearchParams(location.search);
-let currentSeason = params.get('season') || '2026-27';
+let currentSeason = SITE.openingSeason();
 let requestedGid = params.get('game') || '';
 const cacheBySeason = {};
 let currentGameData = null;

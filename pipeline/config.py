@@ -27,6 +27,15 @@ RELEASE_FILES = {
     "schedule": ("espn_mens_college_basketball_schedules", "mbb_schedule_{year}.parquet"),
     "rosters": ("espn_mens_college_basketball_rosters", "rosters_{year}.parquet"),
 }
+# ESPN's play-by-play had no substitutions and no shot locations before February 12, 2025,
+# so that season's plays are read from the NCAA's own play-by-play, which hoopR publishes
+# beside the ESPN files. ncaa_feed.py turns it into a file of the shape ESPN's has.
+NCAA_SEASONS = frozenset({2025})
+NCAA_FILES = {
+    "ncaa_pbp": ("ncaa_mbb_pbp", "ncaa_mbb_pbp_{year}.parquet"),
+    "ncaa_shots": ("ncaa_mbb_shots", "ncaa_mbb_shots_{year}.parquet"),
+}
+CONVERTED_PBP = "play_by_play_ncaa_{year}.parquet"
 
 
 def season_label(year: int) -> str:
@@ -45,6 +54,26 @@ def use_season(year: int) -> None:
     SEASON_LABEL = season_label(SEASON_YEAR)
 
 
+def source_note(espn: str, ncaa: str) -> str:
+    """The note a data file carries on where its numbers come from: ``espn`` for a season whose plays
+    are ESPN's, ``ncaa`` for one whose plays are the NCAA's."""
+    return ncaa if SEASON_YEAR in NCAA_SEASONS else espn
+
+
+def season_files(year: int | None = None) -> dict:
+    """The files a season is built from, by kind: (release tag, file name)."""
+    year = year or SEASON_YEAR
+    if year not in NCAA_SEASONS:
+        return dict(RELEASE_FILES)
+    return {**{kind: entry for kind, entry in RELEASE_FILES.items() if kind != "pbp"}, **NCAA_FILES}
+
+
 def raw_path(kind: str, raw_dir: Path = RAW_DIR, year: int | None = None) -> Path:
-    """Where the downloaded file of this kind lives, for the season being built unless a year is given."""
-    return raw_dir / RELEASE_FILES[kind][1].format(year=year or SEASON_YEAR)
+    """Where the file of this kind lives, for the season being built unless a year is given.
+
+    The play-by-play of a season in NCAA_SEASONS is the file ncaa_feed.py writes.
+    """
+    year = year or SEASON_YEAR
+    if kind == "pbp" and year in NCAA_SEASONS:
+        return raw_dir / CONVERTED_PBP.format(year=year)
+    return raw_dir / {**RELEASE_FILES, **NCAA_FILES}[kind][1].format(year=year)

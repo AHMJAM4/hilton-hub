@@ -2,9 +2,13 @@
 
 ESPN's college play-by-play lists each substitution as two rows ("X subbing out",
 "Y subbing in"). Starting from the five starters in the box score and applying
-those rows in order gives both teams' lineups at every play. The rebuilt minutes
-are then compared with the box score so a game with missing substitution rows
-is caught instead of quietly producing wrong lineups.
+those rows gives both teams' lineups at every play. A team's rows of one
+stoppage are applied together and only their net change counts, because they
+are not always listed in the order things happened: "B in for A" and "A back in
+for C" can come either way round, and a player listed both in and out stays
+where they were. The rebuilt minutes are then compared with the box score so a
+game with missing substitution rows is caught instead of quietly producing
+wrong lineups.
 """
 from __future__ import annotations
 
@@ -116,15 +120,25 @@ def track_game(plays: pd.DataFrame, box: pd.DataFrame) -> GameLineups:
             five = on.get(key[0])
             if five is not None and key not in applied:
                 applied.add(key)
-                for play_number, out_id, in_id in batches[key]:
+                # The rows of one stoppage do not always come in the order things happened
+                # ("B in for A" and "A in for C" can be listed either way round), so only the
+                # net change is applied: a player listed both in and out stays where they were.
+                change: dict = defaultdict(int)
+                for _, out_id, in_id in batches[key]:
                     if out_id is not None:
-                        if out_id not in five:
-                            flag(key[0], f"play {play_number}: {out_id} subbed out but was not on")
-                        five.discard(out_id)
+                        change[out_id] -= 1
                     if in_id is not None:
-                        if in_id in five:
-                            flag(key[0], f"play {play_number}: {in_id} subbed in but was already on")
-                        five.add(in_id)
+                        change[in_id] += 1
+                play_number = batches[key][0][0]
+                for athlete, net in change.items():
+                    if net < 0:
+                        if athlete not in five:
+                            flag(key[0], f"play {play_number}: {athlete} subbed out but was not on")
+                        five.discard(athlete)
+                    elif net > 0:
+                        if athlete in five:
+                            flag(key[0], f"play {play_number}: {athlete} subbed in but was already on")
+                        five.add(athlete)
                 if len(five) != 5:
                     flag(key[0], f"play {row.game_play_number}: team {key[0]} has {len(five)} on after substitutions")
         else:

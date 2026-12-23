@@ -154,6 +154,6 @@ def build(payload: dict, stints: list[dict], out_dir: Path = config.SITE_DATA) -
     meta = data.setdefault("meta", {})
     meta.update({"season": config.SEASON_LABEL, "focusTeam": config.TEAM_ABBR, "focusTeamId": config.TEAM_ID,
                  "fetched_at": payload["meta"]["updated"], "placeholder": False,
-                 "source": "ESPN play-by-play via hoopR"})
+                 "source": config.source_note("ESPN play-by-play via hoopR", "NCAA play-by-play via hoopR")})
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"path": str(path), **{key: len(data[key]) for key in SIZES}, "totals": totals}

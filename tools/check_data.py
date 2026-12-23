@@ -7,7 +7,8 @@ records, every team's splits, every team's five-man units, and a game log.
 They are built by different steps, so they can be held against each other:
 
 1. Iowa State's rows in team_stats equal the same splits added up from its own
-   shot chart records.
+   shot chart records, and every shot in those records has a spot: the pages
+   draw each one and sort it into a zone, and cannot yet show one without.
 2. For a team whose every game has clean lineups, its five-man units add up to
    its possessions and its points.
 3. Every game in the game log has two team rows and one winner, and Iowa
@@ -137,6 +138,10 @@ def check_splits(folder: Path, season: str) -> list[str]:
     charts = load(folder, f"shot_charts_{season}.json")
     stats = load(folder, f"team_stats_{season}.json")
     failures, compared, largest = [], 0, 0.0
+    no_spot = sum(1 for shot in charts["shots"] if any(shot.get(key) is None for key in ("x", "y", "dist")))
+    if no_spot:
+        failures.append(f"splits: {no_spot} of {len(charts['shots'])} shots have no spot in the source, "
+                        "and the pages cannot show such a shot yet")
     for table, competitive in (("slices", False), ("competitive", True)):
         mine = own_splits(charts, competitive)
         for key, rows in stats[table].items():
