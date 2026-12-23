@@ -71,6 +71,56 @@ window.SITE = {
     return Math.max(1, Math.min(99, Math.round((z > 0 ? 1 - tail : tail) * 100)));
   },
 
+  // Text made safe to put inside HTML or a double-quoted attribute ("Texas A&M", "St. John's").
+  escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  },
+
+  // A game's line in a menu or a table: "Dec 21 · vs. Northern Arizona (W)". The opponent is named in
+  // full; ESPN's abbreviation ("NAU", "MOST") is left for the few places with no room for a name.
+  gameLabel(game) {
+    const g = game || {};
+    const name = g.oppName || g.opp;
+    if (!name) return String(g.label || g.id || '');
+    const iso = String(g.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = iso ? months[Number(iso[2]) - 1] + ' ' + Number(iso[3]) : String(g.date || '');
+    return (day ? day + ' \u00b7 ' : '') + (g.loc === 'Away' ? 'at ' : 'vs. ') + name + (g.wl ? ' (' + g.wl + ')' : '');
+  },
+
+  // One team's four factors over a set of possessions (a game, a half), from the game file's records.
+  // Every page calls this, so a game shows the same numbers everywhere, and the definitions are the
+  // pipeline's, so they also match the season tables and the Division I single-game spread:
+  //   efg  (field goals made + half the threes made) / field goal attempts
+  //   tov  turnovers / possessions
+  //   orb  offensive rebounds / (offensive rebounds + the other team's defensive rebounds)
+  //   ftr  free throw attempts / field goal attempts
+  // Rebounds and turnovers are counted from the play-by-play, so team rebounds and team turnovers
+  // are in, as they are in a team box score. Adding up the player lines leaves them out.
+  // side is 'off' (Iowa State has the ball) or 'def'. Each rate is a fraction, or null with nothing under it.
+  fourFactors(side, poss, shots, fts, turnovers) {
+    const mine = rows => (rows || []).filter(r => r.side === side);
+    const p = mine(poss), s = mine(shots), f = mine(fts), t = mine(turnovers);
+    const fgm = s.filter(x => Number(x.made) === 1).length;
+    const fg3m = s.filter(x => Number(x.made) === 1 && Number(x.val) === 3).length;
+    const orbCount = p.reduce((sum, x) => sum + (Number(x.oreb) || 0), 0);
+    const oppDrb = p.reduce((sum, x) => sum + (Number(x.dreb) || 0), 0);
+    const over = (a, b) => b ? a / b : null;
+    return {
+      efg: over(fgm + 0.5 * fg3m, s.length), tov: over(t.length, p.length),
+      orb: over(orbCount, orbCount + oppDrb), ftr: over(f.length, s.length),
+      fga: s.length, fgm, fg3m, fta: f.length, turnovers: t.length, possessions: p.length, orbCount, oppDrb
+    };
+  },
+
+  // Where one game's four factor stands among Division I single games, read from Iowa State's side
+  // on every page: on Iowa State's row ('off') more is better, except turnovers; on the opponent's
+  // row ('def') it is the other way round. A high percentile is good news for Iowa State either way.
+  fourFactorPercentile(norms, key, value, side) {
+    const lowIsGood = (key === 'tov') !== (side === 'def');
+    return this.gamePercentile(norms, key, value, !lowIsGood);
+  },
+
   seasons: ['2026-27', '2025-26'],
   currentSeason: '2026-27',
 
@@ -223,7 +273,9 @@ SITE.showDataStatus = function () {
       if (!st.placeholder && st.through) {
         var tag = document.createElement('div');
         tag.className = 'data-fresh-tag';
-        tag.textContent = 'Data through ' + st.through;
+        // The tag is about the current season's files, so it names that season: on a page showing an
+        // earlier season it would otherwise read as that season's last game.
+        tag.textContent = SITE.currentSeason + ' data through ' + st.through;
         document.body.appendChild(tag);
       }
 

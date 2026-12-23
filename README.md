@@ -26,6 +26,7 @@ yet.
 | `tools/check_zone_charts.mjs` | Checks that no number on a shot zone map is clipped, overlapping or outside its zone. |
 | `tools/check_data.py` | Holds the built data files against each other. |
 | `tools/check_portal_board.mjs` | Works the portal board in a browser and holds what it lists against the pool file. |
+| `tools/check_four_factors.mjs` | Opens every Iowa State game on the in-season recap, the box score and the game report and checks that the three show the same four factors and percentiles as a recount from the game's records. |
 | `tools/check_portal_card.mjs` | Opens player cards, the compare page and the profile header and holds their numbers against the pool file, the league's game file and last season's lines. |
 | `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
@@ -80,6 +81,12 @@ the in-season pages reads. They also feed `portal_careers_2026-27.json`, the fil
 portal board, the player card and the compare page show a player's last season, and the school
 he played for, next to this one. Rebuild them after any change to how a number is made, so both
 seasons are still made the same way.
+
+2024-25 cannot be built this way. In hoopR's play-by-play for that season about three games in four
+carry no shot locations and about one team-game in four has clean lineups, so
+`run_all --season 2025` stops in the shot chart step, and the zone maps, on/off numbers and lineup
+pages would be mostly empty if it did not. The league and pool steps do run on it, which is enough
+for a player's season line from two years back but not for the in-season pages.
 
 Numbers the staff keep themselves (an in-house rating, a model's projection) can be laid over the
 portal board without going into this repository. Put the CSV and a short settings file in
@@ -162,11 +169,15 @@ npm install puppeteer-core
 python -m http.server 8000 --directory ../site &
 node check_pages.mjs http://127.0.0.1:8000
 node check_zone_charts.mjs http://127.0.0.1:8000
+node check_four_factors.mjs http://127.0.0.1:8000
 ```
 
 The first holds the data files against each other and against the box scores (`--season all`
 does the same for last season). The second loads every page, and the in-season pages once more
 on each earlier season, and reports script errors. The third loads the four pages with a shot zone map at
 several window sizes and reports any number that is clipped, sits on another or leaves its zone;
-add `--stress` to try the longest numbers a zone can show. The last two need Chrome installed.
+add `--stress` to try the longest numbers a zone can show. The fourth opens every Iowa State game on
+the in-season recap, the box score and the game report and reports any four factor or percentile
+that differs from a recount of the game's records (add a season such as `2025-26`, and
+`--games 3` for a quick run). The last three need Chrome installed.
 Set `CHROME_PATH` if Chrome is not in the usual place.

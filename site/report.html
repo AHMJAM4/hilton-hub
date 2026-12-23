@@ -289,28 +289,26 @@ function renderReport(b, gid) {
 
   const sideStats = side => {
     const sh = gShots.filter(x => x.side === side), ft = gFts.filter(x => x.side === side), to = gTos.filter(x => x.side === side);
-    const bpSide = gBoxP.filter(x => x.side === side), bpOpp = gBoxP.filter(x => x.side !== side);
     const fga = sh.length, fgm = sh.filter(x => x.made).length, fg3a = sh.filter(x => x.val === 3).length, fg3m = sh.filter(x => x.made && x.val === 3).length;
     const fg2a = fga - fg3a, fg2m = fgm - fg3m, fta = ft.length, ftm = ft.filter(x => x.made).length;
     const pts = fg2m * 2 + fg3m * 3 + ftm;
-    const oreb = bpSide.length ? bpSide.reduce((a, x) => a + Number(x.orb || 0), 0) : gPoss.filter(x => x.side === side && x.oreb).length;
-    const dreb = bpSide.length ? bpSide.reduce((a, x) => a + Number(x.drb || 0), 0) : Math.max(0, gPoss.filter(x => x.side !== side && !x.oreb).length - gTos.filter(t => t.side !== side).length);
-    const oppDreb = bpOpp.length ? bpOpp.reduce((a, x) => a + Number(x.drb || 0), 0) : gPoss.filter(x => x.side === side && !x.oreb).length;
-    const oppOreb = bpOpp.length ? bpOpp.reduce((a, x) => a + Number(x.orb || 0), 0) : gPoss.filter(x => x.side !== side && x.oreb).length;
+    // The four factors and the rebound totals behind them come from SITE.fourFactors, the calculation
+    // every page shares. Rebounds are counted from the play-by-play, so team rebounds are in, as in the
+    // team box score; adding up the player lines would leave them out.
+    const four = SITE.fourFactors(side, gPoss, gShots, gFts, gTos), fourOpp = SITE.fourFactors(side === 'off' ? 'def' : 'off', gPoss, gShots, gFts, gTos);
+    const oreb = four.orbCount, dreb = fourOpp.oppDrb;
     const poss = Math.max(1, gPoss.filter(x => x.side === side).length || Math.round(fga + 0.44 * fta + to.length - oreb));
     const ts2 = fg2a ? ((fg2m / fg2a) * 100).toFixed(1) : '0.0';
     const ts3 = fg3a ? (((1.5 * fg3m) / fg3a) * 100).toFixed(1) : '0.0';
-    return { sh, fga, fgm, fg2m, fg2a, fg3m, fg3a, ftm, fta, pts, poss, oreb, dreb, ts2, ts3, efg: fga ? ((fgm + 0.5 * fg3m) / fga) * 100 : 0, tovPct: (to.length / poss) * 100, orebPct: (oreb + oppDreb) ? (oreb / (oreb + oppDreb)) * 100 : 0, drebPct: (dreb + oppOreb) ? (dreb / (dreb + oppOreb)) * 100 : 0, ftr: fga ? (fta / fga) * 100 : 0 };
+    return { sh, fga, fgm, fg2m, fg2a, fg3m, fg3a, ftm, fta, pts, poss, oreb, dreb, ts2, ts3, efg: (four.efg || 0) * 100, tovPct: (four.tov || 0) * 100, orebPct: (four.orb || 0) * 100, drebPct: fourOpp.orb == null ? 0 : (1 - fourOpp.orb) * 100, ftr: (four.ftr || 0) * 100 };
   };
   const mS = sideStats('off'), oS = sideStats('def');
   const maxP = Math.max(SITE.periods.regulation, ...gPoss.map(x => Number(x.p || SITE.periods.regulation))), totalMins = SITE.periods.gameMinutes(maxP);
   const qRows = Array.from({ length: maxP }, (_, i) => i + 1).map(q => ({ lbl: SITE.periods.label(q), mp: gPoss.filter(x => x.side === 'off' && Number(x.p) === q).reduce((a, x) => a + Number(x.pts || 0), 0), op: gPoss.filter(x => x.side === 'def' && Number(x.p) === q).reduce((a, x) => a + Number(x.pts || 0), 0) }));
-  const sznTms = (b.ex.teamGames || []).filter(x => x.szn === curSzn && String(x.date) <= gDate);
-  const poolTms = sznTms.length >= 10 ? sznTms : (b.ex.teamGames || []).filter(x => x.szn === curSzn);
-  const pctRank = (arr, val, hi = true) => arr.length ? Math.round((arr.filter(v => hi ? v <= val : v >= val).length / arr.length) * 100) : 50;
   const NORM_KEY = { 'EFG%': 'efg', 'TOV%': 'tov', 'OREB%': 'orb', 'FTR%': 'ftr' };
   // With no league game pool, place the game on the Division I single-game spread from the pipeline.
-  const ffPct = (lbl, arr, val, hi) => arr.length ? pctRank(arr, val, hi) : SITE.gamePercentile((b.sc || {}).gameNorms, NORM_KEY[lbl], val / 100, hi);
+  // Percentiles are read from Iowa State's side on both rows, against Division I single games (SITE.fourFactorPercentile).
+  const ffPct = (lbl, val, side) => SITE.fourFactorPercentile((b.sc || {}).gameNorms, NORM_KEY[lbl], val / 100, side);
   const ffCard = (lbl, val, pct) => `<div class="ff-box ${pct == null ? '' : pct >= 70 ? 'hi' : pct <= 30 ? 'lo' : ''}"><div style="font-size:9px;color:#475569;">${lbl}</div><div style="font-size:15px;font-weight:700;">${val.toFixed(1)}%</div><div style="font-size:9px;color:#64748b;">${pct == null ? '&nbsp;' : ord(pct) + ' %ile'}</div></div>`;
 
   const buildBoxRows = side => {
@@ -444,9 +442,9 @@ const ctxCalc = (arr, tot) => {
     + '<div style="font-size:10px;color:var(--muted);margin-top:3px;">' + mS.poss + ' POSS &middot; Pace: ' + ((mS.poss + oS.poss) / 2).toFixed(1) + '</div></div>'
     + '<div style="text-align:center;"><div style="font-size:16px;color:#38bdf8;font-weight:700;">' + oppName + '</div><div style="font-size:32px;font-weight:700;color:#38bdf8;">' + oS.pts + '</div></div>'
     + '</div>'
-    + '<div class="ff-grid">'
-    + '<div class="ff-row">' + ffCard('EFG%', mS.efg, ffPct('EFG%', poolTms.map(x => x.efg), mS.efg, true)) + ffCard('TOV%', mS.tovPct, ffPct('TOV%', poolTms.map(x => x.tovPct), mS.tovPct, false)) + ffCard('OREB%', mS.orebPct, ffPct('OREB%', poolTms.map(x => x.orebPct ?? 28), mS.orebPct, true)) + ffCard('FTR%', mS.ftr, ffPct('FTR%', poolTms.map(x => x.ftr), mS.ftr, true)) + '</div>'
-    + '<div class="ff-row">' + ffCard('EFG%', oS.efg, ffPct('EFG%', poolTms.map(x => x.efg), oS.efg, true)) + ffCard('TOV%', oS.tovPct, ffPct('TOV%', poolTms.map(x => x.tovPct), oS.tovPct, false)) + ffCard('OREB%', oS.orebPct, ffPct('OREB%', poolTms.map(x => x.orebPct ?? 28), oS.orebPct, true)) + ffCard('FTR%', oS.ftr, ffPct('FTR%', poolTms.map(x => x.ftr), oS.ftr, true)) + '</div>'
+    + '<div class="ff-grid" title="Percentiles compare this game with Division I single games, read from Iowa State&#39;s side: a high one is good for Iowa State on both teams&#39; rows.">'
+    + '<div class="ff-row">' + ffCard('EFG%', mS.efg, ffPct('EFG%', mS.efg, 'off')) + ffCard('TOV%', mS.tovPct, ffPct('TOV%', mS.tovPct, 'off')) + ffCard('OREB%', mS.orebPct, ffPct('OREB%', mS.orebPct, 'off')) + ffCard('FTR%', mS.ftr, ffPct('FTR%', mS.ftr, 'off')) + '</div>'
+    + '<div class="ff-row">' + ffCard('EFG%', oS.efg, ffPct('EFG%', oS.efg, 'def')) + ffCard('TOV%', oS.tovPct, ffPct('TOV%', oS.tovPct, 'def')) + ffCard('OREB%', oS.orebPct, ffPct('OREB%', oS.orebPct, 'def')) + ffCard('FTR%', oS.ftr, ffPct('FTR%', oS.ftr, 'def')) + '</div>'
     + '</div>'
     + '<div class="ff-grid">'
     + '<div class="sub-bar" style="font-size:10.5px;line-height:1.35;"><span>2PM-2PA: ' + mS.fg2m + '-' + mS.fg2a + ' &middot; 2PT TS%: ' + mS.ts2 + '%<br>3PM-3PA: ' + mS.fg3m + '-' + mS.fg3a + ' &middot; 3PT TS%: ' + mS.ts3 + '%</span><span style="text-align:right;">3PAr: ' + (mS.fga ? ((mS.fg3a / mS.fga) * 100).toFixed(1) : '0.0') + '%<br>FTr: ' + mS.ftr.toFixed(1) + '%</span></div>'
@@ -1032,7 +1030,7 @@ async function initReport() {
     const b = await getBundle(szn);
     const games = (b.sc.games || []).slice().reverse();
     if (!games.length) { gSel.innerHTML = ''; document.getElementById('page1').textContent = 'No games loaded yet.'; return; }
-    gSel.innerHTML = games.map(g => `<option value="${g.id || g.gid}">${g.label || `${g.date || ''} vs ${g.opp || ''}`}</option>`).join('');
+    gSel.innerHTML = games.map(g => `<option value="${g.id || g.gid}">${SITE.escapeHtml(SITE.gameLabel(g))}</option>`).join('');
     const chosen = (targetGid && games.some(g => String(g.id || g.gid) === String(targetGid))) ? targetGid : (games[games.length - 1].id || games[games.length - 1].gid || '');
     gSel.value = chosen;
     renderReport(b, chosen);

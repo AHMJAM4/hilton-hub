@@ -1730,7 +1730,7 @@ async function commitPlayerUpdate(path, playerId, mutate, commitMessage) {
     step = 'writing updated blob';
     const wr = await writeGitHubJsonContent(path, allPlayers, commitMessage(target), headers);
     if (!wr.ok) return { ok: false, message: `Save failed (${wr.status}): ${wr.message}` };
-    return { ok: true, message: 'Saved ? live site updates in ~1 min.' };
+    return { ok: true, message: 'Saved. The live site updates in about a minute.' };
   } catch (e) {
     return { ok: false, message: `Network error while ${step}: ${e.message}` };
   }
