@@ -6,6 +6,9 @@
 // same position. The pipeline works them out (pipeline/build_pool.py); this page
 // only draws them, as the bar under each number.
 //
+// A player's name opens his card (js/portal-card.js), and the Compare button leads to the
+// players picked from those cards (compare.html).
+//
 // Staff can lay columns of their own over the pool (pipeline/staff_columns.py writes
 // data/staff_columns_<season>.json, which is kept out of the repository). When that
 // file is there its columns lead the board, and the one it marks as the main rating
@@ -16,53 +19,15 @@
   const SEASON = new URLSearchParams(location.search).get('season') || SITE.currentSeason;
   const ROW_LIMIT = 100;                       // rows drawn before "Show all"
   const STORE = 'hiltonhub_portal_';
-  const POSITION_NAMES = { PG: 'point guards', SG: 'shooting guards', SF: 'small forwards', PF: 'power forwards', C: 'centers' };
   const CLASSES = ['Fr', 'So', 'Jr', 'Sr'];
   const HEIGHTS = [];                          // 5-8 to 7-4, in inches
   for (let inches = 68; inches <= 88; inches++) HEIGHTS.push(inches);
 
-  // Every stat column the board can show. digits: decimals printed. sub: the makes and
-  // attempts printed under a percentage. A column without `pct` gets no percentile bar.
-  const COLS = [
-    { id: 'bpm', label: 'BPM', group: 'Rating', digits: 1, pct: true, signed: true,
-      tip: 'Box plus-minus, an estimate: points per 100 possessions better than an average Division I player' },
-    { id: 'obpm', label: 'OBPM', group: 'Rating', digits: 1, pct: true, signed: true, tip: 'The offensive part of box plus-minus' },
-    { id: 'dbpm', label: 'DBPM', group: 'Rating', digits: 1, pct: true, signed: true, tip: 'The defensive part of box plus-minus' },
-    { id: 'gp', label: 'GP', group: 'Role', digits: 0, tip: 'Games played against Division I teams' },
-    { id: 'gs', label: 'GS', group: 'Role', digits: 0, tip: 'Games started' },
-    { id: 'min', label: 'MIN', group: 'Role', digits: 0, tip: 'Minutes played' },
-    { id: 'mpg', label: 'MPG', group: 'Role', digits: 1, tip: 'Minutes per game' },
-    { id: 'minPct', label: 'MIN%', group: 'Role', digits: 0, pct: true, tip: "Share of the team's minutes he has played" },
-    { id: 'usg', label: 'USG%', group: 'Role', digits: 1, pct: true, tip: "Share of the team's possessions he used while on the floor" },
-    { id: 'pts100', label: 'PTS/100', group: 'Scoring', digits: 1, pct: true, tip: 'Points per 100 possessions on the floor' },
-    { id: 'tsPct', label: 'TS%', group: 'Scoring', digits: 1, pct: true, tip: 'True shooting: points per two shooting chances, free throws included' },
-    { id: 'fg2Pct', label: '2P%', group: 'Scoring', digits: 1, pct: true, sub: ['fg2m', 'fg2a'], tip: 'Two-point percentage' },
-    { id: 'fg3Pct', label: '3P%', group: 'Scoring', digits: 1, pct: true, sub: ['fg3m', 'fg3a'], tip: 'Three-point percentage' },
-    { id: 'fg3a100', label: '3PA/100', group: 'Scoring', digits: 1, pct: true, tip: 'Three-point attempts per 100 possessions' },
-    { id: 'ftPct', label: 'FT%', group: 'Scoring', digits: 1, pct: true, sub: ['ftm', 'fta'], tip: 'Free throw percentage' },
-    { id: 'ftr', label: 'FT RATE', group: 'Scoring', digits: 1, pct: true, tip: 'Free throw attempts per 100 field goal attempts' },
-    { id: 'ast100', label: 'AST/100', group: 'Ball', digits: 1, pct: true, tip: 'Assists per 100 possessions' },
-    { id: 'tov100', label: 'TOV/100', group: 'Ball', digits: 1, pct: true, tip: 'Turnovers per 100 possessions' },
-    { id: 'astTo', label: 'AST/TO', group: 'Ball', digits: 2, pct: true, tip: 'Assists for every turnover' },
-    { id: 'unastPts100', label: 'UNAST PTS/100', group: 'Ball', digits: 1, pct: true, tip: 'Points on unassisted field goals per 100 possessions' },
-    { id: 'oreb100', label: 'ORB/100', group: 'Glass and defence', digits: 1, pct: true, tip: 'Offensive rebounds per 100 possessions' },
-    { id: 'dreb100', label: 'DRB/100', group: 'Glass and defence', digits: 1, pct: true, tip: 'Defensive rebounds per 100 possessions' },
-    { id: 'stl100', label: 'STL/100', group: 'Glass and defence', digits: 1, pct: true, tip: 'Steals per 100 possessions' },
-    { id: 'blk100', label: 'BLK/100', group: 'Glass and defence', digits: 1, pct: true, tip: 'Blocks per 100 possessions' },
-    { id: 'astPct', label: 'AST%', group: 'Rates', digits: 1, pct: true, tip: "Assists on his teammates' made field goals while he was on the floor" },
-    { id: 'tovPct', label: 'TOV%', group: 'Rates', digits: 1, pct: true, tip: 'Turnovers per 100 plays he used' },
-    { id: 'orbPct', label: 'ORB%', group: 'Rates', digits: 1, pct: true, tip: 'Share of the available offensive rebounds he got while on the floor' },
-    { id: 'drbPct', label: 'DRB%', group: 'Rates', digits: 1, pct: true, tip: 'Share of the available defensive rebounds he got while on the floor' },
-    { id: 'trbPct', label: 'TRB%', group: 'Rates', digits: 1, pct: true, tip: 'Share of all available rebounds he got while on the floor' },
-    { id: 'stlPct', label: 'STL%', group: 'Rates', digits: 1, pct: true, tip: "Steals per 100 of the opponents' possessions while he was on the floor" },
-    { id: 'blkPct', label: 'BLK%', group: 'Rates', digits: 1, pct: true, tip: "Blocks per 100 of the opponents' two-point attempts while he was on the floor" },
-    { id: 'netRtg', label: 'NET ON', group: 'Impact', digits: 1, pct: true, signed: true, tip: "The team's points per 100 possessions, scored minus allowed, with him on the floor" },
-    { id: 'onOff', label: 'ON/OFF', group: 'Impact', digits: 1, pct: true, signed: true, tip: 'That number with him on the floor minus the same number with him off it' },
-    { id: 'poss', label: 'POSS', group: 'Impact', digits: 0, tip: 'Possessions he was on the floor for' },
-  ];
+  // The stat columns, the staff overlay and the small formatters are shared with the player
+  // card and the compare page (js/portal-data.js).
+  const { COLS, POSITION_NAMES, esc, feet, ordinal, fmt } = SITE.portal;
   const COL = Object.fromEntries(COLS.map(c => [c.id, c]));
   const DEFAULT_COLS = ['bpm', 'minPct', 'usg', 'pts100', 'tsPct', 'fg3Pct', 'fg3a100', 'astPct', 'tovPct', 'orbPct', 'drbPct', 'stlPct', 'blkPct', 'onOff'];
-  const STAFF_ID = /^staff_[a-z0-9_]+$/;       // the only names a staff column may go by
   // Columns about who the player is, sorted like any other. Hometown can be switched off.
   const WHO = [
     { id: 'posNum', label: 'POS', tip: 'Estimated position: 1.0 is a point guard, 5.0 a center' },
@@ -120,16 +85,6 @@
   }
 
   const $ = id => document.getElementById(id);
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const feet = inches => inches == null ? '' : Math.floor(inches / 12) + '-' + (Math.round(inches) % 12);
-  const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-
-  function fmt(value, col) {
-    if (value == null) return '—';
-    const text = Number(value).toFixed(col.digits == null ? 1 : col.digits);
-    return col.signed && value > 0 ? '+' + text : text;
-  }
-
   // ---------------------------------------------------------------- filters
 
   function passes(p) {
@@ -280,7 +235,7 @@
     rows.forEach((p, i) => {
       const t = p.t;
       html += '<tr' + (p.q ? '' : ' class="small"') + '><td class="rank">' + (i + 1) + '</td>'
-        + '<td class="l"><a class="pb-name" href="player.html?pid=' + encodeURIComponent(p.id) + '&amp;name=' + encodeURIComponent(p.name) + '">' + esc(p.name) + '</a>'
+        + '<td class="l"><a class="pb-name" data-card="' + esc(p.id) + '" title="Open his card" href="player.html?pid=' + encodeURIComponent(p.id) + '&amp;name=' + encodeURIComponent(p.name) + '">' + esc(p.name) + '</a>'
         + (p.q ? '' : '<span class="pb-tag" title="Under a fifth of his team\'s minutes">small sample</span>')
         + '<span class="pb-sub"><a href="team.html?team=' + encodeURIComponent(t.abbrev) + '">' + esc(t.name) + '</a> · ' + esc(t.conf) + '</span></td>'
         + '<td title="' + esc(t.name) + ' is ranked ' + t.rank + ' of ' + pool.teams.length + ' in schedule-adjusted net rating"><span class="pb-val">' + (t.rank == null ? '—' : t.rank) + '</span></td>'
@@ -317,6 +272,23 @@
     const by = sort.key === 'name' ? 'name' : sort.key === 'rank' ? 'team rank' : sort.key === 'home' ? 'hometown' : (sortCol ? sortCol.label : sort.key);
     $('pbCount').innerHTML = '<b>' + shown.length.toLocaleString() + '</b> ' + label + ' player' + (shown.length === 1 ? '' : 's')
       + (state.small ? '' : ' in a rotation') + ', sorted by ' + esc(by) + (sort.dir === 1 ? ', low to high' : ', high to low') + '.';
+  }
+
+  // -------------------------------------------------------------- the card
+
+  function openCard(id, from) {
+    const p = players.find(x => String(x.id) === String(id));
+    if (!p || !SITE.portalCard) return false;
+    SITE.portalCard.open(p, { pool, main: COLS.find(c => c.main) || null, list: shown, onCompare: renderCompare }, from);
+    return true;
+  }
+
+  // The Compare button carries the number of players on the list and leads to them.
+  function renderCompare() {
+    const ids = SITE.portal.compare.list();
+    const link = $('pbCompare');
+    link.href = SITE.portal.compare.link(ids);
+    link.innerHTML = 'Compare' + (ids.length ? '<span class="n">' + ids.length + '</span>' : '');
   }
 
   function refresh() {
@@ -501,7 +473,12 @@
     });
     $('pbTable').addEventListener('click', e => {
       const b = e.target.closest('[data-sort]');
-      if (b) setSort(b.dataset.sort);
+      if (b) return setSort(b.dataset.sort);
+      // A player's name opens his card. With Ctrl, Shift or a middle click it is still a plain link to his profile.
+      const name = e.target.closest('a[data-card]');
+      if (!name || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      openCard(name.dataset.card, name);
     });
     $('pbMore').addEventListener('click', e => {
       if (e.target.id !== 'pbMoreBtn') return;
@@ -562,7 +539,7 @@
       + g.mid.players.toLocaleString() + ' on ' + g.mid.teams + ' mid-major teams and ' + g.power.players.toLocaleString() + ' on ' + g.power.teams
       + ' power-conference teams (' + esc(m.powerConferences.join(', ')) + '). The board opens on players with at least ' + share
       + "% of their team's minutes. Before the portal window opens on April 6 this is a scouting list of players on other rosters, not a list of available players, so everyone's status is Watch list.</p>"
-      + staffNote()
+      + SITE.portal.staffNote(staff)
       + '<p><b>The bar under a number</b> is its percentile among Division I rotation players at the same position ('
       + m.positions.labels.map(l => pos[l].toLocaleString() + ' ' + l).join(', ') + '). A longer bar is always better: for turnovers it means fewer. A percentage on fewer than '
       + m.floors.fg3Pct.min + ' threes, ' + m.floors.fg2Pct.min + ' twos or ' + m.floors.ftPct.min + ' free throws shows its makes and attempts and gets no bar.</p>'
@@ -575,36 +552,12 @@
       + ' team-games; the rest are estimated from minutes. Only games between two Division I teams count. Numbers run through the last game in the data, and early in a season they still move a lot.</p>';
   }
 
-  // What the staff's own columns are and how many players they reach, for the foot of the page.
-  function staffNote() {
-    if (!staff) return '';
-    const m = staff.match || {};
-    const day = /^\d{4}-\d{2}-\d{2}/.test(staff.asOf || '') ? new Date(staff.asOf.slice(0, 10) + 'T12:00:00') : null;
-    return '<p><b>' + esc(staff.title || 'Staff columns') + '.</b> ' + esc(staff.footnote || '')
-      + (m.rotation ? ' Matched to ' + Number(m.rotationWithValue).toLocaleString() + ' of the ' + Number(m.rotation).toLocaleString() + ' Division I rotation players.' : '')
-      + (day ? ' Numbers as of ' + day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '.' : '') + '</p>';
-  }
-
   // Lay the staff's columns over the pool: in front of the public ones in the picker, the
   // filters and the export, with the main rating as the first column and the opening sort.
   function addStaffColumns(extra) {
-    if (!extra || extra.season !== pool.season || !Array.isArray(extra.columns) || !extra.players) return;
-    const added = extra.columns.map((c, at) => ({
-      id: String(c.id), label: String(c.label), group: String(extra.title || 'Staff'),
-      digits: Math.min(4, Math.max(0, Math.round(Number(c.digits) || 0))),
-      pct: true, signed: !!c.signed, lower: !!c.lowerIsBetter, tip: String(c.tip || ''), staff: true, main: !!c.main, at,
-    })).filter(c => STAFF_ID.test(c.id) && !COL[c.id]);
+    const added = SITE.portal.overlay(pool, players, extra);
     if (!added.length) return;
     staff = extra;
-    const number = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-    players.forEach(p => {
-      const values = extra.players[p.id], ranks = extra.pct ? extra.pct[p.id] : null;
-      added.forEach(c => {
-        p[c.id] = values ? number(values[c.at]) : null;
-        p.p[c.id] = ranks ? number(ranks[c.at]) : null;
-      });
-    });
-    COLS.unshift(...added);
     FILTER_FIELDS.unshift(...added);
     added.forEach(c => { COL[c.id] = c; FILTER_FIELD[c.id] = c; });
     const main = added.find(c => c.main);
@@ -622,15 +575,7 @@
 
   function start(file, extra) {
     pool = file;
-    const F = pool.fields, P = pool.pctFields;
-    players = pool.players.map((row, i) => {
-      const p = {};
-      F.forEach((name, at) => { p[name] = row[at]; });
-      p.t = pool.teams[p.team];
-      p.p = {};
-      P.forEach((name, at) => { p.p[name] = pool.pct[i][at]; });
-      return p;
-    });
+    players = SITE.portal.build(pool);
     addStaffColumns(extra);
     cols = (Array.isArray(cols) ? cols : firstCols).filter(id => COL[id]);
     SITE.learnTeams(pool.teams);
@@ -640,6 +585,11 @@
     syncControls();
     footnote();
     refresh();
+    renderCompare();
+    window.addEventListener('pageshow', renderCompare);
+    // portal.html?card=<id> opens straight on that player's card.
+    const asked = new URLSearchParams(location.search).get('card');
+    if (asked) openCard(asked, null);
   }
 
   // The staff's file is optional: a site without one answers 404, and the board goes on without it.
