@@ -38,7 +38,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Only one run works at a time, so a run can wait behind another, and main moves while it
+      # waits: the run ahead commits data, or a second merge lands. The commit that started a
+      # run is then out of date, and building from it would use old code and collide with the
+      # newer data. So every run takes main as it stands when the run actually starts.
       - uses: actions/checkout@v7
+        with:
+          ref: main
 
       - uses: actions/setup-python@v7
         with:
