@@ -130,8 +130,8 @@ async function fetchAllGroupsLive() {
   currentFetch = new AbortController();
   const signal = currentFetch.signal;
 
-  container.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:8px 0;">Fetchingâ€¦</div>`;
-  statusEl.textContent = 'Loadingâ€¦';
+  container.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:8px 0;">Fetching…</div>`;
+  statusEl.textContent = 'Loading…';
 
   try {
     const [duos, trios, quads, fiveman] = await Promise.all([
@@ -148,7 +148,7 @@ async function fetchAllGroupsLive() {
       quads:   dynamicFloor(quads,   4),
       fiveman: dynamicFloor(fiveman, 5),
     };
-    statusEl.textContent = `${duos.length} duos Â· ${trios.length} trios Â· ${quads.length} quads`;
+    statusEl.textContent = `${duos.length} duos · ${trios.length} trios · ${quads.length} quads`;
     renderLineupContent(data);
   } catch (e) {
     if (e.name === 'AbortError') return;
@@ -166,7 +166,7 @@ async function fetchLabData() {
   labFetch = new AbortController();
   const signal = labFetch.signal;
 
-  statusEl.textContent = 'Loadingâ€¦';
+  statusEl.textContent = 'Loading…';
   inner.innerHTML = '';
 
   const filters = { ...getLabFilters(), signal };
@@ -178,7 +178,7 @@ async function fetchLabData() {
       fetchISULineups(4, filters),
       fetchISULineups(5, filters),
     ]);
-    statusEl.textContent = `${duos.length} duos Â· ${trios.length} trios Â· ${quads.length} quads`;
+    statusEl.textContent = `${duos.length} duos · ${trios.length} trios · ${quads.length} quads`;
     renderLabContent({ duos, trios, quads, fiveman }, minMins);
   } catch (e) {
     if (e.name === 'AbortError') return;
@@ -317,7 +317,7 @@ async function renderPlayerStats() {
     const players = d.players;
     // Key columns to show — full set available but we pick the most meaningful
     const cols = ['Player','MIN','TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','TOV%','USG%','ORtg','DRtg','PIE'];
-    // Fields stored 0-1 in API that need Ã—100 for display
+    // Fields stored 0-1 in API that need ×100 for display
     const pct01 = new Set(['TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','TOV%','USG%','STL%','BLK%']);
     const getName = p => p['Player'] || p['PLAYER_NAME'] || '—';
     const sorted = [...players].sort((a, b) => (b['MIN'] || 0) - (a['MIN'] || 0));
@@ -538,7 +538,7 @@ async function initWowySlots() {
     const idx = await loadBap();
     (idx || []).forEach(p => {
       if (p.photoUrl) {
-        if (p.name) { _wowyPhotoMap[p.name.toLowerCase()] = p.photoUrl; _wowyPhotoMap[p.name.toLowerCase().replace(/[.,'â€™\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ')] = p.photoUrl; }
+        if (p.name) { _wowyPhotoMap[p.name.toLowerCase()] = p.photoUrl; _wowyPhotoMap[p.name.toLowerCase().replace(/[.,'’\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ')] = p.photoUrl; }
         // Build abbrev key
         const parts = (p.name||'').split(/\s+/);
         const SFXS = new Set(['jr','sr','ii','iii','iv','v']);
@@ -617,7 +617,7 @@ async function runWowy() {
   const d  = await loadMexData();
   const ld = window._wowyLineupData;
   const container = (document.getElementById('wowyResults') || document.getElementById('wowyContent'));
-  container.innerHTML = '<div style="color:var(--muted);font-size:11px;">Computingâ€¦</div>';
+  container.innerHTML = '<div style="color:var(--muted);font-size:11px;">Computing…</div>';
 
   function getPlayers(c) { return (c.GROUP_NAME||'').split(' - ').map(n=>n.trim()); }
 
@@ -650,7 +650,7 @@ async function runWowy() {
   const scData = window._scWowyCache[SEASON];
 
   if (scData && Array.isArray(scData.poss) && Array.isArray(scData.shots)) {
-    const normNm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,'â€™\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
+    const normNm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,'’\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
     const scPlayers = Array.isArray(scData.players) ? scData.players : Object.values(scData.players || {});
 
     const selItems = selected.map(selKey => {
@@ -1010,7 +1010,7 @@ async function runWowy() {
   }).join('');
 
   container.innerHTML = `
-    <div style="font-size:9px;color:var(--muted);margin-bottom:6px;">Lineup combo weighted avg Â· Î” vs. league avg</div>
+    <div style="font-size:9px;color:var(--muted);margin-bottom:6px;">Lineup combo weighted avg · Δ vs. league avg</div>
     <div style="overflow-x:auto;">
       <table style="border-collapse:collapse;width:100%;">
         <thead><tr>
@@ -1068,7 +1068,7 @@ async function renderWowy(abbrev) {
   if (!abbrev) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Select a player above.</div>'; return; }
 
   const ld = window._wowyLineupData;
-  if (!ld) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loadingâ€¦</div>'; return; }
+  if (!ld) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loading…</div>'; return; }
 
   const xref = ld.playerXref || {};
   const playerInfo = xref[abbrev] || {};
@@ -1197,7 +1197,7 @@ async function renderWowy(abbrev) {
 
   container.innerHTML = `
     <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">
-      Source: ${esc(dataSource)} Â· subscripts vs. league average
+      Source: ${esc(dataSource)} · subscripts vs. league average
     </div>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;">
@@ -1862,7 +1862,7 @@ async function buildRotationPlaceholders() {
 
     const normKey = (s) => String(s || '')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().replace(/[.,'â€™\-]/g, ' ')
+      .toLowerCase().replace(/[.,'’\-]/g, ' ')
       .split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
 
     const photoMap = {};
@@ -1954,7 +1954,7 @@ async function initWowySlots() {
     const idx = await loadBap();
     (idx || []).forEach(p => {
       if (p.photoUrl) {
-        if (p.name) { _wowyPhotoMap[p.name.toLowerCase()] = p.photoUrl; _wowyPhotoMap[p.name.toLowerCase().replace(/[.,'â€™\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ')] = p.photoUrl; }
+        if (p.name) { _wowyPhotoMap[p.name.toLowerCase()] = p.photoUrl; _wowyPhotoMap[p.name.toLowerCase().replace(/[.,'’\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ')] = p.photoUrl; }
         // Build abbrev key
         const parts = (p.name||'').split(/\s+/);
         const SFXS = new Set(['jr','sr','ii','iii','iv','v']);
@@ -2033,7 +2033,7 @@ async function runWowy() {
   const d  = await loadMexData();
   const ld = window._wowyLineupData;
   const container = (document.getElementById('wowyResults') || document.getElementById('wowyContent'));
-  container.innerHTML = '<div style="color:var(--muted);font-size:11px;">Computingâ€¦</div>';
+  container.innerHTML = '<div style="color:var(--muted);font-size:11px;">Computing…</div>';
 
   function getPlayers(c) { return (c.GROUP_NAME||'').split(' - ').map(n=>n.trim()); }
 
@@ -2066,7 +2066,7 @@ async function runWowy() {
   const scData = window._scWowyCache[SEASON];
 
   if (scData && Array.isArray(scData.poss) && Array.isArray(scData.shots)) {
-    const normNm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,'â€™\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
+    const normNm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,'’\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
     const scPlayers = Array.isArray(scData.players) ? scData.players : Object.values(scData.players || {});
 
     const selItems = selected.map(selKey => {
@@ -2398,7 +2398,7 @@ async function runWowy() {
   }).join('');
 
   container.innerHTML = `
-    <div style="font-size:9px;color:var(--muted);margin-bottom:6px;">Lineup combo weighted avg Â· Î” vs. league avg</div>
+    <div style="font-size:9px;color:var(--muted);margin-bottom:6px;">Lineup combo weighted avg · Δ vs. league avg</div>
     <div style="overflow-x:auto;">
       <table style="border-collapse:collapse;width:100%;">
         <thead><tr>
@@ -2456,7 +2456,7 @@ async function renderWowy(abbrev) {
   if (!abbrev) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Select a player above.</div>'; return; }
 
   const ld = window._wowyLineupData;
-  if (!ld) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loadingâ€¦</div>'; return; }
+  if (!ld) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loading…</div>'; return; }
 
   const xref = ld.playerXref || {};
   const playerInfo = xref[abbrev] || {};
@@ -2585,7 +2585,7 @@ async function renderWowy(abbrev) {
 
   container.innerHTML = `
     <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">
-      Source: ${esc(dataSource)} Â· subscripts vs. league average
+      Source: ${esc(dataSource)} · subscripts vs. league average
     </div>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;">
@@ -3022,7 +3022,7 @@ async function buildRotationPlaceholders() {
 
     const normKey = (s) => String(s || '')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().replace(/[.,'â€™\-]/g, ' ')
+      .toLowerCase().replace(/[.,'’\-]/g, ' ')
       .split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
 
     const photoMap = {};
@@ -3115,7 +3115,7 @@ async function initWowySlots() {
     const idx = await loadBap();
     (idx || []).forEach(p => {
       if (p.photoUrl) {
-        if (p.name) { _wowyPhotoMap[p.name.toLowerCase()] = p.photoUrl; _wowyPhotoMap[p.name.toLowerCase().replace(/[.,'â€™\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ')] = p.photoUrl; }
+        if (p.name) { _wowyPhotoMap[p.name.toLowerCase()] = p.photoUrl; _wowyPhotoMap[p.name.toLowerCase().replace(/[.,'’\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ')] = p.photoUrl; }
         // Build abbrev key
         const parts = (p.name||'').split(/\s+/);
         const SFXS = new Set(['jr','sr','ii','iii','iv','v']);
@@ -3194,7 +3194,7 @@ async function runWowy() {
   const d  = await loadMexData();
   const ld = window._wowyLineupData;
   const container = (document.getElementById('wowyResults') || document.getElementById('wowyContent'));
-  container.innerHTML = '<div style="color:var(--muted);font-size:11px;">Computingâ€¦</div>';
+  container.innerHTML = '<div style="color:var(--muted);font-size:11px;">Computing…</div>';
 
   function getPlayers(c) { return (c.GROUP_NAME||'').split(' - ').map(n=>n.trim()); }
 
@@ -3227,7 +3227,7 @@ async function runWowy() {
   const scData = window._scWowyCache[SEASON];
 
   if (scData && Array.isArray(scData.poss) && Array.isArray(scData.shots)) {
-    const normNm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,'â€™\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
+    const normNm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,'’\-]/g, ' ').split(/\s+/).filter(w => w && !/^(jr|sr|ii|iii|iv|v)$/.test(w)).join(' ');
     const scPlayers = Array.isArray(scData.players) ? scData.players : Object.values(scData.players || {});
 
     const selItems = selected.map(selKey => {
@@ -3559,7 +3559,7 @@ async function runWowy() {
   }).join('');
 
   container.innerHTML = `
-    <div style="font-size:9px;color:var(--muted);margin-bottom:6px;">Lineup combo weighted avg Â· Î” vs. league avg</div>
+    <div style="font-size:9px;color:var(--muted);margin-bottom:6px;">Lineup combo weighted avg · Δ vs. league avg</div>
     <div style="overflow-x:auto;">
       <table style="border-collapse:collapse;width:100%;">
         <thead><tr>
@@ -3617,7 +3617,7 @@ async function renderWowy(abbrev) {
   if (!abbrev) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Select a player above.</div>'; return; }
 
   const ld = window._wowyLineupData;
-  if (!ld) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loadingâ€¦</div>'; return; }
+  if (!ld) { container.innerHTML = '<div style="color:var(--muted);font-size:12px;">Loading…</div>'; return; }
 
   const xref = ld.playerXref || {};
   const playerInfo = xref[abbrev] || {};
@@ -3746,7 +3746,7 @@ async function renderWowy(abbrev) {
 
   container.innerHTML = `
     <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">
-      Source: ${esc(dataSource)} Â· subscripts vs. league average
+      Source: ${esc(dataSource)} · subscripts vs. league average
     </div>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;">
@@ -4450,7 +4450,7 @@ fetch(LINEUP_DATA_PATH() + '?v=' + Date.now())
     window._lastLineupData = data;
     populateLineupPlayerFilters(data);
     document.getElementById('lineupFetchStatus').textContent =
-      `${data.duos.length} duos Â· ${data.trios.length} trios Â· ${data.quads.length} quads`;
+      `${data.duos.length} duos · ${data.trios.length} trios · ${data.quads.length} quads`;
     renderLineupContent(data);
   })
   .catch(e => {
@@ -4467,7 +4467,7 @@ fetch(LINEUP_DATA_PATH() + '?v=' + Date.now())
       const data = { duos, trios: [], quads: [], fiveman: [],
         _thresholds: { duos: dynamicFloor(duos, 2), trios: 0, quads: 0, fiveman: 0 } };
       document.getElementById('lineupFetchStatus').textContent =
-        `${duos.length} duos Â· trios/quads/5-man: commit lineup_data.json`;
+        `${duos.length} duos · trios/quads/5-man: commit lineup_data.json`;
       renderLineupContent(data);
     }).catch(() => {
       document.getElementById('lineupContent').innerHTML =
@@ -4560,7 +4560,7 @@ function applyLineupFilters() {
   renderLineupContent(filtered);
 }
 
-// â”€â”€ Best Available Players â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Best Available Players ────────────────────────────────────
 let _bapData = null;
 const _bapActiveCats = new Set(['twoway', 'latino', 'gleague', 'notes', 'hidesigned', 'lnbp', 'hightier', 'midtier', 'lowtier']);
 
@@ -4599,7 +4599,7 @@ function bapRankRow(rank, p) {
     : '';
   const metaParts = new Array(p._currentTeam || '', p._ht || '').filter(Boolean);
   const teamTag = metaParts.length
-    ? ` <span style="font-size:9px;color:var(--muted);">(${esc(metaParts.join(' ? '))})</span>`
+    ? ` <span style="font-size:9px;color:var(--muted);">(${esc(metaParts.join(' \u00b7 '))})</span>`
     : '';
   return `<a href="player.html?id=${esc(p.id)}" title="${esc(p.availabilityNote || '')}" style="font-size:11px;line-height:1.4;display:block;color:inherit;text-decoration:none;">
     <span style="margin-right:3px;color:var(--muted);">${rank}.</span>${bapNameHtml(p)}${twBadge}${noteBadge}${teamTag}
@@ -4778,7 +4778,7 @@ async function renderBap() {
   }
 }
 
-// â”€â”€ In-Season Player Stats tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── In-Season Player Stats tabs ───────────────────────────────
 let _psTab  = 'inseason';
 let _psView = 'overall';
 
@@ -5149,7 +5149,7 @@ function exportEditorCSS() {
 // Load saved values on startup
 loadEditorFromStorage();
 
-// â”€â”€ Last Game Recap & Inline Shot Charts (Row 1) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Last Game Recap & Inline Shot Charts (Row 1) ─────────────────────────────
 // ── Last Game Recap & Future Game Preview (with ◄ / ► Arrows) ────────────────
 let _inlineScSpan = 'full';
 
@@ -5370,7 +5370,7 @@ async function renderLastGameRecap() {
     allGames.forEach((gm, idxOpt) => {
       const opt = document.createElement('option');
       opt.value = String(idxOpt);
-      opt.textContent = (gm.label || ((gm.date || '') + ' vs ' + (gm.opp || 'OPP'))) + (gm._played ? '' : ' [PREVIEW]');
+      opt.textContent = SITE.gameLabel(gm) + (gm._played ? '' : ' [PREVIEW]');
       if (idxOpt === curIdx) opt.selected = true;
       gSel.appendChild(opt);
     });
@@ -5398,6 +5398,8 @@ async function renderLastGameRecap() {
 
     if (!g._played) {
       const oppU = String(g.opp || 'OPP').toUpperCase();
+      // Headings and sentences name the opponent in full; the abbreviation only finds its rows and its logo.
+      const oppFull = g.oppName || oppU;
       const dtU = String(g.date || '');
       const locU = String(g.loc || (String(g.label || '').includes('@') ? 'Away' : 'Home'));
       const allLite = lite?.teams || new Array();
@@ -5455,14 +5457,14 @@ async function renderLastGameRecap() {
         snapTd((dFtr * 100).toFixed(1) + '%', rankPct(dFtr * 100, allLite.map(t => t.defStats?.ftr).filter(v => v != null), true))
       );
 
-      el.appendChild(h('div', 'font-family:Oswald,sans-serif;font-size:11px;font-weight:700;text-align:center;color:#000;margin-bottom:3px;', oppU + ' Eight Factors Snapshot'));
+      el.appendChild(h('div', 'font-family:Oswald,sans-serif;font-size:11px;font-weight:700;text-align:center;color:#000;margin-bottom:3px;', oppFull + ' Eight Factors Snapshot'));
       el.appendChild(h('table', 'width:100%;border-collapse:collapse;margin-bottom:4px;',
         h('thead', '', h('tr', 'background:#f1f5f9;font-family:Oswald,sans-serif;font-size:9.5px;color:#000;',
           h('th', thCss, ''), h('th', thCss, 'EFG%'), h('th', thCss, 'TOV%'), h('th', thCss, 'OR%'), h('th', thCss, 'FTR%')
         )),
         h('tbody', '',
-          h('tr', '', h('td', 'padding:4px 5px;border:1px solid #d4d4d4;font-weight:700;font-size:10px;text-align:center;', oppU + ' Off'), ...offCells),
-          h('tr', '', h('td', 'padding:4px 5px;border:1px solid #d4d4d4;font-weight:700;font-size:10px;text-align:center;', oppU + ' Def'), ...defCells)
+          h('tr', '', h('td', 'padding:4px 5px;border:1px solid #d4d4d4;font-weight:700;font-size:10px;text-align:center;', 'Offense'), ...offCells),
+          h('tr', '', h('td', 'padding:4px 5px;border:1px solid #d4d4d4;font-weight:700;font-size:10px;text-align:center;', 'Defense'), ...defCells)
         )
       ));
 
@@ -5540,10 +5542,10 @@ return {
 absZ: Math.abs(zi.z),
 tone,
 tag,
-text: oppU + ' ranks #' + zi.rk + '/' + zi.n + ' in ' + c.lbl + ' at ' + c.fmt(c.val) + ' (lg avg ' + c.fmt(zi.mean) + ').'
+text: oppFull + ' ranks #' + zi.rk + '/' + zi.n + ' in ' + c.lbl + ' at ' + c.fmt(c.val) + ' (lg avg ' + c.fmt(zi.mean) + ').'
 };
 }).filter(Boolean).sort((a, b) => b.absZ - a.absZ);
-const outBox = renderOutliersBox(oppU + ' League-Wide Outliers', cands);
+const outBox = renderOutliersBox(oppFull + ' League-Wide Outliers', cands);
 if (outBox) el.appendChild(outBox);
 }
 return;
@@ -5554,6 +5556,8 @@ const lblStr = String(g.label || '');
 const lblMatch = lblStr.match(/ISU\s+(?:vs.?|@)\s+([A-Z]{2,4})/i);
 const dateMatch = lblStr.match(/^(\d{4}-\d{2}-\d{2})/);
 const oppAb = (g.opp || (lblMatch ? lblMatch.at(1) : 'OPP')).toUpperCase();
+// Rows and sentences name the opponent in full; the abbreviation is only for the logo.
+const oppFull = g.oppName || oppAb;
 const gameDate = g.date || (dateMatch ? dateMatch.at(1) : '');
     const gPoss = (sc && Array.isArray(sc.poss) ? sc.poss : new Array()).filter(p => p.gid === gid);
     const gShots = (sc && Array.isArray(sc.shots) ? sc.shots : new Array()).filter(s => s.gid === gid);
@@ -5586,7 +5590,7 @@ const gameDate = g.date || (dateMatch ? dateMatch.at(1) : '');
           else if (Number(sbGame?.gameStatus) === 2) stTxt = 'LIVE';
           const mSt = mTm.statistics || {}, oSt = oTm.statistics || {};
           if (mSt.fieldGoalsPercentage != null) {
-            statLine = 'FG%: ' + (Number(mSt.fieldGoalsPercentage) * 100).toFixed(1) + '% vs ' + (Number(oSt.fieldGoalsPercentage || 0) * 100).toFixed(1) + '% ? 3P%: ' + (Number(mSt.threePointersPercentage || 0) * 100).toFixed(1) + '% ? REB: ' + (mSt.reboundsTotal ?? '?') + ' vs ' + (oSt.reboundsTotal ?? '?') + ' ? TOV: ' + (mSt.turnoversTotal ?? '?') + ' vs ' + (oSt.turnoversTotal ?? '?');
+            statLine = 'FG%: ' + (Number(mSt.fieldGoalsPercentage) * 100).toFixed(1) + '% vs ' + (Number(oSt.fieldGoalsPercentage || 0) * 100).toFixed(1) + '% \u00b7 3P%: ' + (Number(mSt.threePointersPercentage || 0) * 100).toFixed(1) + '% \u00b7 REB: ' + (mSt.reboundsTotal ?? '?') + ' vs ' + (oSt.reboundsTotal ?? '?') + ' \u00b7 TOV: ' + (mSt.turnoversTotal ?? '?') + ' vs ' + (oSt.turnoversTotal ?? '?');
           }
           const topScorer = (mTm.players || []).slice().sort((a, b) => Number(b.statistics?.points || 0) - Number(a.statistics?.points || 0)).at(0);
           if (topScorer) {
@@ -5598,11 +5602,11 @@ const gameDate = g.date || (dateMatch ? dateMatch.at(1) : '');
 
       el.appendChild(h('div', 'padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;',
         h('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;',
-          h('span', 'font-family:Oswald,sans-serif;font-size:11.5px;font-weight:700;color:var(--ink);', gameDate + ' ? ISU ' + (isuIsHome ? 'vs.' : '@') + ' ' + oppAb),
+          h('span', 'font-family:Oswald,sans-serif;font-size:11.5px;font-weight:700;color:var(--ink);', gameDate + ' \u00b7 ISU ' + (isuIsHome ? 'vs.' : 'at') + ' ' + oppFull),
           h('span', 'font-family:Oswald,sans-serif;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:' + (stTxt === 'LIVE' ? '#fee2e2;color:#b91c1c;' : '#e0f2fe;color:#0369a1;'), stTxt)
         ),
         h('div', 'font-family:Oswald,sans-serif;font-size:19px;font-weight:700;color:var(--primary);margin-bottom:5px;',
-          'ISU ' + mPts + ' ? ' + oppAb + ' ' + oPts
+          'ISU ' + mPts + ' \u2013 ' + oppFull + ' ' + oPts
         ),
         statLine ? h('div', 'font-size:10.5px;color:var(--muted);margin-bottom:4px;', statLine) : null,
         h('div', 'font-size:10.5px;' + (leaderLine ? 'font-weight:600;color:var(--ink);' : 'color:var(--muted);'),
@@ -5621,47 +5625,24 @@ const oPts = gShots.filter(s => Number(s.p) === pNum && s.side === 'def' && Numb
 isuTot += mPts; oppTot += oPts;
 return { lbl: SITE.periods.label(pNum), mPts, oPts };
 });
+// The numbers come from SITE.fourFactors, the one calculation every page shares.
 const calc4F = (side, possRows = gPoss, shotRows = gShots, ftRows = gFts, tovRows = gTovs) => {
-const pA = possRows.filter(p => p.side === side);
-const sA = shotRows.filter(s => s.side === side);
-const fA = ftRows.filter(f => f.side === side);
-const tA = tovRows.filter(t => t.side === side);
-const fgm = sA.filter(s => Number(s.made) === 1).length;
-const fg3m = sA.filter(s => Number(s.made) === 1 && Number(s.val) === 3).length;
-const efg = sA.length ? (fgm + 0.5 * fg3m) / sA.length : 0;
-const tov = pA.length ? tA.length / pA.length : 0;
-const rebOpps = (sA.length - fgm) + fA.filter(f => Number(f.made) === 0 && /1 of 1|2 of 2|3 of 3/.test(String(f.sub || ''))).length;
-const orb = rebOpps ? pA.reduce((a, p) => a + (Number(p.oreb) || 0), 0) / rebOpps : 0;
-const ftr = sA.length ? fA.length / sA.length : 0;
-return { efg, tov, orb, ftr, sA, fA, tA, pA, fg3m };
+const f = SITE.fourFactors(side, possRows, shotRows, ftRows, tovRows);
+return { efg: f.efg || 0, tov: f.tov || 0, orb: f.orb || 0, ftr: f.ftr || 0, fg3m: f.fg3m,
+sA: shotRows.filter(s => s.side === side), fA: ftRows.filter(x => x.side === side),
+tA: tovRows.filter(x => x.side === side), pA: possRows.filter(x => x.side === side) };
 };
 const tm4 = calc4F('off');
 const op4 = calc4F('def');
-const normCdfPct = (z) => {
-const t = 1 / (1 + 0.2316419 * Math.abs(z));
-const d = 0.3989423 * Math.exp(-z * z / 2);
-const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-const cdf = z > 0 ? (1 - p) : p;
-return Math.max(1, Math.min(99, Math.round(cdf * 100)));
-};
-const singleGamePct = (val, mean, sd, lb) => normCdfPct(lb ? -((val - mean) / sd) : ((val - mean) / sd));
 // Division I single-game means and spreads, written by the pipeline. With none, no percentile is shown.
 const gameNorms = sc.gameNorms || {};
 const hasNorm = (key) => !!(gameNorms[key] && gameNorms[key].sd > 0);
-const gamePct = (val, key, lb) => hasNorm(key) ? singleGamePct(val, gameNorms[key].mean, gameNorms[key].sd, lb) : null;
 const normSd = (key, fallback) => hasNorm(key) ? gameNorms[key].sd : fallback;
-const tmCells = new Array(
-snapTd((tm4.efg * 100).toFixed(1) + '%', gamePct(tm4.efg, 'efg', false)),
-snapTd((tm4.tov * 100).toFixed(1) + '%', gamePct(tm4.tov, 'tov', true)),
-snapTd((tm4.orb * 100).toFixed(1) + '%', gamePct(tm4.orb, 'orb', false)),
-snapTd((tm4.ftr * 100).toFixed(1) + '%', gamePct(tm4.ftr, 'ftr', false))
-);
-const opCells = new Array(
-snapTd((op4.efg * 100).toFixed(1) + '%', gamePct(op4.efg, 'efg', true)),
-snapTd((op4.tov * 100).toFixed(1) + '%', gamePct(op4.tov, 'tov', false)),
-snapTd((op4.orb * 100).toFixed(1) + '%', gamePct(op4.orb, 'orb', true)),
-snapTd((op4.ftr * 100).toFixed(1) + '%', gamePct(op4.ftr, 'ftr', true))
-);
+// Percentiles are read from Iowa State's side on both rows (SITE.fourFactorPercentile).
+const factorCells = (four, side) => ['efg', 'tov', 'orb', 'ftr'].map(key =>
+snapTd((four[key] * 100).toFixed(1) + '%', SITE.fourFactorPercentile(gameNorms, key, four[key], side)));
+const tmCells = factorCells(tm4, 'off');
+const opCells = factorCells(op4, 'def');
 const duoMap = {};
 gPoss.forEach(p => {
 const on = (p.on || new Array()).map(Number).sort((a, b) => a - b);
@@ -5715,7 +5696,7 @@ h('th', 'text-align:left;', SITE.periods.name.toUpperCase()), ...qCols.map(q => 
 )),
 h('tbody', '',
 h('tr', '', h('td', 'text-align:left;font-weight:700;color:var(--ink);', 'ISU'), ...qCols.map(q => h('td', '', q.mPts)), h('td', 'font-weight:700;', isuTot)),
-h('tr', 'border-bottom:1px solid var(--border);', h('td', 'text-align:left;font-weight:700;', oppAb), ...qCols.map(q => h('td', '', q.oPts)), h('td', 'font-weight:700;', oppTot))
+h('tr', 'border-bottom:1px solid var(--border);', Object.assign(h('td', 'text-align:left;font-weight:700;max-width:min(170px,46vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;', oppFull), { title: oppFull }), ...qCols.map(q => h('td', '', q.oPts)), h('td', 'font-weight:700;', oppTot))
 )
 ));
 el.appendChild(h('div', 'font-family:Oswald,sans-serif;font-size:11px;font-weight:700;text-align:center;color:#000;margin-bottom:3px;', 'Four Factors Team Snapshot'));
@@ -5764,9 +5745,9 @@ const nOpp3Pct = szn3Pct(oppOffSzn);
 const gameOutliers = new Array(
 { z: (tm4.efg - nIsuEfg) / normSd('efg', 0.055), tone: tm4.efg >= nIsuEfg ? 'pos' : 'neg', tag: tm4.efg >= nIsuEfg ? 'SURGE' : 'COLD', text: 'ISU posted a ' + (tm4.efg * 100).toFixed(1) + '% eFG vs. ' + (nIsuEfg * 100).toFixed(1) + '% season normal.' },
 { z: (g3PctIsu - nIsu3Pct) / normSd('fg3', 0.085), tone: g3PctIsu >= nIsu3Pct ? 'pos' : 'neg', tag: g3PctIsu >= nIsu3Pct ? 'HOT 3PT' : 'COLD 3PT', text: 'ISU shot ' + (g3PctIsu * 100).toFixed(1) + '% from 3 (' + tm4.fg3m + '/' + g3AttIsu + ') vs. ' + (nIsu3Pct * 100).toFixed(1) + '% normal.' },
-{ z: (g3PctOpp - nOpp3Pct) / normSd('fg3', 0.085), tone: g3PctOpp <= nOpp3Pct ? 'pos' : 'neg', tag: 'OPP 3PT', text: oppAb + ' shot ' + (g3PctOpp * 100).toFixed(1) + '% from 3 (' + op4.fg3m + '/' + g3AttOpp + ') vs. ' + (nOpp3Pct * 100).toFixed(1) + '% allowed normal.' },
+{ z: (g3PctOpp - nOpp3Pct) / normSd('fg3', 0.085), tone: g3PctOpp <= nOpp3Pct ? 'pos' : 'neg', tag: 'OPP 3PT', text: oppFull + ' shot ' + (g3PctOpp * 100).toFixed(1) + '% from 3 (' + op4.fg3m + '/' + g3AttOpp + ') vs. ' + (nOpp3Pct * 100).toFixed(1) + '% allowed normal.' },
 { z: (tm4.tov - nIsuTov) / normSd('tov', 0.038), tone: tm4.tov <= nIsuTov ? 'pos' : 'neg', tag: 'BALL SECURITY', text: 'ISU turnover rate was ' + (tm4.tov * 100).toFixed(1) + '% (' + tm4.tA.length + ' TOV) vs. ' + (nIsuTov * 100).toFixed(1) + '% season normal.' },
-{ z: (op4.tov - nOppTov) / normSd('tov', 0.038), tone: op4.tov >= nOppTov ? 'pos' : 'neg', tag: 'DISRUPTION', text: 'Forced ' + oppAb + ' into a ' + (op4.tov * 100).toFixed(1) + '% TOV rate (' + op4.tA.length + ' TOV) vs. ' + (nOppTov * 100).toFixed(1) + '% forced on the season.' },
+{ z: (op4.tov - nOppTov) / normSd('tov', 0.038), tone: op4.tov >= nOppTov ? 'pos' : 'neg', tag: 'DISRUPTION', text: 'Forced ' + oppFull + ' into a ' + (op4.tov * 100).toFixed(1) + '% TOV rate (' + op4.tA.length + ' TOV) vs. ' + (nOppTov * 100).toFixed(1) + '% forced on the season.' },
 { z: (tm4.orb - nIsuOrb) / normSd('orb', 0.065), tone: tm4.orb >= nIsuOrb ? 'pos' : 'neg', tag: 'GLASS', text: 'ISU grabbed ' + (tm4.orb * 100).toFixed(1) + '% of offensive boards vs. ' + (nIsuOrb * 100).toFixed(1) + '% season normal.' },
 { z: (g3RateIsu - nIsu3Rate) / normSd('fg3r', 0.075), tone: 'style', tag: 'STYLISTIC', text: (g3RateIsu * 100).toFixed(1) + '% of ISU shots came from 3PT vs. ' + (nIsu3Rate * 100).toFixed(1) + '% normal.' },
 { z: (gRimRateIsu - nIsuRim) / normSd('rim', 0.075), tone: 'style', tag: 'STYLISTIC', text: (gRimRateIsu * 100).toFixed(1) + '% of ISU shots came at the rim vs. ' + (nIsuRim * 100).toFixed(1) + '% normal.' }

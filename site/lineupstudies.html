@@ -482,7 +482,7 @@ function renderLsAll() {
   const scGames = (sc?.games || []).slice();
   if (scGames.length >= 1 && Array.isArray(sc?.poss)) {
     const gAcc = {};
-    scGames.forEach(g => { gAcc[g.id] = { offP: 0, offPts: 0, defP: 0, defPts: 0, lbl: g.label || g.id }; });
+    scGames.forEach(g => { gAcc[g.id] = { offP: 0, offPts: 0, defP: 0, defPts: 0, lbl: SITE.gameLabel(g) }; });
     sc.poss.forEach(px => { if (gAcc[px.gid]) { if (px.side === 'off') gAcc[px.gid].offP++; else gAcc[px.gid].defP++; } });
     (sc.shots || []).forEach(sh => { if (Number(sh.made) === 1 && gAcc[sh.gid]) { const v = Number(sh.val || 2); if (sh.side === 'off') gAcc[sh.gid].offPts += v; else gAcc[sh.gid].defPts += v; } });
     (sc.fts || []).forEach(ft => { if (Number(ft.made) === 1 && gAcc[ft.gid]) { if (ft.side === 'off') gAcc[ft.gid].offPts += 1; else gAcc[ft.gid].defPts += 1; } });
@@ -690,7 +690,7 @@ function buildLineupTimelineOptions() {
 
   const gameOrder = [];
   const gameSeen = new Set();
-  (sc.games || []).forEach(g => { if (g.id && !gameSeen.has(g.id)) { gameSeen.add(g.id); gameOrder.push({ id: g.id, lbl: g.label || g.id }); } });
+  (sc.games || []).forEach(g => { if (g.id && !gameSeen.has(g.id)) { gameSeen.add(g.id); gameOrder.push({ id: g.id, lbl: SITE.gameLabel(g) }); } });
   sc.poss.forEach(px => { if (px.gid && !gameSeen.has(px.gid)) { gameSeen.add(px.gid); gameOrder.push({ id: px.gid, lbl: px.gid }); } });
 
   const teamByGame = {};

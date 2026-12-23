@@ -136,11 +136,19 @@ possessions evenly inside a period, as the Capitanes pages did, so their minutes
 plus-minus are estimates. The box score table's plus-minus comes from the pipeline and is exact
 to the play.
 
-**Four factor conventions differ by page.** The in-season recap shows the opponent row from Iowa
-State's side (a high opponent turnover rate is a high percentile). The box score and the game
-report show each team from its own side. Offensive rebound rate is rebounds over rebound chances
-on the recap and player rebounds over both teams' player rebounds on the other two pages, which
-can differ by a point. Pick one convention when the season tables are built.
+**Four factors are one calculation.** `SITE.fourFactors` in `js/site-config.js` works out a team's
+four factors from a game's possession, shot, free throw and turnover records. The in-season recap,
+the box score and the game report all call it, so a game reads the same on the three pages and the
+same as the season tables: eFG% is (FGM + 0.5 x 3PM) / FGA, TOV% is turnovers over possessions,
+ORB% is offensive rebounds over offensive rebounds plus the other team's defensive rebounds, and
+FT rate is FTA / FGA. Team rebounds and team turnovers count, as they do in a team box score. Sums
+of the player lines leave them out, which is how the box score and the report once showed an
+offensive rebound rate as much as ten points away from the team box score's (2.7 on average in
+2026-27, usually low). Percentiles place the game in the spread of Division I single games
+(`gameNorms` in the game file) and are read from Iowa State's side on every page through
+`SITE.fourFactorPercentile`: a high one is good for Iowa State on both teams' rows.
+`tools/check_four_factors.mjs` opens every game on the three pages and holds what they print
+against its own recount.
 
 **Court and zones.** Shot charts draw the NBA court and NBA zones. ESPN's shot coordinates are
 converted to the pages' units by the pipeline, but the college three-point line (22 feet 1.75
@@ -216,9 +224,12 @@ profile.
 columns are hidden on the player stats page and blank elsewhere.
 
 **Team names, colours and logos.** The G League lookup tables are gone. `SITE.learnTeams` fills the
-team lookup from the league file, and the box score and report use full opponent names. The
-in-season page still shows ESPN abbreviations in places ("MOST" for Missouri State), and there are
-no opponent colours or logos.
+team lookup from the league file, and the box score and report use full opponent names. Game menus
+and lists on the in-season page, the shot chart page, the box score, the report and the lineup
+study name the opponent in full through `SITE.gameLabel` ("Dec 21 · vs. Northern Arizona (W)"), and
+so do the recap's half scores and sentences. ESPN's abbreviation ("MOST" for Missouri State) is
+left where there is no room for a name: beside the recap's score when no logo loads, and in the box
+score's shot filters and column heads. There are no opponent colours.
 
 **Code condition.** `js/app.js` repeats some blocks three times and most styling is inline.
 Clean each page as it is rewired, not all at once.
