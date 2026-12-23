@@ -1,0 +1,12 @@
+// What Cloudflare serves, and how. The site is the folder site/ as it stands in the repository:
+// there is no build step and no server code. README, "Hosting on Cloudflare", has the rest.
+{
+  "name": "hilton-hub",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./site",
+    // An address the site does not have gets site/404.html and a real "not found" answer.
+    // The portal board relies on that to tell that an optional file is absent.
+    "not_found_handling": "404-page"
+  }
+}

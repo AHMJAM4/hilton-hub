@@ -1,0 +1,4 @@
+# Files in site/ that are never sent to Cloudflare, even from a folder that holds them.
+# The staff's own columns are internal numbers. They are not in the repository, and this line
+# keeps a copy on someone's machine from reaching the host by accident.
+data/staff_columns_*.json

@@ -32,6 +32,7 @@ yet.
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
 | `tools/keep_real_changes.py` | Puts back the data files a rebuild changed in time stamps only, before the nightly run commits. |
 | `.github/workflows/nightly.yml` | The nightly run: rebuilds `site/data/` every morning and commits what changed. |
+| `wrangler.jsonc` | What Cloudflare serves and how: the folder `site/`, with no build step. See "Hosting on Cloudflare". |
 
 ## Run it locally
 
@@ -134,6 +135,50 @@ An earlier season's files do not change with the feed, so a scheduled run does n
 A run started by a change to the pipeline, or by hand, rebuilds them first
 (`python -m pipeline.run_all --earlier`, about two minutes a season) and commits them only if a
 number moved.
+
+## Hosting on Cloudflare
+
+The site is static: the host serves the folder `site/` as it stands in the repository. It is set
+up for Cloudflare (Workers with static assets, on the free plan), where a staff login sits in
+front of every address. The repository holds the site's side of that:
+
+| File | What it is for |
+|---|---|
+| `wrangler.jsonc` | Tells Cloudflare to serve `site/`, with no build step and no server code, and to answer an address the site does not have with a real "not found". |
+| `site/404.html` | The page shown for such an address. |
+| `site/_headers` | Headers on every answer: they keep the site out of search engines and keep its address out of the requests the pages make to other hosts (fonts, the chart library, ESPN's pictures). |
+| `site/robots.txt` | Tells crawlers to stay out. |
+| `site/.assetsignore` | Files in `site/` that are never uploaded: the staff's own columns. |
+
+Once the repository is connected in the Cloudflare account (Workers & Pages, import the
+repository, no build command, deploy command `npx wrangler deploy`):
+
+- Every commit on `main` is deployed, so a nightly data commit reaches the site by itself a
+  minute or two later.
+- Pages are served without `.html`: `/inseason.html` is sent on to `/inseason`, and what follows
+  the `?` is kept. Links inside the pages keep their `.html` and work either way.
+- Nothing is kept by the browser without asking: every load checks for a newer file
+  (`max-age=0, must-revalidate`), so new data shows on the next load.
+- The staff login is Cloudflare Access, switched on for the whole site in the Cloudflare account
+  (the Worker's Access setting, "All traffic"). It is not in this repository: nothing here grants
+  or checks access, so the site is only as private as that setting.
+
+The free plan takes at most 20,000 files and 25 MiB a file, and turns down the whole site when
+one file is over. The site holds about 1,200 files, the largest 6.8 MiB. `tools/check_data.py`
+counts both, so a nightly run stops before it commits a file the host would refuse.
+
+To see the site exactly as Cloudflare serves it, with no account and nothing put online:
+
+```
+npx wrangler dev                                         # Cloudflare's local server, from the repo root
+node tools/check_pages.mjs http://127.0.0.1:8787         # the page check against it
+```
+
+Deploys come from Cloudflare's own copy of the repository. Do not run `wrangler deploy` from a
+working folder: it uploads what is in `site/` on that machine, not what is in the repository.
+
+Not on the hosted site: the staff's own columns. `site/data/staff_columns_<season>.json` is not
+in the repository, so a site deployed from it shows the portal board without them.
 
 ## Pages
 
