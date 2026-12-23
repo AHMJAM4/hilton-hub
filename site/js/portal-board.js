@@ -59,6 +59,7 @@
 
   let pool = null;            // the file
   let staff = null;           // the staff's own columns, when their file is there
+  let past = { seasons: [], cols: [] };   // earlier seasons laid on the players, when the careers file is there
   let players = [];           // one object per player, with .t (his team) and .p (his percentiles by field)
   let shown = [];             // the players that pass the filters, in sorted order
   let showAll = false;
@@ -192,7 +193,7 @@
     const value = p[col.id];
     let tip = col.label + ' ' + fmt(value, col);
     let sub = '';
-    if (col.sub) {
+    if (col.sub && p[col.sub[1]] != null) {
       const [made, tried] = col.sub;
       sub = '<span class="pb-sub">' + p[made] + '-' + p[tried] + '</span>';
     }
@@ -202,7 +203,8 @@
       const floor = pool.meta.floors[col.id];
       if (pct != null) {
         meter = '<span class="pb-meter"><i style="width:' + pct + '%"></i></span>';
-        tip += ' · ' + ordinal(pct) + ' percentile among Division I rotation ' + (POSITION_NAMES[p.pos] || 'players')
+        tip += ' · ' + ordinal(pct) + ' percentile among ' + (col.last ? col.last + ' ' : '') + 'Division I rotation '
+          + (POSITION_NAMES[col.last && p.prev[0] ? p.prev[0].pos : p.pos] || 'players')
           + (col.lower || pool.meta.lowerIsBetter.includes(col.id) ? ' (fewer is better, so a longer bar is fewer)' : '');
       } else {
         meter = '<span class="pb-meter empty"></span>';
@@ -212,6 +214,14 @@
       }
     }
     return '<td' + (col.main ? ' class="main"' : '') + ' title="' + esc(tip) + '"><span class="pb-val' + (value == null ? ' none' : '') + '">' + fmt(value, col) + '</span>' + sub + meter + '</td>';
+  }
+
+  // " · from Drake" for a player whose last season was at another school.
+  function cameFrom(p) {
+    const was = p.prev && p.prev[0];
+    if (!was || was.t.id == null || String(was.t.id) === String(p.t.id)) return '';
+    return ' · <span class="pb-from" title="' + esc('Played ' + was.season + ' at ' + was.t.name + ' (' + was.t.conf + (was.t.rank == null ? '' : ', team rated ' + ordinal(was.t.rank)) + ')')
+      + '">from ' + esc(was.t.name) + '</span>';
   }
 
   function headCell(key, label, tip, left, main) {
@@ -237,7 +247,7 @@
       html += '<tr' + (p.q ? '' : ' class="small"') + '><td class="rank">' + (i + 1) + '</td>'
         + '<td class="l"><a class="pb-name" data-card="' + esc(p.id) + '" title="Open his card" href="player.html?pid=' + encodeURIComponent(p.id) + '&amp;name=' + encodeURIComponent(p.name) + '">' + esc(p.name) + '</a>'
         + (p.q ? '' : '<span class="pb-tag" title="Under a fifth of his team\'s minutes">small sample</span>')
-        + '<span class="pb-sub"><a href="team.html?team=' + encodeURIComponent(t.abbrev) + '">' + esc(t.name) + '</a> · ' + esc(t.conf) + '</span></td>'
+        + '<span class="pb-sub"><a href="team.html?team=' + encodeURIComponent(t.abbrev) + '">' + esc(t.name) + '</a> · ' + esc(t.conf) + cameFrom(p) + '</span></td>'
         + '<td title="' + esc(t.name) + ' is ranked ' + t.rank + ' of ' + pool.teams.length + ' in schedule-adjusted net rating"><span class="pb-val">' + (t.rank == null ? '—' : t.rank) + '</span></td>'
         + '<td class="l" title="Estimated position ' + (p.posNum == null ? 'not available' : p.posNum.toFixed(1) + ' on a scale from 1, a point guard, to 5, a center') + (p.listed ? '. ESPN lists him as ' + esc(p.listed) : '') + '">'
         + '<span class="pb-pos">' + esc(p.pos || '—') + '</span>' + (p.posNum == null ? '' : ' <span class="pb-sub" style="display:inline">' + p.posNum.toFixed(1) + '</span>') + '</td>'
@@ -279,7 +289,7 @@
   function openCard(id, from) {
     const p = players.find(x => String(x.id) === String(id));
     if (!p || !SITE.portalCard) return false;
-    SITE.portalCard.open(p, { pool, main: COLS.find(c => c.main) || null, list: shown, onCompare: renderCompare }, from);
+    SITE.portalCard.open(p, { pool, main: COLS.find(c => c.main) || null, past, list: shown, onCompare: renderCompare }, from);
     return true;
   }
 
@@ -512,12 +522,18 @@
     const quote = v => (v == null ? '' : /[",\n]/.test(plain(v)) ? '"' + plain(v).replace(/"/g, '""') + '"' : plain(v));
     const fields = pool.fields.filter(f => !['team', 'photo', 'id', 'name'].includes(f));
     const own = COLS.filter(c => c.staff);         // the staff's columns go first, as on the board
+    // Last season, when the careers file is there: the team he was on and the columns the board has for it.
+    const last = past.seasons[0], before = past.cols;
+    const was = p => (last && p.prev[0] && p.prev[0].season === last ? p.prev[0] : null);
     const head = ['player', 'team', 'conference', 'group', 'team_rank', 'height', ...own.map(c => c.label), ...fields,
-      ...own.map(c => c.label + ' percentile'), ...pool.pctFields.map(f => f + '_percentile'), 'espn_id'];
+      ...own.map(c => c.label + ' percentile'), ...pool.pctFields.map(f => f + '_percentile'),
+      ...(last ? ['team_' + last, 'conference_' + last, ...before.map(c => c.of + '_' + last), ...before.map(c => c.of + '_' + last + '_percentile')] : []), 'espn_id'];
     const lines = [head.map(quote).join(',')];
     shown.forEach(p => {
       lines.push([p.name, p.t.name, p.t.conf, pool.meta.groups[p.t.group].label, p.t.rank, feet(p.ht),
-        ...own.map(c => p[c.id]), ...fields.map(f => p[f]), ...own.map(c => p.p[c.id]), ...pool.pctFields.map(f => p.p[f]), p.id].map(quote).join(','));
+        ...own.map(c => p[c.id]), ...fields.map(f => p[f]), ...own.map(c => p.p[c.id]), ...pool.pctFields.map(f => p.p[f]),
+        ...(last ? [was(p) ? was(p).t.name : '', was(p) ? was(p).t.conf : '', ...before.map(c => p[c.id]), ...before.map(c => p.p[c.id])] : []),
+        p.id].map(quote).join(','));
     });
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
@@ -573,10 +589,19 @@
     save('staff', added.map(c => c.id));
   }
 
-  function start(file, extra) {
+  // Each player's earlier seasons, and last season's main numbers as columns of their own. They
+  // sit at the end of the picker and the filters and are off until someone ticks them.
+  function addHistory(careers) {
+    past = SITE.portal.history(pool, players, careers);
+    FILTER_FIELDS.push(...past.cols);
+    past.cols.forEach(c => { COL[c.id] = c; FILTER_FIELD[c.id] = c; });
+  }
+
+  function start(file, extra, careers) {
     pool = file;
     players = SITE.portal.build(pool);
     addStaffColumns(extra);
+    addHistory(careers);
     cols = (Array.isArray(cols) ? cols : firstCols).filter(id => COL[id]);
     SITE.learnTeams(pool.teams);
     $('pbSeason').textContent = pool.season;
@@ -597,8 +622,9 @@
   Promise.all([
     fetch('data/portal_pool_' + SEASON + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
     optional('data/staff_columns_' + SEASON + '.json'),
+    optional('data/portal_careers_' + SEASON + '.json'),
   ])
-    .then(([file, extra]) => start(file, extra))
+    .then(([file, extra, careers]) => start(file, extra, careers))
     .catch(err => {
       $('pbCount').textContent = 'The pool file for ' + SEASON + ' could not be loaded (' + err.message + '). Run the pipeline, then reload.';
     });

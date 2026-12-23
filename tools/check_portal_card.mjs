@@ -11,6 +11,10 @@
 //     players, and stops at five
 //   - the profile (player.html?pid=<id>) carries the portal header
 //   - at phone width neither page scrolls sideways
+//   - when the careers file is there (site/data/portal_careers_<season>.json), the card of a
+//     player who changed schools names the school, marks last season's percentile on each
+//     bar and prints that season's line; a season outside the rotation gets no mark; a
+//     player with no earlier line gets none; the compare page and the profile say the same
 // The staff's own columns are optional (site/data/staff_columns_<season>.json, not in the
 // repository). When they are there, the main one leads the card and the compare page.
 //
@@ -51,6 +55,19 @@ const games = await getJson(`league_games_${season}.json`);
 const shots = await getJson(`league_lite_shots_${season}.json`);
 const extra = await getJson(`staff_columns_${season}.json`);
 const staff = extra && extra.season === pool.season && Array.isArray(extra.columns) ? extra : null;
+const careers = await getJson(`portal_careers_${season}.json`);
+const past = careers && careers.season === pool.season && careers.meta && careers.meta.seasons.length ? careers : null;
+const lastSeason = past ? past.meta.seasons[0] : null;
+// A player's line of the newest earlier season, read like a player (line.bpm, line.p.bpm, line.t), or null.
+function lastOf(id) {
+  const rows = past ? past.players[id] : null;
+  const n = rows ? rows.findIndex(row => past.meta.seasons[row[past.fields.indexOf('season')]] === lastSeason) : -1;
+  if (n < 0) return null;
+  const line = Object.fromEntries(past.fields.map((name, at) => [name, rows[n][at]]));
+  line.t = past.teams[line.team];
+  line.p = Object.fromEntries(past.pctFields.map((name, at) => [name, past.pct[id][n][at]]));
+  return line;
+}
 const staffMain = staff ? staff.columns.map((c, at) => ({ ...c, at })).find(c => c.main && /^staff_[a-z0-9_]+$/.test(c.id)) : null;
 
 const F = pool.fields, P = pool.pctFields;
@@ -75,9 +92,9 @@ const SHAPE = {
   pts100: [1], tsPct: [1], fg3Pct: [1], fg3a100: [1], ftPct: [1], astPct: [1], tovPct: [1], trbPct: [1], stlPct: [1], blkPct: [1],
 };
 if (staffMain) SHAPE[staffMain.id] = [Math.min(4, Math.max(0, Math.round(Number(staffMain.digits) || 0))), !!staffMain.signed];
-const fmt = (value, id) => {
+const fmt = (value, id, shapes = SHAPE) => {
   if (value == null) return '—';
-  const [digits, signed] = SHAPE[id];
+  const [digits, signed] = shapes[id];
   const text = Number(value).toFixed(digits);
   return signed && value > 0 ? '+' + text : text;
 };
@@ -345,7 +362,105 @@ expect('profile header: status', header.status, 'Watch list');
 hold('profile header: no chip for the team rank', header.chips.includes(`Team rated ${ordinal(first.t.rank)} of ${pool.teams.length}`));
 hold('profile header: the page is not marked as carrying it', header.marked);
 
-// 7. Phone width.
+// 7. Last season, when the careers file is there.
+let lastNote = 'no careers file';
+if (past) {
+  const short = lastSeason.slice(2);
+  const one = n => (n == null ? '—' : Number(n).toFixed(1));
+  const rotation = players.filter(p => p.q && p.t.group !== 'own');
+  const moved = rotation.find(p => { const l = lastOf(p.id); return l && l.q && String(l.t.id) !== String(p.t.id) && BARS.every(id => l[id] != null); });
+  const stayed = rotation.find(p => { const l = lastOf(p.id); return l && l.q && String(l.t.id) === String(p.t.id); });
+  const fresh = rotation.find(p => !lastOf(p.id));
+  const bench = rotation.find(p => { const l = lastOf(p.id); return l && !l.q && l.pts100 != null; });
+  hold('nobody in the pool changed schools, stayed, or is new, so last season is untested', moved && stayed && fresh);
+  const cardPast = () => page.evaluate(() => {
+    const panel = document.getElementById('pcPanel');
+    const mark = el => [el.querySelector('.pc-bar .pc-was') ? el.querySelector('.pc-bar .pc-was').style.left : null,
+      el.querySelector('.pc-was-note') ? el.querySelector('.pc-was-note').textContent.trim() : null];
+    return {
+      from: [...panel.querySelectorAll('.pc-chip')].map(c => c.textContent.trim()).filter(c => c.startsWith('from ')),
+      tiles: [...panel.querySelectorAll('.pc-tile')].map(t => [t.dataset.stat, ...mark(t)]),
+      bars: [...panel.querySelectorAll('.pc-stat')].map(b => [b.dataset.stat, ...mark(b)]),
+      seasons: [...panel.querySelectorAll('#pcSeasons tbody tr')].map(tr => [...tr.children].map(td => td.textContent.replace(/\s+/g, ' ').trim())),
+    };
+  });
+  const openCard = async p => { await openBoard('?card=' + p.id); await cardReady(); await page.waitForSelector('#pcSeasons', { timeout: 20000 }); return cardPast(); };
+  // What a bar or tile should say about last season: where the tick sits and the words under it.
+  const tick = (l, id) => (l && l.q && l.p[id] != null ? l.p[id] + '%' : null);
+  const words = (l, id) => {
+    if (!l || l[id] == null) return null;
+    const floor = pool.meta.floors[id];
+    return `${lastSeason}: ${fmt(l[id], id)}` + (!l.q ? ', small sample' : l.p[id] != null ? ` (${ordinal(l.p[id])})`
+      : floor && l[floor.field] != null && l[floor.field] < floor.min ? ` on ${l[floor.field]} attempts` : '');
+  };
+  const seasonRow = l => [`${lastSeason} ${l.t.name}` + (l.t.rank == null ? '' : ` #${l.t.rank}`), String(l.gp), one(l.mpg), one(l.ppg), one(l.rpg), one(l.apg), one(l.tsPct),
+    `${l.fg3m}-${l.fg3a}`, fmt(l.bpm, 'bpm')];
+
+  // A player who changed schools.
+  let line = lastOf(moved.id);
+  let seen = await openCard(moved);
+  expect('transfer: the chip for the school he came from', seen.from, ['from ' + line.t.name]);
+  expect("transfer: last season's mark and words on the ten bars", seen.bars, BARS.map(id => [id, tick(line, id), words(line, id)]));
+  expect("transfer: last season's mark and number on the rating tiles", seen.tiles,
+    TILES.map(id => [id, tick(line, id), line[id] == null ? null : `${short} ${fmt(line[id], id)}`]));
+  expect('transfer: rows under season by season', seen.seasons.length, 1 + past.meta.seasons.length);
+  expect('transfer: his line of last season', seen.seasons[1], seasonRow(line));
+  const nowLog = logOf(moved.id);
+  expect('transfer: his line of this season', seen.seasons[0].slice(0, 4),
+    [`${season} ${moved.t.name}` + (moved.t.rank == null ? '' : ` #${moved.t.rank}`), String(nowLog.length), perGame(nowLog, 'min'), perGame(nowLog, 'pts')]);
+  // A player who stayed, one with no earlier line, and one whose last season was outside the rotation.
+  line = lastOf(stayed.id);
+  seen = await openCard(stayed);
+  expect('returner: no chip for another school', seen.from, []);
+  expect("returner: last season's mark on the ten bars", seen.bars.map(b => b[1]), BARS.map(id => tick(line, id)));
+  expect('returner: his line of last season', seen.seasons[1], seasonRow(line));
+  seen = await openCard(fresh);
+  expect('new player: no mark or words of last season', [seen.from, seen.bars.filter(b => b[1] || b[2]), seen.tiles.filter(t => t[1] || t[2])], [[], [], []]);
+  expect('new player: the row for last season', seen.seasons[1], [lastSeason, 'no Division I games']);
+  if (bench) {
+    line = lastOf(bench.id);
+    seen = await openCard(bench);
+    expect('a season outside the rotation: no mark on any bar or tile', [...seen.bars, ...seen.tiles].filter(b => b[1]), []);
+    expect('a season outside the rotation: the words say so', seen.bars.find(b => b[0] === 'pts100')[2], `${lastSeason}: ${fmt(line.pts100, 'pts100')}, small sample`);
+    expect('a season outside the rotation: his line is still printed', seen.seasons[1], seasonRow(line));
+  }
+
+  // The compare page: the same three players, last season under this one.
+  const three = [moved, stayed, fresh], lines = three.map(p => lastOf(p.id));
+  await page.goto(`${base}/compare.html?ids=${three.map(p => p.id).join(',')}`, { waitUntil: 'networkidle2', timeout: 60000 });
+  await cmpReady(3);
+  const lastRows = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#cmpTable tr[data-last]')].map(tr => [tr.dataset.last,
+    [...tr.querySelectorAll('td')].map(td => td.textContent.replace(/\s+/g, ' ').trim())])));
+  expect('compare: the team each played for last season', lastRows.team,
+    lines.map(l => (l ? `${l.t.name} ${l.t.conf}` + (l.t.rank == null ? '' : ` · ${ordinal(l.t.rank)}`) : 'no Division I games')));
+  expect('compare: games last season', lastRows.gp, lines.map(l => (l ? String(l.gp) : '—')));
+  ['mpg', 'ppg', 'rpg', 'apg'].forEach(id => expect(`compare: ${id} last season`, lastRows[id], lines.map(l => (l ? one(l[id]) : '—'))));
+  const LAST_SHAPE = { ...SHAPE, minPct: [0], usg: [1] };
+  view = await cmp();
+  ['bpm', 'minPct', 'usg', 'pts100', 'tsPct', 'fg3Pct'].forEach(id => {
+    const shown = l => l && (l.q || id === 'minPct');
+    expect(`compare: ${id} last season`, view.stats['ly_' + id].map(c => c.value), lines.map(l => (shown(l) ? fmt(l[id], id, LAST_SHAPE) : '—')));
+    expect(`compare: ${id} last season, percentiles`, view.stats['ly_' + id].map(c => c.pct), lines.map(l => (shown(l) && l.p[id] != null ? ordinal(l.p[id]) : null)));
+  });
+  hold('compare: a role number of last season carries a best mark', !view.stats.ly_minPct.some(c => c.best) && !view.stats.ly_usg.some(c => c.best));
+
+  // The profile header of the player who changed schools.
+  line = lastOf(moved.id);
+  await page.goto(`${base}/player.html?pid=${moved.id}&name=${encodeURIComponent(moved.name)}`, { waitUntil: 'networkidle2', timeout: 60000 });
+  await page.waitForSelector('#portalHeaderStrip', { timeout: 20000 });
+  const strip = await page.evaluate(() => ({
+    from: [...document.querySelectorAll('#portalHeaderStrip .pc-chip')].map(c => c.textContent.trim()).filter(c => c.startsWith('from ')),
+    tiles: [...document.querySelectorAll('#portalHeaderStrip .pc-tile')].map(t => [t.dataset.stat,
+      t.querySelector('.pc-bar .pc-was') ? t.querySelector('.pc-bar .pc-was').style.left : null,
+      t.querySelector('.pc-was-note') ? t.querySelector('.pc-was-note').textContent.trim() : null]),
+  }));
+  expect('profile header: the school he came from', strip.from, ['from ' + line.t.name]);
+  expect("profile header: last season's mark and number on the tiles", strip.tiles,
+    TILES.map(id => [id, tick(line, id), line[id] == null ? null : `${short} ${fmt(line[id], id)}`]));
+  lastNote = `last season ${lastSeason} on the cards of ${moved.name} (from ${line.t.name}), ${stayed.name} and ${fresh.name}` + (bench ? `, small sample for ${bench.name}` : '');
+}
+
+// 8. Phone width.
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await openBoard('?card=' + first.id);
 await cardReady();
@@ -355,6 +470,14 @@ const phone = await page.evaluate(() => {
 });
 hold(`at 390 wide the card is ${phone.panel} wide in a ${phone.window} window`, phone.panel === phone.window);
 hold(`at 390 wide the card scrolls sideways by ${phone.inner}`, phone.inner <= 1);
+if (past) {
+  await page.waitForSelector('#pcSeasons', { timeout: 20000 });
+  const table = await page.evaluate(() => {
+    const t = document.getElementById('pcSeasons'), box = document.getElementById('pcSeasonsBox');
+    return { table: t.scrollWidth, box: box.clientWidth, cut: [...t.querySelectorAll('th, td')].filter(c => c.scrollWidth > c.clientWidth + 1).length };
+  });
+  hold(`at 390 wide the season table is ${table.table} wide in a box of ${table.box}, with ${table.cut} cells cut short`, table.table <= table.box + 1 && table.cut === 0);
+}
 await page.goto(`${base}/compare.html?ids=${own.id},${first.id}`, { waitUntil: 'networkidle2', timeout: 60000 });
 await cmpReady(2);
 const phoneCmp = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -366,5 +489,5 @@ problems.forEach(p => console.log('FAIL  ' + p));
 console.log(problems.length ? `\n${problems.length} problem${problems.length === 1 ? '' : 's'} in ${checks} checks.`
   : `Player card and compare: ${checks} checks passed for ${season}`
     + ` (cards for ${first.name}, ${second.name} and ${own.name}${short ? ', floor note for ' + short.name : ''}; `
-    + (staffMain ? `staff rating ${staffMain.label} leads` : 'no staff columns file') + (status && status.through ? `; data through ${status.through}` : '') + ').');
+    + (staffMain ? `staff rating ${staffMain.label} leads` : 'no staff columns file') + `; ${lastNote}` + (status && status.through ? `; data through ${status.through}` : '') + ').');
 process.exit(problems.length ? 1 : 0);

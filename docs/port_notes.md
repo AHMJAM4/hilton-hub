@@ -157,8 +157,9 @@ tool's league averages, every rank on the splits panel and the team page, and th
 percentiles. Still waiting: the "rare game" notes on the box score and the game report
 (`league_game_extremes.json`, with thresholds tuned on G League games), the league lineup
 distribution behind the lineup profile card (`lineup_league_<season>.json`), and the lineup
-study's half-by-half league bars (`league_qtr_baselines.json`). Earlier seasons are not built, so
-the 2025-26 buttons show empty pages.
+study's half-by-half league bars (`league_qtr_baselines.json`). 2025-26 is built by the same
+pipeline, so the 2025-26 switch shows that season against its own Division I numbers. On the hub
+the switch loads the page again, because most of its panels are drawn once.
 
 **Opponent strength.** Opponent tiers (Top 50, 51-150, 151+) come from the site's own
 schedule-adjusted net rating, not the NET or KenPom. The cut points are a first choice.

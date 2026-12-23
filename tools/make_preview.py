@@ -17,6 +17,13 @@ of the team page carries every team's file and a copy of the shot chart page
 does not carry the league's game log. A copy of the portal board or the compare
 page carries the staff's own columns when their file is there. Do not send a copy
 to anyone who should not see what those files hold.
+
+A copy carries one season, the site's current one, because a second season
+roughly doubles its size (a full season of the league's files is about 25 MB).
+Inside the copy the season switch is greyed out for a season it does not carry.
+``--seasons 2026-27,2025-26`` (or ``--seasons all``) makes copies that carry more:
+
+    python tools/make_preview.py inseason.html team.html --seasons all --out preview
 """
 from __future__ import annotations
 
@@ -29,7 +36,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 
-SEASON_SUFFIX = re.compile(r"_\d{4}-\d{2}$")
+SEASON_SUFFIX = re.compile(r"_(\d{4}-\d{2})$")
+CURRENT_SEASON = re.compile(r"\bcurrentSeason:\s*['\"](\d{4}-\d{2})['\"]")
 
 # Friendlier file names for the pages people are most likely to pass around.
 OUTPUT_NAMES = {
@@ -57,6 +65,7 @@ SHIM = r"""
     files[el.getAttribute('data-preview-file')] = el;
   });
   var pages = __PAGES__;
+  var seasons = __SEASONS__;        // the seasons this copy carries, the one it opens on first
   var copies = {};
   Object.keys(pages).forEach(function (page) { copies[pages[page].toLowerCase()] = true; });
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
@@ -78,6 +87,61 @@ SHIM = r"""
     if (!realFetch) return Promise.reject(new TypeError('fetch is not available'));
     return realFetch(input, init);
   };
+
+  // The season a page remembers is kept inside the copy: a copy always opens on a season it
+  // carries, and a choice made in it does not reach other copies or the site (pages opened
+  // from a folder share one store in some browsers).
+  var KEY = 'hiltonhub_season', chosen = null;
+  var carried = function (season) { return seasons.indexOf(season) >= 0; };
+  var getItem = Storage.prototype.getItem, setItem = Storage.prototype.setItem;
+  try {
+    var kept = window.sessionStorage.getItem('preview_' + KEY);
+    if (carried(kept)) chosen = kept;
+  } catch (e) { /* no storage: the first season it is */ }
+  Storage.prototype.getItem = function (key) {
+    if (this === window.localStorage && key === KEY) return chosen || seasons[0];
+    return getItem.apply(this, arguments);
+  };
+  Storage.prototype.setItem = function (key, value) {
+    if (this === window.localStorage && key === KEY) {
+      if (carried(String(value))) {
+        chosen = String(value);
+        try { setItem.call(window.sessionStorage, 'preview_' + KEY, chosen); } catch (e) { /* kept for this page only */ }
+      } else notice(missing(value));
+      return;
+    }
+    return setItem.apply(this, arguments);
+  };
+  function missing(season) {
+    return 'The ' + season + ' season is not inside this preview file. It is on the full site.';
+  }
+  // Grey out every control that would switch to a season the copy does not carry: an option
+  // of a season menu, or a button that names its season. Pages draw some of them late, so
+  // the page is watched for new ones.
+  var LABEL = /^\d{4}-\d{2}$/;
+  function greyOut(root) {
+    if (!root.querySelectorAll) return;
+    root.querySelectorAll('option, [data-season], [data-s]').forEach(function (el) {
+      var season = el.tagName === 'OPTION' ? el.value : el.getAttribute('data-season') || el.getAttribute('data-s');
+      if (!LABEL.test(season || '') || carried(season) || el.disabled) return;
+      el.disabled = true;
+      el.title = missing(season);
+      if (el.tagName !== 'OPTION') { el.style.opacity = '0.45'; el.style.cursor = 'not-allowed'; }
+      else if (el.selected && el.parentElement) {
+        // A menu that opened on a season the copy lacks moves to the first one it has.
+        var menu = el.parentElement, other = Array.prototype.filter.call(menu.options, function (o) { return carried(o.value); })[0];
+        if (other) menu.value = other.value;
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    greyOut(document);
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        change.addedNodes.forEach(function (node) { if (node.nodeType === 1) greyOut(node.parentElement || node); });
+      });
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  });
 
   function notice(text) {
     var box = document.getElementById('previewNotice');
@@ -176,18 +240,39 @@ def stem(name: str) -> str:
     return SEASON_SUFFIX.sub("", name.removesuffix(".json"))
 
 
-def data_blocks(html: str) -> str:
+def season_of(name: str) -> str | None:
+    """The season in a data file's or folder's name, if it has one: team_data_2026-27.json -> 2026-27."""
+    found = SEASON_SUFFIX.search(name.removesuffix(".json"))
+    return found.group(1) if found else None
+
+
+def all_seasons() -> list[str]:
+    """Every season with a file under ``site/data``, newest first."""
+    data = SITE / "data"
+    found = {season_of(path.name) for path in data.iterdir()}
+    return sorted((season for season in found if season), reverse=True)
+
+
+def current_season() -> str:
+    """The season the site opens on, from js/site-config.js, or the newest one with data."""
+    found = CURRENT_SEASON.search((SITE / "js" / "site-config.js").read_text(encoding="utf-8"))
+    return found.group(1) if found else all_seasons()[0]
+
+
+def data_blocks(html: str, seasons: list[str]) -> str:
     """The data files the page names, as inert script blocks keyed by their path under ``site/data``.
 
     A page builds most file names from a season (``'data/team_stats_' + season +
     '.json'``), so a file is wanted when its name without the season appears
-    anywhere in the page or its scripts. A folder of files (one per team) is
-    judged by the folder's name and embedded whole.
+    anywhere in the page or its scripts and its season is one the copy carries.
+    A file with no season in its name is always carried. A folder of files (one
+    per team) is judged by the folder's name and embedded whole.
     """
     data = SITE / "data"
-    wanted = [path for path in sorted(data.glob("*.json")) if stem(path.name) in html]
+    carried = lambda name: season_of(name) in (None, *seasons)
+    wanted = [path for path in sorted(data.glob("*.json")) if stem(path.name) in html and carried(path.name)]
     for folder in sorted(path for path in data.iterdir() if path.is_dir()):
-        if stem(folder.name) in html:
+        if stem(folder.name) in html and carried(folder.name):
             wanted.extend(sorted(folder.glob("*.json")))
     blocks = []
     for path in wanted:
@@ -200,20 +285,20 @@ def data_blocks(html: str) -> str:
     return "\n".join(blocks)
 
 
-def build(page: str, names: dict[str, str]) -> str:
+def build(page: str, names: dict[str, str], seasons: list[str]) -> str:
     source = SITE / page
     if not source.is_file():
         raise SystemExit(f"No such page: site/{page}")
     html = source.read_text(encoding="utf-8")
     html = inline_scripts(inline_styles(html))
-    shim = SHIM.replace("__PAGES__", json.dumps(names))
+    shim = SHIM.replace("__PAGES__", json.dumps(names)).replace("__SEASONS__", json.dumps(seasons))
     head = re.search(r"<head\b[^>]*>", html, re.I)
     if not head:
         raise SystemExit(f"site/{page} has no <head>")
     # A browser only looks for the character set in the first 1,024 bytes, and the data
     # goes in ahead of the page's own declaration, so state it again before anything else.
     insert = (f'\n<meta charset="utf-8">\n<!-- Single-file preview of site/{page}, made by tools/make_preview.py -->\n'
-              f"{data_blocks(html)}\n<script>{shim}</script>\n")
+              f"{data_blocks(html, seasons)}\n<script>{shim}</script>\n")
     return html[: head.end()] + insert + html[head.end():]
 
 
@@ -221,13 +306,27 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("pages", nargs="+", help="page files under site/, for example inseason.html")
     parser.add_argument("--out", type=Path, default=ROOT / "preview", help="folder for the copies")
+    parser.add_argument("--seasons", default=None,
+                        help="seasons a copy carries, the one it opens on first: 2026-27,2025-26 or all (default: the current season)")
     args = parser.parse_args()
+
+    known = all_seasons()
+    if args.seasons is None:
+        seasons = [current_season()]
+    elif args.seasons.strip().lower() == "all":
+        seasons = [current_season()] + [season for season in known if season != current_season()]
+    else:
+        seasons = [season.strip() for season in args.seasons.split(",") if season.strip()]
+    unknown = [season for season in seasons if season not in known]
+    if unknown or not seasons:
+        raise SystemExit(f"No data under site/data for {', '.join(unknown) or 'no season'}. Seasons there: {', '.join(known)}")
 
     names = {page.lower(): OUTPUT_NAMES.get(page, f"hilton-hub-{page}") for page in args.pages}
     args.out.mkdir(parents=True, exist_ok=True)
+    print(f"Season{'s' if len(seasons) > 1 else ''} in each copy: {', '.join(seasons)}")
     for page in args.pages:
         target = args.out / names[page.lower()]
-        target.write_text(build(page, names), encoding="utf-8")
+        target.write_text(build(page, names, seasons), encoding="utf-8")
         print(f"{target}  {target.stat().st_size / 1e6:.1f} MB")
 
 

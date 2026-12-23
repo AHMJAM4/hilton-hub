@@ -1,16 +1,31 @@
 """Run the whole pipeline: download the source files, then rebuild the page files.
 
-    python -m pipeline.run_all            # from the repo root
-    python -m pipeline.run_all --offline  # rebuild from the files already downloaded
+    python -m pipeline.run_all                # from the repo root
+    python -m pipeline.run_all --offline      # rebuild from the files already downloaded
+    python -m pipeline.run_all --season 2026  # build an earlier season: 2025-26
+    python -m pipeline.run_all --earlier      # rebuild every earlier season the site has
+
+An earlier season is built by the same steps in a folder of its own
+(data_raw/past/<season>/), and the files that carry its name are then copied into the
+site's data folder. The files without a season in their name (status.json, the roster
+board's players_index.json) always describe the current season and are left alone.
+
+An earlier season's files do not change with the feed, so the nightly run leaves them
+alone. They do change with the method: after a change to how a number is made, rebuild
+them with --earlier so last season's numbers are still made the same way as this
+season's. The run on GitHub does that itself when a change to the pipeline lands.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import (build_game_log, build_league, build_lineups, build_pool, build_roster, build_schedule,
+from . import (build_careers, build_game_log, build_league, build_lineups, build_pool, build_roster, build_schedule,
                build_shot_charts, build_team_data, build_team_stats, config, hoopr_fetch, season as season_mod,
                source, staff_columns)
 
@@ -45,16 +60,65 @@ def game_warnings(reports: list[dict]) -> list[str]:
     return warnings
 
 
+def copy_season(built: Path, site_data: Path, label: str) -> int:
+    """Copy one season's files (the ones with its name in theirs) into the site's data folder."""
+    copied = 0
+    for path in sorted(built.glob(f"*_{label}.json")):
+        shutil.copyfile(path, site_data / path.name)
+        copied += 1
+    for folder in sorted(path for path in built.glob(f"*_{label}") if path.is_dir()):
+        target = site_data / folder.name
+        if target.exists():
+            shutil.rmtree(target)       # a team that left Division I should not keep an old file
+        shutil.copytree(folder, target)
+        copied += sum(1 for _ in target.glob("*.json"))
+    return copied
+
+
+def earlier_years(data_dir: Path) -> list[int]:
+    """The earlier seasons with a pool file in the site's data folder, oldest first, each as the year it ends in."""
+    labels = build_careers.earlier_seasons(data_dir, config.season_label(config.CURRENT_SEASON))
+    return sorted(int(label[:4]) + 1 for label in labels)
+
+
+def careers_line(data_dir: Path) -> str:
+    meta = build_careers.build(data_dir)["payload"]["meta"]
+    return (f'careers: {meta["players"]} of {meta["poolPlayers"]} pool players have an earlier season '
+            f'({", ".join(meta["seasons"]) or "none built yet"}), {meta["lines"]} lines')
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--raw", type=Path, default=config.RAW_DIR, help="folder holding the hoopR files")
     parser.add_argument("--out", type=Path, default=config.SITE_DATA, help="the site's data folder")
     parser.add_argument("--offline", action="store_true", help="skip the download step")
+    parser.add_argument("--season", type=int, default=config.CURRENT_SEASON, metavar="YEAR",
+                        help="the season to build, by the year it ends in (2026 for 2025-26); "
+                             f"the current one, {config.CURRENT_SEASON}, when left out")
+    parser.add_argument("--earlier", action="store_true",
+                        help="rebuild every earlier season that has a pool file in the data folder, then stop")
     args = parser.parse_args()
+
+    if args.earlier:
+        # One run per season, each in a process of its own: a step may keep what it read.
+        years = earlier_years(args.out)
+        for year in years:
+            command = [sys.executable, "-m", "pipeline.run_all", "--season", str(year), "--raw", str(args.raw), "--out", str(args.out)]
+            subprocess.run(command + (["--offline"] if args.offline else []), check=True)
+        print(f"earlier seasons rebuilt: {', '.join(config.season_label(year) for year in years) or 'none in ' + str(args.out)}")
+        return
+
+    past = args.season != config.CURRENT_SEASON
+    site_data = args.out
+    if past:
+        config.use_season(args.season)
+        args.out = args.raw.parent / "past" / config.SEASON_LABEL
+        args.out.mkdir(parents=True, exist_ok=True)
+        print(f"{config.SEASON_LABEL}: building in {args.out}")
 
     if args.offline:
         manifest_path = args.raw / "manifest.json"
-        manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+        manifest = hoopr_fetch.of_season(json.loads(manifest_path.read_text()) if manifest_path.exists() else {})
     else:
         manifest = hoopr_fetch.fetch(args.raw)
         for filename, info in manifest.items():
@@ -94,8 +158,13 @@ def main() -> None:
         f'{group["players"]} {group["label"].lower()} players on {group["teams"]} teams'
         for key, group in pool["payload"]["meta"]["groups"].items() if key != "own"))
     # The staff's own columns lie over the pool, so they are matched to it again after every rebuild.
-    if staff_columns.SETTINGS.is_file():
-        print("staff columns: " + staff_columns.build(staff_columns.SETTINGS, args.out, config.SEASON_LABEL)["lines"][0])
+    # An earlier season has settings of its own (columns_<season>.json) or none.
+    settings = (staff_columns.SETTINGS.with_name(f"columns_{config.SEASON_LABEL}.json") if past
+                else staff_columns.SETTINGS)
+    if settings.is_file():
+        print("staff columns: " + staff_columns.build(settings, args.out, config.SEASON_LABEL)["lines"][0])
+    if not past:
+        print(careers_line(args.out))
     team_stats = build_team_stats.build(args.out, season)
     own = season.ratings.loc[config.TEAM_ID] if config.TEAM_ID in season.ratings.index else None
     print(f'team splits: {team_stats["payload"]["meta"]["teams"]} teams'
@@ -103,6 +172,14 @@ def main() -> None:
     game_log = build_game_log.build(args.raw, args.out, season)
     print(f'game log: {len(game_log["payload"]["teamGames"])} team lines, '
           f'{len(game_log["payload"]["playerGames"])} player lines')
+
+    if past:
+        copied = copy_season(args.out, site_data, config.SEASON_LABEL)
+        print(f"{config.SEASON_LABEL}: {copied} files copied to {site_data}")
+        current_pool = site_data / f"portal_pool_{config.season_label(config.CURRENT_SEASON)}.json"
+        if current_pool.is_file():
+            print(careers_line(site_data))
+        return
 
     played = [g for g in source.team_games(source.read("schedule", args.raw)) if g.final]
     through = ""

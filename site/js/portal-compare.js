@@ -3,7 +3,8 @@
 //
 // Every number and percentile is the pool's (data/portal_pool_<season>.json through
 // js/portal-data.js), so a cell here matches the same cell on the board and on the card.
-// The per-game lines and the zone maps come from the two league files, fetched once.
+// The per-game lines and the zone maps come from the two league files, fetched once, and
+// last season's rows from the careers file.
 //
 // The players are kept in the address (compare.html?ids=<ESPN id>,<ESPN id>) and in this
 // browser, so a list built from cards on the board is here when the page opens, and the
@@ -141,7 +142,7 @@
   // The player with the best number in a row, when one stands alone. A percentage on too
   // few attempts for a percentile is left out, so two makes in two tries cannot take it.
   function bestOf(players, c) {
-    if (players.length < 2 || NO_BEST.has(c.id) || !c.pct) return null;
+    if (players.length < 2 || NO_BEST.has(c.of || c.id) || !c.pct) return null;
     const floor = data.pool.meta.floors[c.id];
     const fewer = lower(c);
     let best = null, alone = true, counted = 0;
@@ -155,21 +156,45 @@
     return best && alone && counted >= 2 ? best : null;
   }
 
-  function statRow(c, players) {
+  // One stat as a row. label: what to call it when the section already says the rest.
+  function statRow(c, players, label) {
     const best = bestOf(players, c);
     const fewer = lower(c);
-    return '<tr data-stat="' + esc(c.id) + '"><th scope="row" title="' + esc(c.tip || c.label) + (fewer ? ' (fewer is better)' : '') + '">' + esc(c.label) + '</th>'
+    return '<tr data-stat="' + esc(c.id) + '"><th scope="row" title="' + esc(c.tip || c.label) + (fewer ? ' (fewer is better)' : '') + '">' + esc(label || c.label) + '</th>'
       + players.map(p => {
         const value = p[c.id], pct = c.pct ? p.p[c.id] : null;
         const floor = data.pool.meta.floors[c.id];
+        // A column of last season is ranked among that season's players at the position he had then.
+        const pos = c.last && p.prev[0] ? p.prev[0].pos : p.pos;
         let tip = p.name + ': ' + c.label + ' ' + fmt(value, c);
-        if (pct != null) tip += ', ' + ordinal(pct) + ' percentile among Division I rotation ' + (POSITION_NAMES[p.pos] || 'players') + (fewer ? ' (a longer bar is fewer)' : '');
+        if (pct != null) tip += ', ' + ordinal(pct) + ' percentile among ' + (c.last ? c.last + ' ' : '') + 'Division I rotation ' + (POSITION_NAMES[pos] || 'players') + (fewer ? ' (a longer bar is fewer)' : '');
         else if (value != null && floor && p[floor.field] < floor.min) tip += ', on ' + p[floor.field] + ' attempts, too few for a percentile';
-        const sub = c.sub ? '<span class="cmp-sub">' + p[c.sub[0]] + '-' + p[c.sub[1]] + '</span>' : '';
+        const sub = c.sub && p[c.sub[1]] != null ? '<span class="cmp-sub">' + p[c.sub[0]] + '-' + p[c.sub[1]] + '</span>' : '';
         return '<td' + (best === p ? ' class="best"' : '') + ' title="' + esc(tip) + '"><div class="cmp-cell"><span><span class="cmp-val' + (value == null ? ' none' : '') + '">' + fmt(value, c) + '</span>' + sub + '</span>'
           + (pct == null ? '' : '<span class="cmp-pct">' + ordinal(pct) + '</span>') + '</div>'
           + (c.pct ? '<span class="cmp-meter' + (pct == null ? ' empty' : '') + '">' + (pct == null ? '' : '<i style="width:' + pct + '%"></i>') + '</span>' : '') + '</td>';
       }).join('') + '</tr>';
+  }
+
+  // Last season, from the careers file: the team each player was on, his per-game line there,
+  // and the numbers of that season the board can also show. A player with no game against a
+  // Division I team that season gets dashes.
+  function lastSeasonRows(players, span) {
+    const season = data.past.seasons[0];
+    if (!season) return '';
+    const line = p => (p.prev || []).find(l => l.season === season) || null;
+    const number = (label, id, digits) => '<tr data-last="' + id + '"><th scope="row">' + esc(label) + '</th>' + players.map(p => {
+      const l = line(p), has = l && l[id] != null;
+      return '<td><span class="cmp-val' + (has ? '' : ' none') + '">' + (has ? Number(l[id]).toFixed(digits) : '—') + '</span></td>';
+    }).join('') + '</tr>';
+    return sectionRow('Last season, ' + season, "with the team he was on then; bars are among that season's players", span)
+      + '<tr data-last="team"><th scope="row">Team</th>' + players.map(p => {
+        const l = line(p);
+        return '<td><span class="cmp-val text">' + (l ? esc(l.t.name || '') + ' <span class="cmp-sub">' + esc(l.t.conf || '') + (l.t.rank == null ? '' : ' · ' + ordinal(l.t.rank)) + '</span>'
+          : '<span class="cmp-sub">no Division I games</span>') + '</span></td>';
+      }).join('') + '</tr>'
+      + number('Games', 'gp', 0) + number('Minutes', 'mpg', 1) + number('Points', 'ppg', 1) + number('Rebounds', 'rpg', 1) + number('Assists', 'apg', 1)
+      + data.past.cols.map(c => statRow(c, players, (COLS.find(x => x.id === c.of) || c).label)).join('');
   }
 
   function gameRows(players, span) {
@@ -226,7 +251,7 @@
         : section === 'Scoring' || section === 'Ball' || section === 'Glass and defence' ? 'per 100 possessions on the floor' : '';
       html += sectionRow(section, note, span) + cols.map(c => statRow(c, players)).join('');
     });
-    html += gameRows(players, span) + '</tbody></table></div>' + zoneBlock(players);
+    html += gameRows(players, span) + lastSeasonRows(players, span) + '</tbody></table></div>' + zoneBlock(players);
     $('cmpTable').innerHTML = html;
     $('cmpTable').querySelectorAll('.cmp-photo img').forEach(img => img.addEventListener('error', () => img.remove()));
 
@@ -236,6 +261,8 @@
       + (positions.length > 1 ? 'These players are measured against different groups (' + esc(positions.map(l => POSITION_NAMES[l] || l).join(', ')) + '), so read the numbers across a row and the bars within a column. ' : '')
       + 'A longer bar is always better: for turnovers it means fewer. The gold dot marks the best number in a row when one player stands alone; role and volume rows have no dot.</p>'
       + '<p><b>Level.</b> The numbers are what each player did against his own schedule. The team rating and the lines against the top 150 and top 50 say how hard that schedule was; nothing here adjusts a mid-major line to the Big 12.</p>'
+      + (data.past.seasons.length ? '<p><b>Last season</b> is ' + esc(data.past.seasons[0]) + ', built the same way from that season\'s games, with the team each player was on then. '
+        + 'Its per-game line is over the whole season, so it rests on far more games than this season\'s so far.</p>' : '')
       + SITE.portal.staffNote(data.staff)
       + '<p><b>BPM</b> is box plus-minus, an estimate from box score numbers, blank under ' + data.pool.meta.minRatedPoss + ' possessions. Only games between two Division I teams count'
       + (logs && logs.last ? ', through ' + new Date(logs.last + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') + '.</p>';

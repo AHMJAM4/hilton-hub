@@ -14,9 +14,12 @@ so a game shows up the morning after it is played.
 
 ```
 pip install -r pipeline/requirements.txt
-python -m pipeline.run_all            # download what changed, then rebuild every file
-python -m pipeline.run_all --offline  # rebuild from the files already downloaded
-python tools/check_data.py            # check the files it wrote against each other
+python -m pipeline.run_all                # download what changed, then rebuild every file
+python -m pipeline.run_all --offline      # rebuild from the files already downloaded
+python -m pipeline.run_all --season 2026  # build an earlier season, here 2025-26
+python -m pipeline.run_all --earlier      # rebuild every earlier season the site has
+python tools/check_data.py                # check the files it wrote against each other
+python tools/check_data.py --season all   # the same for every season
 ```
 
 GitHub runs the same steps every morning and commits what changed: see "The nightly run" in the
@@ -41,7 +44,8 @@ game log: 3970 team lines, 42676 player lines
 ```
 
 A `staff columns:` line follows the portal pool when `data_raw/staff/columns.json` exists (see
-"Staff columns" below).
+"Staff columns" below), and a `careers:` line when an earlier season has been built (see "Earlier
+seasons and careers").
 
 An Iowa State game is flagged when a team's minutes do not total 200 (plus 25 per overtime), when
 a player's rebuilt minutes are more than 2.5 from the box score, when the possession points do
@@ -62,6 +66,7 @@ left out until it does). Flags are also written to `site/data/status.json`.
 | `build_league.py` | `league_lite_shots_<season>.json` (every Division I team: rates and shot zones at both ends, a season line per player, most used lineups) and `team_floor_<season>/<team id>.json` (every five-man unit a team has used, and its latest rotations) |
 | `build_pool.py` | `portal_pool_<season>.json`: one line for every Division I player with his size and class, estimated position, counted rates, box plus-minus and percentiles by position, in a mid-major and a power-conference group, for the portal board |
 | `staff_columns.py` | `staff_columns_<season>.json`, only when `data_raw/staff/columns.json` exists: columns from a staff CSV, matched to the pool's players, for the portal board. Never committed |
+| `build_careers.py` | `portal_careers_<season>.json`, only when an earlier season's pool is there: for every player of this season's pool, his line in each earlier season and the team he played for |
 | `build_team_stats.py` | `team_stats_<season>.json`: every team's numbers at home, away, at neutral sites, by opponent tier and by half, with and without garbage time |
 | `build_game_log.py` | `league_games_<season>.json`: every team-game and player-game, for the game and streak finder |
 | `run_all.py` | Runs the steps above and updates `status.json` |
@@ -177,6 +182,42 @@ across all of Division I, not against the pool: 50 is the middle point guard, no
 mid-major point guard. Players level with each other share a place. A shooting percentage gets
 no percentile under 25 threes, 25 twos or 15 free throws (`FLOORS`). For turnovers 100 is the
 fewest, so a higher percentile is always better.
+
+## Earlier seasons and careers
+
+`python -m pipeline.run_all --season 2026` builds 2025-26 with the same steps and the same code
+as the current season. It downloads that season's five files (about 110 MB), builds in a folder
+of its own (`data_raw/past/2025-26/`), and copies the files that carry the season's name into
+`site/data/`: 373 files, about 26 MB. The files without a season in their name (`status.json`,
+`players_index.json`, `team_data.json`) describe the current season and are left alone. The
+staff's columns are for the current season, so an earlier season gets them only from a settings
+file of its own (`data_raw/staff/columns_2025-26.json`).
+
+2025-26 as built: 365 teams, 5,752 games between two of them, 11,233 of 11,464 team-games with
+clean lineups, 4,982 player lines. Iowa State is 29-8 and rated 7th. Its record, its 3,033
+points and its leaders' season totals equal the ones the school published, which is a check from
+outside the feed. One Iowa State game is flagged (a player 3.3 minutes off the box score on
+2025-11-26).
+
+**Careers.** ESPN's athlete id stays with a player when he changes schools, so last season's line
+is found by id, with no name matching. `build_careers.py` writes `portal_careers_<season>.json`
+after the pool: for each player of this season's pool, his row from each earlier pool as it was
+built (same fields, same percentiles among that season's rotation players at the position he had
+then), the team he was on, and a per-game line recounted from that season's game log. 2,952 of
+this season's 5,193 players have a 2025-26 line. 1,551 of them were on another team, 241 moved
+from a mid-major to a power conference or to Iowa State, and 212 went the other way. A player
+with no line played no game against a Division I team that season: a freshman, a transfer from
+a lower division or a junior college, or a player who sat out.
+
+On the portal board the newest earlier season becomes six columns (`25-26 BPM`, `MIN%`, `USG%`,
+`PTS/100`, `TS%`, `3P%`), off until someone ticks them. They are blank for a season a player
+spent outside his team's rotation, apart from his share of the minutes, because a rating on a
+few minutes would lead every sort. The card and the compare page still print that season's line
+and say it is a small sample.
+
+An earlier season's files do not change with the feed. They do change with the method, so after
+a change to how a number is made run `--earlier`; the run on GitHub does it itself when a change
+to the pipeline lands (see "The nightly run" in the top-level README).
 
 ## Staff columns
 
@@ -319,6 +360,11 @@ true:
 - When the staff's columns are there, every row is a pool player, the column names are ones the
   board accepts, and each percentile equals a recount. A failure here after a rebuild means the
   staff step has not been run since.
+- When an earlier season is there, the careers file holds a line for exactly the players of this
+  pool who are in that season's pool, each number and percentile equals that pool's, the team is
+  the one he was on, and the per-game line equals a recount of that season's game log.
+
+`--season 2025-26` runs the same checks on an earlier season, and `--season all` on every one.
 
 Nine of the files carry the time of the run that wrote them (`updated`, `fetched_at`) or the day
 the feed last changed (`source_updated`, `rostersUpdated`), at the top of the file or in its
@@ -331,27 +377,35 @@ against a recount of the pool file: the group counts, sorting both ways, filters
 height, value and percentile, the needs, the column picker, the export and the phone layout.
 With the staff's columns there it also checks that the board opens on their main rating, shows
 the file's numbers, and sorts, filters and exports them; without them, that it opens on box
-plus-minus. Both checks treat the staff file as optional.
+plus-minus. With the careers file there it checks that last season's columns are in the menu
+and off, show that file's numbers, sort, filter and export, and that a transfer's row names the
+school he came from. Both checks treat the staff file and the careers file as optional.
 
 `node tools/check_portal_card.mjs` does the same for the pages that open from the board. It opens
 player cards (from a row, by the arrows and by address), the compare page and the header on the
 profile, and holds what they show against the pool file and a recount of the league's game file:
 the ratings and the ten bars, the per-game lines for the season, against the top 150 and the top
 50, the last five games, the best-number mark on the compare page, the compare list across
-pages, the five-player limit and the phone layout.
+pages, the five-player limit and the phone layout. With the careers file there it also opens the
+cards of a player who changed schools, one who stayed, one with no earlier line and one whose
+last season was outside the rotation, and holds the mark on each bar, the words under it, the
+season-by-season rows, the compare page's last-season section and the profile header against
+that file.
 
 ## Not built yet
 
 - The offseason pages still read their empty Capitanes-shaped files, not the portal pool: the
   roster board, rankings, blind rank, the portal tracker and the fuller player profile. The pool,
   its board (`portal.html`), the player card, the compare page and the profile's portal header
-  are built. Last season's line, career lines and previous schools on the card come with the
-  2025-26 build.
+  are built, with last season's line and school on each.
 - Portal statuses. There is no free official list of entrants, so the board shows everyone as on
   the watch list until the window opens.
 - Heights, weights and classes outside the pool file. The Iowa State roster rows and the pages
   above do not carry them yet.
-- Earlier seasons. The 2025-26 files are empty placeholders.
+- Seasons before 2025-26. `--season 2025` would build 2024-25 the same way, and the careers file
+  and the card's season-by-season table take as many seasons as there are; the board's columns
+  show the newest one.
+- The ratings are not yet tested on the players who moved up a level between the two seasons.
 - Files the pages still ask for and find empty: `league_game_extremes.json` (the report's and box
   score's "rare game" notes, which stay off), `lineup_league_<season>.json` (league lineup
   baselines), `league_qtr_baselines.json` (the lineup study's half-by-half league bars),

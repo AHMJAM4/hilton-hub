@@ -24,13 +24,15 @@ def _open(url: str, method: str = "GET", timeout: int = 300):
     return urllib.request.urlopen(request, timeout=timeout)
 
 
-def fetch(raw_dir: Path = config.RAW_DIR, year: int = config.SEASON_YEAR, force: bool = False,
+def fetch(raw_dir: Path = config.RAW_DIR, year: int | None = None, force: bool = False,
           only: list | None = None) -> dict:
-    """Bring the season files up to date. Returns what was found for each.
+    """Bring the season files up to date. Returns what was found for each file of that season.
 
+    year: the season, by the year it ends in; the season being built when left out.
     only: the kinds to look at (keys of config.RELEASE_FILES), or None for all of
     them. The files are meant to move together, so leave it out for a real run.
     """
+    year = year or config.SEASON_YEAR
     raw_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = raw_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
@@ -62,7 +64,13 @@ def fetch(raw_dir: Path = config.RAW_DIR, year: int = config.SEASON_YEAR, force:
         }
 
     manifest_path.write_text(json.dumps(manifest, indent=1) + "\n")
-    return manifest
+    return of_season(manifest, year)
+
+
+def of_season(manifest: dict, year: int | None = None) -> dict:
+    """The manifest's entries for one season's files. The folder can hold several seasons."""
+    names = {name.format(year=year or config.SEASON_YEAR) for _, name in config.RELEASE_FILES.values()}
+    return {filename: info for filename, info in manifest.items() if filename in names}
 
 
 def main() -> None:
