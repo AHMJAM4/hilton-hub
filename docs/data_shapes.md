@@ -1,32 +1,54 @@
 # Data files the pages read
 
-Every page loads JSON from `site/data/`. The files there now are empty placeholders with the right structure.
-The shapes below were read from the Capitanesverse files the pages were built against (with team and file names already switched to this site).
-Field names still follow the NBA stats feed the Capitanes pipeline used. The Hilton Hub pipeline either writes these names or the page is changed to match.
+Every page loads JSON from `site/data/`. The pipeline (`pipeline/README.md`) writes the 2026-27 files marked
+**Built** below. The rest are still empty placeholders with the right structure, and their shapes were read
+from the Capitanesverse files the pages were built against (with team and file names already switched to
+this site). Field names mostly follow the NBA stats feed the Capitanes pipeline used, because the pages read
+those names.
+
+Units differ by file, as the pages expect: `team_data`, `lineup_data` and `team_stats` write rates as
+fractions (0.512); `league_lite_shots` writes percentages out of 100 with one decimal (51.2). Ratings are
+points per 100 possessions everywhere. Player and team ids are ESPN's.
+
+| File | State |
+|---|---|
+| `shot_charts_<season>.json`, `lineup_data_<season>.json`, `team_data_<season>.json`, `team_data.json` | Built, Iowa State, every game |
+| `league_lite_shots_<season>.json`, `team_floor_<season>/<team id>.json`, `team_stats_<season>.json`, `league_games_<season>.json` | Built, all 365 Division I teams, games between two Division I teams |
+| `schedule_<season>.json`, `status.json`, roster rows of `players_index.json` | Built |
+| Everything else, and every 2025-26 file | Placeholder |
 
 ## `team_data_<season>.json`
+Read by: inseason, boxscore, report, lineupstudies, compare. **Built** by `pipeline/build_team_data.py`
+from Iowa State's play-by-play records, so it covers every Iowa State game. Rates are fractions.
 
-Read by: inseason, boxscore, report, lineupstudies, compare.
-
-- `meta`:
-  - fields: `season`, `fetched_at`, `source`
-- `players`: list, each item:
-  - fields: `PLAYER_ID`, `Player`, `TEAM_ABBREVIATION`, `PLAYER_NAME`, `NICKNAME`, `TEAM_ID`, `AGE`, `GP`, `W`, `L`, `W_PCT`, `MIN`, `FGM`, `FGA`, `FG_PCT`, `FG3M`, `FG3A`, `FG3_PCT`, `FTM`, `FTA`, `FT_PCT`, `OREB`, `DREB`, `REB`, `AST`, `TOV`, `STL`, `BLK`, `BLKA`, `PF`, `PFD`, `PTS`, `PLUS_MINUS`, `NBA_FANTASY_PTS`, `DD2`, `TD3`, `WNBA_FANTASY_PTS`, `FP_HIGH_SCORE`, `GP_RANK`, `W_RANK`, `L_RANK`, `W_PCT_RANK`, `MIN_RANK`, `FGM_RANK`, `FGA_RANK`, and 108 more
-- `lineups`: list, each item:
-  - fields: `lineup`, `MIN`, `POSS`, `NetRtg`, `OffRtg`, `DefRtg`, `eFG%`, `TOV%`, `OREB%`, `DREB%`, `AST%`, `PACE`, `TS%`, `Opp eFG%`, `Opp 2PT%`, `Opp 3P%`, `Opp FT%`, `Opp TOV%`, `Opp FTA Rate`
-- `wowy`: list, each item:
-  - fields: `player`, `abbrev`, `rating_source`
-  - `with`:
-    - fields: `POSS`, `NetRtg`, `OffRtg`, `DefRtg`, `eFG%`, `TOV%`, `OREB%`, `OppeFG%`, `combos`
-  - `without`:
-    - fields: `POSS`, `NetRtg`, `OffRtg`, `DefRtg`, `eFG%`, `TOV%`, `OREB%`, `OppeFG%`, `combos`
-- `onOff`: list (empty in the source file)
-- `nameLookup`:
-  - map keyed by a name or code, each value a text
+- `meta`: `season`, `fetched_at`, `source`, `placeholder`
+- `players`: one season line per player, most minutes first. Box totals (`GP`, `MIN`, `MPG`, `PTS`, `FGM`,
+  `FGA`, `FG3M`, `FG3A`, `FTM`, `FTA`, `OREB`, `DREB`, `REB`, `AST`, `STL`, `BLK`, `TOV`, `PF`, `PLUS_MINUS`),
+  percentages (`FG_PCT`, `FG3_PCT`, `FT_PCT`, `EFG_PCT`, `TS_PCT`), on-floor numbers (`POSS`, `off_p`,
+  `def_p`, `OFF_RATING`, `DEF_RATING`, `NET_RATING`, `ON_OFF`, `PACE`, `PIE`) and shares counted while the
+  player was on the floor (`USG_PCT`, `AST_PCT`, `OREB_PCT`, `DREB_PCT`, `REB_PCT`, `STL_PCT`, `BLK_PCT`,
+  `TM_TOV_PCT`, `AST_TO`). The same numbers are repeated under the names the player page reads (`2PTM`,
+  `2PA`, `2PT%`, `3PTM`, `3PA`, `3P%`, `FT%`, `3PAr`, `FTR`, `eFG%`, `TS%`, `ORB`, `DRB`, `ORB%`, `DRB%`,
+  `TRB%`, `AST%`, `TOV%`, `AST/TO`, `STL%`, `BLK%`, `Stl+Blk`, `Stl+Blk/min`, `USG%`, `ORtg`, `DRtg`,
+  `NetRtg`, `On/Off`). `PLAYER_ID` is the ESPN athlete id. `AGE`, height and weight are not in the feed.
+- `lineups`: five-man units in the older column names: `lineup`, `MIN`, `POSS`, `NetRtg`, `OffRtg`, `DefRtg`,
+  `eFG%`, `TOV%`, `OREB%`, `DREB%`, `AST%`, `PACE`, `TS%`, `Opp eFG%`, `Opp TOV%`. Percentages here are out
+  of 100, as those panels print them.
+- `wowy`: per player, `player`, `abbrev`, `playerId`, `rating_source`, and `with` and `without`, each with
+  `POSS`, `DEF_POSS`, `OffRtg`, `DefRtg`, `NetRtg`, `OFF_EFG_PCT`, `DEF_EFG_PCT`, `OFF_TOV_PCT`,
+  `DEF_TOV_PCT`, `OFF_ORB_PCT`, `DEF_ORB_PCT`
+- `onOff`: per player, `name`, `playerId`, `onNetRtg`, `offNetRtg`, `onOff`, `poss`
+- `nameLookup`: full and short names, in both cases, to the short name the lineup lists use
 
 ## `lineup_data_<season>.json`
 
 Read by: inseason (lineups, WOWY).
+
+Written by `pipeline/build_roster.py` (`playerXref`, keyed by ESPN's short name, with `espnId`)
+and `pipeline/build_lineups.py` (the four lists). Beyond the Capitanes fields listed below, each
+combination also has `DEF_POSS`, `PLUS_MINUS`, `PACE`, `AST_TO`, `FG3A_RATE` and `FTA_RATE`. `POSS`
+is offensive possessions, `MIN` is minutes together, and every rate is a fraction. `GROUP_ID` is
+the ESPN athlete ids in ascending order, and `GROUP_NAME` lists short names by season minutes.
 
 - `meta`:
   - fields: `season`, `focusTeam`, `focusTeamId`, `fetched_at`
@@ -44,7 +66,9 @@ Read by: inseason (lineups, WOWY).
 
 ## `lineup_league_<season>.json`
 
-Read by: inseason (league lineup baselines).
+Read by: inseason (league lineup baselines), through `js/app.js` and `js/wowy-profile.js`. Placeholder.
+Each team's most used lineups are in `league_lite_shots`; the league-wide distribution these panels
+want is not built.
 
 - `meta`:
   - fields: `season`, `focusTeam`, `focusTeamId`, `fetched_at`
@@ -58,19 +82,52 @@ Read by: inseason (league lineup baselines).
   - fields: `GROUP_SET`, `GROUP_ID`, `GROUP_NAME`, `TEAM_ID`, `TEAM_ABBREVIATION`, `GP`, `W`, `L`, `W_PCT`, `MIN`, `E_OFF_RATING`, `OFF_RATING`, `E_DEF_RATING`, `DEF_RATING`, `E_NET_RATING`, `NET_RATING`, `AST_PCT`, `AST_TO`, `AST_RATIO`, `OREB_PCT`, `DREB_PCT`, `REB_PCT`, `TM_TOV_PCT`, `EFG_PCT`, `TS_PCT`, `E_PACE`, `PACE`, `PACE_PER40`, `POSS`, `PIE`, `GP_RANK`, `W_RANK`, `L_RANK`, `W_PCT_RANK`, `MIN_RANK`, `OFF_RATING_RANK`, `DEF_RATING_RANK`, `NET_RATING_RANK`, `AST_PCT_RANK`, `AST_TO_RANK`, `AST_RATIO_RANK`, `OREB_PCT_RANK`, `DREB_PCT_RANK`, `REB_PCT_RANK`, `TM_TOV_PCT_RANK`, and 6 more
 
 ## `team_stats_<season>.json`
+Read by: inseason (season splits, ranks, opponent preview). **Built** by `pipeline/build_team_stats.py`.
+Rates are fractions.
 
-Read by: inseason (season splits, ranks).
+- `season`
+- `meta`: `updated`, `source`, `scope`, `teams`, `games`, `garbageTimeShare`, `tiers` (list of `key`,
+  `label`, `from`, `to`: the opponent tiers by rank), `ratings` (`note`, `priorGames`, `homeEdge`, `average`)
+- `slices`: every possession. A map of split name to a list with one row per team that has a game in it:
+  `all`, `home`, `away`, `neutral`, `vs_elite`, `vs_mid`, `vs_weak` (opponent ranked 1-50, 51-150, 151
+  and up), `first_half`, `second_half`
+  - `all` rows: `TEAM_ID`, `TEAM_ABBREVIATION`, `TEAM_NAME`, `CONF`, `GP`, `W`, `L`, `OFF_RATING`,
+    `DEF_RATING`, `NET_RATING`, `PACE`, `EFG_PCT`, `TS_PCT`, `TM_TOV_PCT`, `OREB_PCT`, `DREB_PCT`,
+    `FTA_RATE`, `FG3A_RATE`, `FG3_PCT`, the same with an `OPP_` prefix, `ADJ_OFF`, `ADJ_DEF`, `ADJ_NET`,
+    `ADJ_RANK`, `TIER` (schedule-adjusted, see `pipeline/ratings.py`), and `<stat>_RANK` for the ratings
+    and the four factors
+  - every other split: `TEAM_ID`, `GP`, `W`, `L` (whole games only), `NET_RATING`, `OFF_RATING`,
+    `DEF_RATING`, `EFG_PCT`, `TM_TOV_PCT`, `OREB_PCT`, `OPP_EFG_PCT`, `OPP_TOV_PCT`. The page ranks a
+    split itself, among the teams in the list.
+- `competitive`: the same nine splits with garbage time left out, for the "Low-Lev: Dropped" view
 
-- `meta`:
-  - fields: `season`, `fetched_at`
-- `slices`:
-  - map keyed by a name or code, each entry:
-    - list, each item:
-      - fields: `TEAM_ID`, `TEAM_NAME`, `TEAM_ABBREVIATION`, `GP`, `W`, `L`, `W_PCT`, `MIN`, `FGM`, `FGA`, `FG_PCT`, `FG3M`, `FG3A`, `FG3_PCT`, `FTM`, `FTA`, `FT_PCT`, `OREB`, `DREB`, `REB`, `AST`, `TOV`, `STL`, `BLK`, `BLKA`, `PF`, `PFD`, `PTS`, `PLUS_MINUS`, `GP_RANK`, `W_RANK`, `L_RANK`, `W_PCT_RANK`, `MIN_RANK`, `FGM_RANK`, `FGA_RANK`, `FG_PCT_RANK`, `FG3M_RANK`, `FG3A_RANK`, `FG3_PCT_RANK`, `FTM_RANK`, `FTA_RANK`, `FT_PCT_RANK`, `OREB_RANK`, `DREB_RANK`, and 54 more
+Whole-game rows in `slices` come from the box scores; the halves and all of `competitive` are counted
+from the play-by-play.
 
 ## `shot_charts_<season>.json`
 
-Read by: shotcharts, inseason, boxscore, report, lineupstudies, playerstats.
+Read by: shotcharts, inseason, boxscore, report, lineupstudies, playerstats. **Built** by
+`pipeline/build_shot_charts.py`: every Iowa State game, one record per possession, shot, free throw,
+turnover and event, each with the five Iowa State players on the floor.
+
+Added by the Hilton Hub pipeline, beyond the Capitanes fields listed below:
+
+- `games`: also `date`, `opp`, `oppName`, `loc`, `wl`, and `oppRank` and `oppTier` for a Division I
+  opponent
+
+- top level: `zoneBench`, `zoneBenchAttempts` (maps of zone name to Division I field goal
+  percentage and attempts), `zoneBenchGames`, `gameNorms` (map of `efg`, `tov`, `orb`, `ftr`,
+  `fg3`, `fg3r`, `rim` to `{mean, sd}` over single Division I team-games, plus `teamGames` and
+  `teams`), `leagueAvg` (Division I averages keyed by the `team_stats` field names)
+- `meta`: `source`, `updated`
+- every record: `lev` (`low` for garbage time, `high` for clutch, otherwise `med`)
+- `poss`: `start` (how the possession began), `trans` (1 for transition); `loc` can be `Neutral`,
+  and `st` is `Non-Conference`, `Conference` or `Postseason`
+- `shots`: `trans`; `x` and `y` are tenths of a foot from the basket, `x` negative on the left
+- `fts`: `sub` reads "Free Throw 2 of 2" (the pages find the last free throw of a trip by this
+  text) or "Technical Free Throw"
+- `p` is 1 or 2 for the halves and 3 and up for overtime
+- player ids are ESPN athlete ids, also in `players_index.json` as `espnId`
 
 - `meta`:
   - fields: `season`, `team`, `total_games`, `total_poss`, `total_shots`, `total_fts`, `total_turnovers`
@@ -99,44 +156,54 @@ Read by: shotcharts, inseason, boxscore, report, lineupstudies, playerstats.
   - fields: `gid`, `side`, `pid`, `name`, `min`, `pts`, `fgm`, `fga`, `fg3m`, `fg3a`, `ftm`, `fta`, `orb`, `drb`, `ast`, `stl`, `blk`, `tov`, `pf`, `pm`
 
 ## `league_lite_shots_<season>.json`
+Read by: team, playerstats, player, report, boxscore, lineupstudies, index, transactions, and the search
+box and opponent panel on inseason. **Built** by `pipeline/build_league.py`. Percentages are out of 100.
 
-Read by: team, playerstats, player, report, boxscore, lineupstudies, index, transactions.
+- `season`
+- `meta`: `updated`, `source`, `scope`, `teams`, `games`, `teamGames`, `cleanTeamGames`, `per` (100, the
+  possessions the player rates are scaled to), `qualifiedShare` (0.2), `tiers`
+- `leagueZones`: zone name to `[makes, attempts]` over Division I. The zone names are the twelve the team
+  page draws; two differ from the shot chart page's (`Center Mid-Range` for `Top of Key Mid`,
+  `Center / Top 3` for `Top of Key 3`). `SITE.zoneGroups` in `js/site-config.js` knows both.
+- `teams`: one per Division I team
+  - `id`, `abbrev`, `name`, `conf`, `gp`, `floorGames` (games whose lineups could be rebuilt), `netRtg`,
+    `pace`, `adjOff`, `adjDef`, `adjNet`, `rank`, `tier`
+  - `zones`, `defZones`: zone name to `[makes, attempts]`, for the team and against it
+  - `offStats`, `defStats`: `gp`, `w`, `l`, `fg2Pct`, `fg3Pct`, `efg`, `tsPct`, `threePar`, `ftr`, `tovPct`,
+    `orebPct`, `rtg`, `rimFreq`; `offStats` also has `drebPct`, `tovPctile`, `threeParPctile`, and
+    `defStats` has `forcedTovPctile`
+  - `totals`: season counts the player stats page needs for rebound, steal and block rates: `poss`,
+    `oppPoss`, `fgm`, `fga`, `fg3a`, `orb`, `drb`, `oppFga`, `oppFg3a`, `oppOrb`, `oppDrb`
+  - `rosterStats`: a season line per player: `id`, `name`, `team`, `pos`, `num`, `photo` (1 when ESPN has
+    a headshot), `gp`, `gs`, `min`, `mpg`, `q` (1 for a rotation player, at least 20% of team minutes),
+    `pts`, `reb`, `oreb`, `dreb`, `ast`, `tov`, `stl`, `blk`, `pf`, `fgm`, `fga`, `fg3m`, `fg3a`, `ftm`,
+    `fta`, `poss` (possessions on the floor), `pts100`, `reb100`, `oreb100`, `dreb100`, `ast100`,
+    `tov100`, `stl100`, `blk100`, `fg2Pct`, `fg3Pct`, `ftPct`, `tsPct`, `threePar`, `ftr`, `usg`, `ortg`,
+    `drtg`, `netRtg`, `onOff`, `astdPct`, `unastdPct`, `fg2AstdPct`, `fg3AstdPct`, `unastPts100`. The
+    `...100` fields are per 100 possessions on the floor and keep three decimals: the pages print
+    one and rank players on the rest (see "Rates" in `pipeline/README.md`).
+  - `lineups`: `duos`, `trios`, `quads`, `fiveman`, the twelve most used of each: `players`, `min`,
+    `poss`, `ortg`, `drtg`, `netRtg`
+- `players`: one per player with a located shot: `id`, `name`, `team`, `abbrev`, `zones`
 
-- fields: `season`
-- `leagueZones`:
-  - map keyed by a name or code, each entry:
-    - list of number values
-- `teams`: list, each item:
-  - fields: `id`, `abbrev`, `name`, `netRtg`, `avgAge`, `avgHeightIn`, `avgHeight`, `avgWeight`, `agePctile`, `heightPctile`, `weightPctile`
-  - `zones`:
-    - map keyed by a name or code, each entry:
-      - list of number values
-  - `defZones`:
-    - map keyed by a name or code, each entry:
-      - list of number values
-  - `offStats`:
-    - map keyed by a name or code, each value a number
-  - `defStats`:
-    - map keyed by a name or code, each value a number
-  - `last5Rotations`: list, each item:
-    - fields: `gid`, `date`, `matchup`, `wl`
-    - `stints`: list (empty in the source file)
-  - `lineups`:
-    - `duos`: list, each item:
-      - fields: `players`, `min`, `poss`, `ortg`, `drtg`, `netRtg`
-    - `trios`: list, each item:
-      - fields: `players`, `min`, `poss`, `ortg`, `drtg`, `netRtg`
-    - `quads`: list, each item:
-      - fields: `players`, `min`, `poss`, `ortg`, `drtg`, `netRtg`
-    - `fiveman`: list, each item:
-      - fields: `players`, `min`, `poss`, `ortg`, `drtg`, `netRtg`
-  - `rosterStats`: list, each item:
-    - fields: `id`, `name`, `team`, `gp`, `min`, `pts`, `reb`, `oreb`, `dreb`, `ast`, `tov`, `stl`, `blk`, `fgm`, `fga`, `fg3m`, `fg3a`, `ftm`, `fta`, `poss`, `ortg_w`, `drtg_w`, `usg_w`, `astd_w`, `uast_w`, `fg2_astd_w`, `fg3_astd_w`, `oreb_pct_w`, `dreb_pct_w`, `mpg`, `pts75`, `reb75`, `oreb75`, `dreb75`, `ast75`, `tov75`, `stl75`, `blk75`, `fg2Pct`, `fg3Pct`, `tsPct`, `threePar`, `ftr`, `ortg`, `drtg`, and 14 more
-- `players`: list, each item:
-  - fields: `id`, `name`, `team`, `abbrev`
-  - `zones`:
-    - map keyed by a name or code, each entry:
-      - list of number values
+The Capitanes file also had `avgAge`, heights, weights and `last5Rotations` on each team. Ages and sizes
+are not in the feed; rotations moved to the per-team file below.
+
+## `team_floor_<season>/<team id>.json`
+
+Read by: team (with-or-without tool, rotation cards), one file for the team on screen. **Built** by
+`pipeline/build_league.py`.
+
+- `season`, `id`, `abbrev`, `gp`, `floorGames`
+- `players`: `id`, `name` (short name). Units point at players by position in this list.
+- `unitFields`: the names of the counts in each unit row: `sec`, `offPoss`, `defPoss`, `ptsFor`,
+  `ptsAgainst`, `fga`, `fta`, `tov`, `orb`, `drb`, `fg3a`, `fg3m`, and the opponent's `oppFga`, `oppFta`,
+  `oppTov`, `oppOrb`, `oppDrb`, `oppFg3a`, `oppFg3m`
+- `units`: every five-man unit used in the team's clean games, most used first. A row is five player
+  positions followed by the counts in `unitFields`. Adding up the rows that hold (or lack) any set of
+  players gives that with-or-without split exactly.
+- `rotations`: the latest five clean games, newest first: `gid`, `date`, `matchup`, `wl`, and `players`,
+  a list of `[short name, [minute in, minute out, plus-minus, ...]]` with three numbers per stint
 
 ## `league_roster_<season>.json`
 
@@ -153,8 +220,9 @@ Read by: inseason, index, transactions.
   - fields: `date`, `team`, `player`, `pid`, `type`, `desc`
 
 ## `league_game_extremes.json`
-
-Read by: boxscore, report, playerstats.
+Read by: boxscore, report. Placeholder, so the "rare game" notes on those pages stay off; their
+thresholds were tuned on G League games. The player stats page no longer reads it (see
+`league_games_<season>.json`).
 
 - fields: `teamCount`, `playerCount`
 - `seasons`: list of text values
@@ -162,6 +230,21 @@ Read by: boxscore, report, playerstats.
   - fields: `szn`, `gid`, `date`, `tm`, `mu`, `wl`, `pts`, `tov`, `ast`, `stl`, `blk`, `oreb`, `dreb`, `poss`, `fga`, `fgm`, `fta`, `fg2m`, `fg2a`, `fg2Pct`, `fg3m`, `fg3a`, `fg3Pct`, `fg3ar`, `efg`, `tovPct`, `ftr`, `w`, `l`, `orebPct`, `drebPct`, `ortg`, `drtg`, `net`
 - `playerGames`: list, each item:
   - fields: `szn`, `gid`, `date`, `pid`, `name`, `tm`, `pts`, `reb`, `oreb`, `ast`, `stl`, `blk`, `tov`, `fgm`, `fga`, `fg3m`, `fg3a`, `ftm`, `fta`, `ts`
+
+## `league_games_<season>.json`
+
+Read by: playerstats (the game and streak finder), fetched when the finder is opened. **Built** by
+`pipeline/build_game_log.py`. About 2.3 MB for 1,985 games, so rows are arrays.
+
+- `season`
+- `meta`: `updated`, `source`, `scope`, `locations` (`Home`, `Away`, `Neutral`)
+- `teams`: `[team id, abbreviation]`; `games`: `[game id, date]`; `players`: `[athlete id, name]`
+- `teamFields` and `teamGames`: one row per team per game: `game`, `team`, `opp` (positions in the lists
+  above), `loc` (position in `meta.locations`), `win` (1 or 0), `pts`, `poss`, `fgm`, `fga`, `fg3m`,
+  `fg3a`, `ftm`, `fta`, `oreb`, `dreb`, `ast`, `stl`, `blk`, `tov`, `pf`. Both teams of a game are always
+  present, so the opponent's numbers are read from the other row.
+- `playerFields` and `playerGames`: one row per player who got into a game: `game`, `team`, `player`,
+  `min`, `pts`, `fgm`, `fga`, `fg3m`, `fg3a`, `ftm`, `fta`, `oreb`, `dreb`, `ast`, `stl`, `blk`, `tov`
 
 ## `league_player_index.json`
 
@@ -296,32 +379,16 @@ Read by: inseason, index.
   - fields: `playerId`, `playerUrl`, `author`, `body`, `createdAt`
 
 ## `schedule_<season>.json`
+Read by: inseason (game recap and preview). **Built** by `pipeline/build_schedule.py`.
 
-Read by: inseason (game recap and preview).
-
-- fields: `season`
-- `games`: list, each item:
-  - fields: `id`, `date`, `opp`, `loc`, `label`, `time`, `future`
+- `season`
+- `games`: newest first, each with `id`, `date`, `opp`, `oppName`, `loc` (`Home`, `Away`, `Neutral`),
+  `label`, `time` (Central), `future`, `venue`, `oppRank` and `oppTier` (the opponent's place in the
+  site's schedule-adjusted ratings; absent for a team outside Division I), and for a played game `wl`
+  and `score`
 
 ## `team_data.json`
-
-Read by: player (season-less copy of the current team_data file).
-
-- `meta`:
-  - fields: `season`, `fetched_at`, `source`
-- `players`: list, each item:
-  - fields: `PLAYER_ID`, `Player`, `TEAM_ABBREVIATION`, `PLAYER_NAME`, `NICKNAME`, `TEAM_ID`, `AGE`, `GP`, `W`, `L`, `W_PCT`, `MIN`, `FGM`, `FGA`, `FG_PCT`, `FG3M`, `FG3A`, `FG3_PCT`, `FTM`, `FTA`, `FT_PCT`, `OREB`, `DREB`, `REB`, `AST`, `TOV`, `STL`, `BLK`, `BLKA`, `PF`, `PFD`, `PTS`, `PLUS_MINUS`, `NBA_FANTASY_PTS`, `DD2`, `TD3`, `WNBA_FANTASY_PTS`, `FP_HIGH_SCORE`, `GP_RANK`, `W_RANK`, `L_RANK`, `W_PCT_RANK`, `MIN_RANK`, `FGM_RANK`, `FGA_RANK`, and 108 more
-- `lineups`: list, each item:
-  - fields: `lineup`, `MIN`, `POSS`, `NetRtg`, `OffRtg`, `DefRtg`, `eFG%`, `TOV%`, `OREB%`, `DREB%`, `AST%`, `PACE`, `TS%`, `Opp eFG%`, `Opp 2PT%`, `Opp 3P%`, `Opp FT%`, `Opp TOV%`, `Opp FTA Rate`
-- `wowy`: list, each item:
-  - fields: `player`, `abbrev`, `rating_source`
-  - `with`:
-    - fields: `POSS`, `NetRtg`, `OffRtg`, `DefRtg`, `eFG%`, `TOV%`, `OREB%`, `OppeFG%`, `combos`
-  - `without`:
-    - fields: `POSS`, `NetRtg`, `OffRtg`, `DefRtg`, `eFG%`, `TOV%`, `OREB%`, `OppeFG%`, `combos`
-- `onOff`: list (empty in the source file)
-- `nameLookup`:
-  - map keyed by a name or code, each value a text
+Read by: player. A copy of the current season's `team_data_<season>.json`, written in the same step.
 
 ## `blindrank_users.json`
 
@@ -330,5 +397,18 @@ Read by: blindrank.
 - fields: `EX1`, `FD1`, `ntest1`, `finntest`, `duyd`, `1laz`, `testn`, `testnile`, `eyreb`
 
 ## `stats_schema.json`
+Read by: player. Stat groups and derived-stat formulas, copied from the Capitanes site; it holds no team
+data. The Impact group was changed to the numbers the pipeline writes (`USG%`, `ORtg`, `DRtg`, `NetRtg`,
+`On/Off`, `PIE`).
 
-Read by: player. Stat groups and derived-stat formulas. Copied as is; it holds no team data.
+## `status.json`
+
+Read by: every page, through `SITE.showDataStatus` in `js/site-config.js`. **Built** by
+`pipeline/run_all.py`.
+
+- `placeholder`, `updated`, `source`, `source_updated`, `through` (the last game included), `games`
+- `pending`: list of `what` and `pages`: the parts not built yet and the pages that say so
+- `warnings`: Iowa State games whose rebuilt lineups do not hold up, or that the feed has no usable
+  play-by-play for
+- `feed_repairs`: what was put right in the feed on this run (see `pipeline/README.md`)
+

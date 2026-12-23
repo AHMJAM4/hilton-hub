@@ -36,7 +36,8 @@ and `gleague_game_extremes` are `league_roster_*`, `league_player_index` and `le
 
 Data values use ink, not cardinal, because these pages already use red for negatives and
 below-average numbers. A cardinal number next to a red one would read as bad.
-The shot-zone heat scale keeps its original colours. It encodes data, not brand.
+The shot zone maps do not use the theme either, because their colours encode data, not brand.
+They have one scale of their own in `site/js/zone-chart.js` (see "One zone chart" below).
 
 **Config.** `site/js/site-config.js` holds the team, seasons, repo and feature switches.
 Page text such as "ISU" and "Cyclones" is written into the pages directly.
@@ -62,30 +63,122 @@ Page text such as "ISU" and "Cyclones" is written into the pages directly.
 When browser saving comes back through a signed-in service, repo paths need the `site/` prefix
 (`SITE.repo.sitePrefix`). The old code assumed the site sat at the repo root.
 
+## Rebuilt for college data
+
+Done since the port. `pipeline/README.md` has the method and the checks.
+
+- **In-season page.** Recap, season splits (home, away, neutral, by opponent tier, by half, with or
+  without garbage time) ranked against all 365 Division I teams, the next-opponent preview, shot
+  charts, lineups and the on/off tool all read this season's files.
+- **Team page.** Works for any Division I team (`team.html?team=KU`): rates and shot zones at both
+  ends, roster, most used lineups, rotation cards, and an exact with-or-without tool from the team's
+  own file in `data/team_floor_<season>/`.
+- **Player stats page.** Iowa State or all of Division I. Percentiles rank against rotation players
+  (at least 20% of team minutes). Rebound, steal and block rates use each team's own totals. Iowa
+  State rows are recounted from play-by-play and follow the "Low-Lev" switch; other teams' rows are
+  full-season box score lines. The game and streak finder reads `league_games_<season>.json`.
+- **Player page.** `player.html?pid=<ESPN id>` shows a season line and shot zones for any Division I
+  player. `player.html?id=<roster id>` is the fuller Iowa State profile, still with Capitanes
+  offseason fields (see below).
+- **One zone rule.** `SITE.shotZone` in `js/site-config.js` sorts a shot into its zone for every
+  page, and `pipeline/zones.py` mirrors it. `SITE.zoneGroups` maps the two spellings of the zone
+  names (shot chart page and league file) onto rim, paint, mid-range, corner three and above the
+  break.
+- **One zone chart.** The team page, the player page, the shot charts page and the in-season
+  dashboard draw their zone maps through `SITE.zoneChart.render` in `js/zone-chart.js`, styled by
+  `css/zone-chart.css`. The Capitanes pages each drew their own, with labels of 6 to 9 pixels on a
+  laptop and three colour schemes (red for a good zone and blue for a bad one on the team and
+  player pages, green and red on the other two).
+  - Colour: teal is better for the team than the benchmark, orange is worse, grey is close to it,
+    at either end of the floor. The five steps were measured, not picked by eye: every pair stays
+    apart for red-green colour-blind readers (the old strong green and strong red did not), and
+    near-black numbers read on all of them. Share of shots uses one blue, light to dark.
+  - Cut-offs: unchanged and still each page's own (team and player 2 and 5 points, shot charts 3
+    and 8, dashboard +2 and +6 against -2.5 and -6.5). The key under each court prints them.
+  - Small samples: a zone with fewer than five shots is hatched, not coloured (`MIN_SHOTS`), so
+    0 for 3 is no longer the loudest zone on the court. Its numbers still show, in grey.
+  - Numbers: HTML over the drawing, sized in screen pixels, so they stay readable when the court
+    is small. A zone shows FG% over makes-attempts; the second line drops out under 400 pixels
+    of court. Share of shots moved to the table and to the box that opens on hover or keyboard
+    focus. A corner's numbers sit on a plate across the sideline.
+  - Not changed: the zone shapes, the court lines and every number. `tools/check_zone_charts.mjs`
+    checks that no label is clipped, overlapping or outside its zone.
+
 ## Still G League-shaped
 
-These were not changed. Each needs a decision or a rebuild as college data arrives.
+These were not changed. Each needs a decision or a rebuild.
 
 **Data field names.** The pages read field names from the NBA stats feed (`TEAM_ABBREVIATION`,
-`GROUP_NAME`, `OFF_RATING` and so on). See `data_shapes.md`. The pipeline writes these names, or
-the page changes.
+`GROUP_NAME`, `OFF_RATING` and so on). See `data_shapes.md`. The pipeline writes these names.
 
-**Periods.** Season splits, the box score, the game report and the lineup study assume four
-quarters. Check how the college feed labels periods before wiring these panels.
+**Periods.** Men's Division I plays two halves. `SITE.periods` in `js/site-config.js` holds the
+period count, lengths, labels and filters, and the in-season page, the shot chart page, the box
+score, the game report and the lineup study all read it. Set `regulation` to 4 and `minutes` to 10
+for a team that plays quarters. The box score's rotation timeline and the game flow charts place
+possessions evenly inside a period, as the Capitanes pages did, so their minutes and stint
+plus-minus are estimates. The box score table's plus-minus comes from the pipeline and is exact
+to the play.
 
-**Court and zones.** Shot charts draw the NBA court and NBA zones. The college three-point line
-and ESPN's shot coordinates need their own geometry.
+**Four factor conventions differ by page.** The in-season recap shows the opponent row from Iowa
+State's side (a high opponent turnover rate is a high percentile). The box score and the game
+report show each team from its own side. Offensive rebound rate is rebounds over rebound chances
+on the recap and player rebounds over both teams' player rebounds on the other two pages, which
+can differ by a point. Pick one convention when the season tables are built.
 
-**Shot clock.** Early-clock and shot-clock splits assume 24 seconds.
+**Court and zones.** Shot charts draw the NBA court and NBA zones. ESPN's shot coordinates are
+converted to the pages' units by the pipeline, but the college three-point line (22 feet 1.75
+inches, 21 feet 8 in the corners) and the 12-foot lane still need their own drawing and zone
+boundaries. `pipeline/zones.py` mirrors the page's zone rules and must change with them.
+
+**Shot clock.** The pipeline tags early, middle and late clock with the college 30-second clock
+(20 after an offensive rebound). Page text that mentions 24 seconds has not been reviewed.
+
+**League comparisons.** Converted to this season's Division I numbers from the pipeline: zone
+field goal percentages on the shot chart page and the in-season zone maps, the recap's four
+factor percentiles, the recap's outlier notes (now against Iowa State's own season), the on/off
+tool's league averages, every rank on the splits panel and the team page, and the player stats
+percentiles. Still waiting: the "rare game" notes on the box score and the game report
+(`league_game_extremes.json`, with thresholds tuned on G League games), the league lineup
+distribution behind the lineup profile card (`lineup_league_<season>.json`), and the lineup
+study's half-by-half league bars (`league_qtr_baselines.json`). Earlier seasons are not built, so
+the 2025-26 buttons show empty pages.
+
+**Opponent strength.** Opponent tiers (Top 50, 51-150, 151+) come from the site's own
+schedule-adjusted net rating, not the NET or KenPom. The cut points are a first choice.
+
+**Per-100 rates.** Player counting stats are per 100 possessions on the floor. The Capitanes site
+used per 75. The switch was a change of scale and nothing else: every rate is 4/3 of what it was.
+Three things on the pages follow the scale and are worth knowing:
+
+- AST/USG on the player stats page is assists per 100 possessions over usage, so it is also 4/3
+  of what it was. It now reads as assists for each possession the player uses himself.
+- DRE and OFF-SCRIPTS in the game report's season table were per 75 possessions and are now per
+  100, the base the box score and the player stats page already used for DRE. The report still
+  rates a player with fewer than 75 possessions as if he had 75 (`RATE_FLOOR_POSS`).
+- The shot chart page's teammate notes and coloured gaps kept their size: a scoring swing of 3.5
+  points per 75 possessions is `3.5 * 100 / 75` per 100 (`PTS_SWING`, `RATE_SWING` in
+  `js/shot-charts.js`), so the same notes and colours show.
+
+The inherited free-agent block of `transactions.html` reads `pts100` and scales totals to per 100
+with G League pace (2.08 possessions a minute); it is rebuilt with the portal tracker.
+
+**Jumper labels.** ESPN's play-by-play tags a dribble move on about one jumper in seven, so the
+shot chart page's "Catch & Shoot" label was changed to "Jumpers (no dribble tag)".
 
 **Numbers fitted on G League data.** These are constants in the scripts, not read from data files:
 
 - Lineup stabilization floors in `lineupstudies.html` (1.5, 3.5, 6.5 and 7.5 possessions a game).
-  The league-wide paragraph that quoted G League results was replaced with a note.
+  The league-wide paragraph that quoted G League results was replaced with a note that says so,
+  and the generated notes no longer call a positive net rating "damage".
 - The minute-share-by-rotation-rank curve in the mock roster builder (`index.html`), from 93 G League team-seasons.
 - Passing and scoring turnover shares in `js/shot-charts.js`, from 558 G League games.
 - "5-season" extremes wording in `boxscore.html` and `report.html`, which says "since 2022-23".
-- Leverage and garbage-time cutoffs behind the "Low-Lev" toggle.
+- The DRE player rating weights on the in-season page, the box score and the game report.
+- The lineup panel's minimum-possession floors (`dynamicFloor` in `js/app.js`), sized for a
+  50-game season. The panel also lists every combination when sorted by a rating, so a
+  one-possession unit can top the list. Sort by possessions, or raise the floors.
+
+The "Low-Lev" toggle now follows hoopR's garbage-time and clutch flags (`lev` on every record).
 
 **Available-player pool.** The Best Available Players filters (Two-Way/E10, Latino, LNBP, league
 tiers), the Latino Ranks column, availability labels and pro-stint league strength are Capitanes
@@ -97,8 +190,17 @@ the portal tracker.
 **Team trait comparison.** It compares a mock roster to historical G League team-seasons. It needs
 college team-season profiles.
 
-**Team names, colours and logos.** The G League lookup tables are gone. `SITE.teamIds` knows only
-Iowa State until the pipeline writes a team lookup.
+**Player page profile.** The Iowa State profile on `player.html` still shows Capitanes offseason
+fields (a Latino rank, agency, video embeds, pro and other-league stints). It becomes the portal
+profile.
+
+**Player sizes and classes.** Height, weight, age and class are not in hoopR's files, so those
+columns are hidden on the player stats page and blank elsewhere.
+
+**Team names, colours and logos.** The G League lookup tables are gone. `SITE.learnTeams` fills the
+team lookup from the league file, and the box score and report use full opponent names. The
+in-season page still shows ESPN abbreviations in places ("MOST" for Missouri State), and there are
+no opponent colours or logos.
 
 **Code condition.** `js/app.js` repeats some blocks three times and most styling is inline.
 Clean each page as it is rewired, not all at once.

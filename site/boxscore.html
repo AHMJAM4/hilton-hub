@@ -87,7 +87,7 @@
   <div class="table-wrap" id="oppBoxWrap"></div>
   <div class="split-grid">
     <div><div class="section-title" style="margin-top:0;">Play-by-Play Shot & Context Breakdown</div><div class="table-wrap" id="contextWrap"></div></div>
-    <div><div class="section-title" style="margin-top:0;"><span>Detailed Shot Charts</span><span id="scStintBadge"></span></div><div class="shot-panel"><div class="shot-filters"><select id="scIsuPlayerFilter"><option value="all">ISU: All Players</option></select><select id="scOppPlayerFilter"><option value="all">OPP: All Players</option></select><select id="scResultFilter"><option value="all">All Shots</option><option value="made">Made Only</option><option value="miss">Missed Only</option></select><select id="scZoneFilter"><option value="all">All Zones</option><option value="dunk">Dunks</option><option value="rim">Rim (? 4 ft)</option><option value="mid">Mid-Range</option><option value="3pt">3-Pointers</option></select><select id="scPeriodFilter"><option value="all">All Periods</option><option value="h1">1st Half</option><option value="h2">2nd Half</option><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option><option value="ot">OT</option></select><select id="scCtxFilter"><option value="all">All Contexts</option><option value="early">Transition / Early</option><option value="half">Half-Court</option><option value="2nd">2nd Chance</option><option value="astd">Assisted</option><option value="unast">Unassisted</option></select></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-family:'Oswald',sans-serif;font-size:11.5px;font-weight:700;color:var(--accent);">IOWA STATE CYCLONES</span><span id="scIsuSummary" style="font-size:10.5px;color:var(--muted);font-family:'Oswald',sans-serif;"></span></div><svg id="courtSvgIsu" viewBox="-260 -55 520 475" style="width:100%;max-height:360px;background:#050505;border:1px solid #1e1e1e;display:block;"></svg></div><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span id="scOppHeader" style="font-family:'Oswald',sans-serif;font-size:11.5px;font-weight:700;color:#9ec5fe;">OPPONENT</span><span id="scOppSummary" style="font-size:10.5px;color:var(--muted);font-family:'Oswald',sans-serif;"></span></div><svg id="courtSvgOpp" viewBox="-260 -55 520 475" style="width:100%;max-height:360px;background:#050505;border:1px solid #1e1e1e;display:block;"></svg></div></div></div></div>
+    <div><div class="section-title" style="margin-top:0;"><span>Detailed Shot Charts</span><span id="scStintBadge"></span></div><div class="shot-panel"><div class="shot-filters"><select id="scIsuPlayerFilter"><option value="all">ISU: All Players</option></select><select id="scOppPlayerFilter"><option value="all">OPP: All Players</option></select><select id="scResultFilter"><option value="all">All Shots</option><option value="made">Made Only</option><option value="miss">Missed Only</option></select><select id="scZoneFilter"><option value="all">All Zones</option><option value="dunk">Dunks</option><option value="rim">Rim (? 4 ft)</option><option value="mid">Mid-Range</option><option value="3pt">3-Pointers</option></select><select id="scPeriodFilter"><option value="all">All Periods</option><option value="h1">1st Half</option><option value="h2">2nd Half</option><option value="ot">OT</option></select><select id="scCtxFilter"><option value="all">All Contexts</option><option value="early">Transition / Early</option><option value="half">Half-Court</option><option value="2nd">2nd Chance</option><option value="astd">Assisted</option><option value="unast">Unassisted</option></select></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-family:'Oswald',sans-serif;font-size:11.5px;font-weight:700;color:var(--accent);">IOWA STATE CYCLONES</span><span id="scIsuSummary" style="font-size:10.5px;color:var(--muted);font-family:'Oswald',sans-serif;"></span></div><svg id="courtSvgIsu" viewBox="-260 -55 520 475" style="width:100%;max-height:360px;background:#050505;border:1px solid #1e1e1e;display:block;"></svg></div><div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span id="scOppHeader" style="font-family:'Oswald',sans-serif;font-size:11.5px;font-weight:700;color:#9ec5fe;">OPPONENT</span><span id="scOppSummary" style="font-size:10.5px;color:var(--muted);font-family:'Oswald',sans-serif;"></span></div><svg id="courtSvgOpp" viewBox="-260 -55 520 475" style="width:100%;max-height:360px;background:#050505;border:1px solid #1e1e1e;display:block;"></svg></div></div></div></div>
   </div>
   <div class="section-title"><span>ISU 5-Man Lineup Segments &amp; Stint Plus-Minus</span><span style="font-size:11px;color:var(--muted);">Aggregated 5-man units &amp; chronological floor stints</span></div>
   <div id="lineupSegWrap"></div>
@@ -141,7 +141,7 @@ function parseGameMeta(gameObj) {
   const date = dMatch ? dMatch.at(1) : '';
   const loc = mMatch ? (mMatch.at(1) === '@' ? 'Away' : 'Home') : '';
   const oppCode = mMatch ? mMatch.at(2) : 'OPP';
-  return { id: String(gameObj.id), label: lbl, date, loc, oppCode, oppName: TEAM_NAMES[oppCode] || oppCode, wl: wlMatch ? wlMatch.at(1) : '' };
+  return { id: String(gameObj.id), label: lbl, date, loc: gameObj.loc || loc, oppCode, oppName: gameObj.oppName || TEAM_NAMES[oppCode] || oppCode, wl: wlMatch ? wlMatch.at(1) : '' };
 }
 
 function buildBoxForSide(side, gPoss, gShots, gFts, gTos, gEvts, nameById, isuPids, gBoxP) {
@@ -158,10 +158,12 @@ function buildBoxForSide(side, gPoss, gShots, gFts, gTos, gEvts, nameById, isuPi
   const team3pm = sideShots.filter(x => x.val === 3 && x.made).length, team3pa = sideShots.filter(x => x.val === 3).length;
   const team2pm = teamFgm - team3pm, team2pa = teamFga - team3pa;
   const teamFtm = sideFts.filter(x => x.made).length, teamFta = sideFts.length;
-  const teamOrb = sideEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length || sidePoss.reduce((s, x) => s + (x.oreb || 0), 0);
-  const teamDrb = sideEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length || oppPoss.reduce((s, x) => s + (x.dreb || 0), 0);
-  const oppOrb = oppEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length || oppPoss.reduce((s, x) => s + (x.oreb || 0), 0);
-  const oppDrb = oppEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length || sidePoss.reduce((s, x) => s + (x.dreb || 0), 0);
+  // Team rebound totals come from the possession records, which include team rebounds and match the
+  // official box score; the events below only carry rebounds credited to a player.
+  const teamOrb = sidePoss.reduce((s, x) => s + (x.oreb || 0), 0) || sideEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length;
+  const teamDrb = oppPoss.reduce((s, x) => s + (x.dreb || 0), 0) || sideEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length;
+  const oppOrb = oppPoss.reduce((s, x) => s + (x.oreb || 0), 0) || oppEvts.filter(e => String(e.type).toUpperCase() === 'OREB').length;
+  const oppDrb = sidePoss.reduce((s, x) => s + (x.dreb || 0), 0) || oppEvts.filter(e => String(e.type).toUpperCase() === 'DREB').length;
   const teamTov = sideTos.length, opp2pa = gShots.filter(x => x.side !== side && x.val === 2).length;
   const playersMap = new Map();
   const ensureP = (pid, fallbackName) => {
@@ -171,8 +173,8 @@ function buildBoxForSide(side, gPoss, gShots, gFts, gTos, gEvts, nameById, isuPi
     return playersMap.get(id);
   };
   const allGamePoss = gPoss.slice().sort((a, b) => (a.gord || 0) - (b.gord || 0));
-  const totalGamePoss = Math.max(1, allGamePoss.length), maxP = Math.max(4, ...allGamePoss.map(x => Number(x.p || 4)));
-  const totalGameMins = 48 + Math.max(0, maxP - 4) * 5;
+  const totalGamePoss = Math.max(1, allGamePoss.length), maxP = Math.max(SITE.periods.regulation, ...allGamePoss.map(x => Number(x.p || 1)));
+  const totalGameMins = SITE.periods.gameMinutes(maxP);
   if (side === 'off') {
     for (const ps of allGamePoss) {
       for (const pid of (Array.isArray(ps.on) ? ps.on : [])) {
@@ -278,10 +280,10 @@ function renderContextBreakdown(gPoss, gShots, gFts, gTos, oppCode) {
     const is2nd = x => Boolean(x.oreb);
     const isOffTov = x => Boolean(x.offTov);
     const and1Count = gFts.filter(f => f.side === side && f.and1).length;
-    return { all: calc(sh), dunk: calc(sh.filter(isDunk)), rim: calc(sh.filter(isRim)), mid: calc(sh.filter(x => x.val === 2 && !isRim(x))), three: calc(sh.filter(x => x.val === 3)), early: calc(sh.filter(isEarly)), half: calc(sh.filter(x => !isEarly(x))), second: calc(sh.filter(is2nd)), offTov: calc(sh.filter(isOffTov)), and1: { ma: String(and1Count), efg: '—', share: totalFga ? ((and1Count / totalFga) * 100).toFixed(1) + '%' : '—', astPct: '—' }, h1: calc(sh.filter(x => Number(x.p || 1) <= 2)), h2: calc(sh.filter(x => Number(x.p || 1) >= 3)) };
+    return { all: calc(sh), dunk: calc(sh.filter(isDunk)), rim: calc(sh.filter(isRim)), mid: calc(sh.filter(x => x.val === 2 && !isRim(x))), three: calc(sh.filter(x => x.val === 3)), early: calc(sh.filter(isEarly)), half: calc(sh.filter(x => !isEarly(x))), second: calc(sh.filter(is2nd)), offTov: calc(sh.filter(isOffTov)), and1: { ma: String(and1Count), efg: '—', share: totalFga ? ((and1Count / totalFga) * 100).toFixed(1) + '%' : '—', astPct: '—' }, h1: calc(sh.filter(x => SITE.periods.firstHalf(x.p || 1))), h2: calc(sh.filter(x => !SITE.periods.firstHalf(x.p || 1))) };
   };
   const m = sideStats('off'), o = sideStats('def');
-  const rows = [{ cat: 'SHOT ZONES' },{ label: 'All Field Goals', k: 'all' },{ label: 'Dunks', k: 'dunk' },{ label: 'At the Rim (Close 2)', k: 'rim' },{ label: 'Other 2-PT (Mid)', k: 'mid' },{ label: '3-Pt Jumpers', k: 'three' },{ cat: 'PLAY CONTEXTS' },{ label: 'Transition / Early Clock', k: 'early' },{ label: 'Half-Court', k: 'half' },{ label: '2nd Chance (Poss. w/ OREB)', k: 'second' },{ cat: 'BY PERIOD' },{ label: '1st Half (Q1–Q2)', k: 'h1' },{ label: '2nd Half (Q3–Q4+)', k: 'h2' }];
+  const rows = [{ cat: 'SHOT ZONES' },{ label: 'All Field Goals', k: 'all' },{ label: 'Dunks', k: 'dunk' },{ label: 'At the Rim (Close 2)', k: 'rim' },{ label: 'Other 2-PT (Mid)', k: 'mid' },{ label: '3-Pt Jumpers', k: 'three' },{ cat: 'PLAY CONTEXTS' },{ label: 'Transition / Early Clock', k: 'early' },{ label: 'Half-Court', k: 'half' },{ label: '2nd Chance (Poss. w/ OREB)', k: 'second' },{ cat: 'BY PERIOD' },{ label: '1st Half', k: 'h1' },{ label: '2nd Half + OT', k: 'h2' }];
   document.getElementById('contextWrap').innerHTML = '<table class="ctx"><thead><tr><th rowspan="2">Split / Context</th><th colspan="4" style="text-align:center;color:var(--accent);border-left:1px solid #2b2b2b;">ISU</th><th colspan="4" style="text-align:center;color:#9ec5fe;border-left:1px solid #2b2b2b;">' + oppCode + '</th></tr><tr><th style="border-left:1px solid #2b2b2b;">FGM-A</th><th>eFG%</th><th>Share</th><th>Ast\'d</th><th style="border-left:1px solid #2b2b2b;">FGM-A</th><th>eFG%</th><th>Share</th><th>Ast\'d</th></tr></thead><tbody>' + rows.map(r => r.cat ? '<tr class="cat-hdr"><td colspan="9">' + r.cat + '</td></tr>' : '<tr><td>' + r.label + '</td><td style="border-left:1px solid #1f1f1f;">' + m[r.k].ma + '</td><td>' + m[r.k].efg + '</td><td>' + m[r.k].share + '</td><td>' + m[r.k].astPct + '</td><td style="border-left:1px solid #1f1f1f;">' + o[r.k].ma + '</td><td>' + o[r.k].efg + '</td><td>' + o[r.k].share + '</td><td>' + o[r.k].astPct + '</td></tr>').join('') + '</tbody></table>';
 }
 let activeStintFilter = null;
@@ -306,7 +308,7 @@ function renderShotChart(gShots, nameById, oppCode) {
     else if (zn === 'rim') pool = pool.filter(s => s.val === 2 && (/dunk/i.test(String(s.sub || '')) || Number(s.dist || 99) <= 4 || /layup|tip|hook/i.test(String(s.sub || ''))));
     else if (zn === 'mid') pool = pool.filter(s => s.val === 2 && !(/dunk/i.test(String(s.sub || '')) || Number(s.dist || 99) <= 4 || /layup|tip|hook/i.test(String(s.sub || ''))));
     else if (zn === '3pt') pool = pool.filter(s => s.val === 3);
-    if (per === 'h1') pool = pool.filter(s => Number(s.p || 1) <= 2); else if (per === 'h2') pool = pool.filter(s => Number(s.p || 1) >= 3); else if (per === 'ot') pool = pool.filter(s => Number(s.p || 1) >= 5); else if (per !== 'all') pool = pool.filter(s => String(s.p) === per);
+    if (per === 'h1') pool = pool.filter(s => SITE.periods.matches('H1', s.p || 1)); else if (per === 'h2') pool = pool.filter(s => SITE.periods.matches('H2', s.p || 1)); else if (per === 'ot') pool = pool.filter(s => SITE.periods.matches('OT', s.p || 1)); else if (per !== 'all') pool = pool.filter(s => String(s.p) === per);
     if (ctx === 'early') pool = pool.filter(s => String(s.clk || '').toLowerCase() === 'early'); else if (ctx === 'half') pool = pool.filter(s => String(s.clk || '').toLowerCase() !== 'early'); else if (ctx === '2nd') pool = pool.filter(s => Boolean(s.oreb)); else if (ctx === 'astd') pool = pool.filter(s => s.made && s.astd); else if (ctx === 'unast') pool = pool.filter(s => s.made && !s.astd);
     const fgm = pool.filter(s => s.made).length, fga = pool.length, fg3m = pool.filter(s => s.made && s.val === 3).length, fg3a = pool.filter(s => s.val === 3).length, pts = pool.reduce((a, b) => a + (b.made ? b.val : 0), 0);
     document.getElementById(sumId).innerHTML = fgm + '-' + fga + ' FG &middot; ' + fg3m + '-' + fg3a + ' 3P &middot; ' + (fga ? (((fgm + 0.5 * fg3m) / fga) * 100).toFixed(1) + '%' : '?') + ' eFG &middot; ' + (fga ? (pts / fga).toFixed(2) : '?') + ' PPS';
@@ -334,8 +336,8 @@ function renderLineupSegments(gPoss, gShots, gFts, gTos, nameById) {
   const fmtNames = ids => (Array.isArray(ids) ? ids : []).map(fmtShort).join(' &middot; ');
 
   const sorted = gPoss.slice().sort((a, b) => (a.gord || 0) - (b.gord || 0));
-  const maxP = Math.max(4, ...sorted.map(x => Number(x.p || 4)));
-  const totalGameMins = 48 + Math.max(0, maxP - 4) * 5;
+  const maxP = Math.max(SITE.periods.regulation, ...sorted.map(x => Number(x.p || 1)));
+  const totalGameMins = SITE.periods.gameMinutes(maxP);
   const totalGamePoss = Math.max(1, sorted.length);
 
   const unitMap = new Map();
@@ -384,17 +386,17 @@ function renderLineupSegments(gPoss, gShots, gFts, gTos, nameById) {
     }
   });
 
-  // True game-clock proportional timeline (12 min per Q1-Q4, 5 min per OT) so Q1-Q4 have equal width
+  // Game-clock proportional timeline: each regulation period gets equal width, overtime its shorter share
   const qMarks = [];
   const qMetaMap = new Map();
   let accMin = 0;
   for (let q = 1; q <= maxP; q++) {
     const qIndices = sorted.map((ps, idx) => Number(ps.p || 1) === q ? idx : -1).filter(i => i >= 0);
     if (!qIndices.length) continue;
-    const qMins = q <= 4 ? 12 : 5;
+    const qMins = SITE.periods.length(q);
     const sPct = (accMin / totalGameMins) * 100;
     const wPct = (qMins / totalGameMins) * 100;
-    const info = { q, label: q <= 4 ? 'Q' + q : 'OT' + (q - 4), sPct, wPct, startIdx: qIndices[0], count: Math.max(1, qIndices.length) };
+    const info = { q, label: SITE.periods.short(q), sPct, wPct, startIdx: qIndices[0], count: Math.max(1, qIndices.length) };
     qMarks.push(info);
     qMetaMap.set(q, info);
     accMin += qMins;
@@ -434,7 +436,7 @@ function renderLineupSegments(gPoss, gShots, gFts, gTos, nameById) {
   const fmtNet = v => v == null ? '?' : (v > 0 ? '<span class="good">+' + v.toFixed(1) + '</span>' : v < 0 ? '<span class="bad">' + v.toFixed(1) + '</span>' : '0.0');
 
   const qHeaderHtml = qMarks.map(qm => {
-    const mins = Array.from({length: qm.q <= 4 ? 12 : 5}, (_, i) => i + 1);
+    const mins = Array.from({length: SITE.periods.length(qm.q)}, (_, i) => i + 1);
     const ticks = mins.map(m => '<span style="flex:1;text-align:center;font-size:9px;color:#777;">' + m + '</span>').join('');
     return '<div style="width:' + qm.wPct.toFixed(2) + '%;border-left:1px solid #383838;display:flex;flex-direction:column;">'
       + '<div style="text-align:center;font-size:9.5px;color:var(--accent);font-weight:700;border-bottom:1px solid #222;padding:1px 0;">' + qm.label + '</div>'
@@ -450,7 +452,7 @@ function renderLineupSegments(gPoss, gShots, gFts, gTos, nameById) {
       const bd = sp.pm > 0 ? '#3FCF5C' : sp.pm < 0 ? '#ff6b72' : '#5894f5';
       const pmTxt = sp.pm > 0 ? ('+' + sp.pm) : String(sp.pm);
       const showLbl = sp.widthPct >= 4.2;
-      const tip = pr.fullName + ' (' + (sp.p <= 4 ? 'Q' + sp.p : 'OT' + (sp.p - 4)) + ') &middot; ' + sp.ptsFor + '-' + sp.ptsAg + ' (' + pmTxt + ')';
+      const tip = pr.fullName + ' (' + SITE.periods.short(sp.p) + ') &middot; ' + sp.ptsFor + '-' + sp.ptsAg + ' (' + pmTxt + ')';
       return '<div class="tl-bar" data-stints="' + sp.stintIds.join(',') + '" title="' + tip + ' (Click for breakdown)" style="cursor:pointer;position:absolute;top:3px;bottom:3px;left:' + sp.leftPct.toFixed(2) + '%;width:' + sp.widthPct.toFixed(2) + '%;background:' + bg + ';border:1px solid ' + bd + ';border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:Oswald,sans-serif;font-size:10px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap;z-index:2;">' + (showLbl ? pmTxt : '') + '</div>';
     }).join('');
 
@@ -514,7 +516,7 @@ function renderLineupSegments(gPoss, gShots, gFts, gTos, nameById) {
     const chosen = stints.filter(st => idList.includes(st.idx));
     if (!chosen.length) return;
     const first = chosen.at(0), last = chosen.at(-1);
-    const pLbl = first.p <= 4 ? 'Q' + first.p : 'OT' + (first.p - 4);
+    const pLbl = SITE.periods.short(first.p);
     const offP = chosen.reduce((a, b) => a + b.offPoss, 0), defP = chosen.reduce((a, b) => a + b.defPoss, 0);
     const ptsF = chosen.reduce((a, b) => a + b.ptsFor, 0), ptsA = chosen.reduce((a, b) => a + b.ptsAg, 0);
     const pm = ptsF - ptsA;
@@ -587,14 +589,17 @@ function renderGame(data, gid) {
   const lgTms = data._lgTeams || [];
   const calcFF = (boxObj, oppBoxObj, sideKey) => {
     const t = boxObj.totals, ot = oppBoxObj.totals, stKey = sideKey === 'off' ? 'offStats' : 'defStats';
-    const efg = t.efg ?? 0, tovDen = t.fg2a + t.fg3a + 0.44 * t.fta + t.tov, tov = tovDen ? (t.tov / tovDen) * 100 : 0;
+    const possN = gPoss.filter(ps => ps.side === sideKey).length;
+    const efg = t.efg ?? 0, tovDen = possN || (t.fg2a + t.fg3a + 0.44 * t.fta + t.tov), tov = tovDen ? (t.tov / tovDen) * 100 : 0;
+    // With no league team pool, place the game on the Division I single-game spread from the pipeline.
+    const ffPct = (key, val, arr, lb) => arr.length ? pctile(val, arr, lb) : SITE.gamePercentile(data.gameNorms, key, val / 100, !lb);
     const orPct = (t.orb + ot.drb) ? (t.orb / (t.orb + ot.drb)) * 100 : 0, fgaTot = t.fg2a + t.fg3a, ftr = fgaTot ? (t.fta / fgaTot) * 100 : 0;
     const efgA = lgTms.map(tm => { const st = tm[stKey] || {}; const tp = Number(st.threePar || 0) / 100; return Number(st.fg2Pct || 0) * (1 - tp) + 1.5 * Number(st.fg3Pct || 0) * tp; }).filter(v => v > 0);
     return [
-      { lbl: 'EFG%', val: efg, pct: pctile(efg, efgA, false) },
-      { lbl: 'TOV%', val: tov, pct: pctile(tov, lgTms.map(tm => Number((tm[stKey] || {}).tovPct)).filter(v => v > 0), true) },
-      { lbl: 'OR%', val: orPct, pct: pctile(orPct, lgTms.map(tm => Number((tm[stKey] || {}).orebPct)).filter(v => v > 0), false) },
-      { lbl: 'FTR%', val: ftr, pct: pctile(ftr, lgTms.map(tm => Number((tm[stKey] || {}).ftr)).filter(v => v > 0), false) }
+      { lbl: 'EFG%', val: efg, pct: ffPct('efg', efg, efgA, false) },
+      { lbl: 'TOV%', val: tov, pct: ffPct('tov', tov, lgTms.map(tm => Number((tm[stKey] || {}).tovPct)).filter(v => v > 0), true) },
+      { lbl: 'OR%', val: orPct, pct: ffPct('orb', orPct, lgTms.map(tm => Number((tm[stKey] || {}).orebPct)).filter(v => v > 0), false) },
+      { lbl: 'FTR%', val: ftr, pct: ffPct('ftr', ftr, lgTms.map(tm => Number((tm[stKey] || {}).ftr)).filter(v => v > 0), false) }
     ];
   };
   const duoMap = new Map();
@@ -610,7 +615,7 @@ function renderGame(data, gid) {
   const duoList = Array.from(duoMap.values()).map(d => ({ ...d, poss: Math.max(d.offP, d.defP, 1), net: (d.offP ? (d.ptsF / d.offP) * 100 : 0) - (d.defP ? (d.ptsA / d.defP) * 100 : 0), names: d.ids.map(shortLast).join(' / ') })).filter(d => d.poss >= 10).sort((a, b) => b.net - a.net);
   const bestDuo = duoList.at(0) || { poss: 0, net: 0, names: '&mdash;' }, worstDuo = duoList.at(-1) || { poss: 0, net: 0, names: '&mdash;' };
   const isuFF = calcFF(isuBox, oppBox, 'off'), oppFF = calcFF(oppBox, isuBox, 'def');
-  const ffTileHtml = items => '<div style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #333;background:#fff;color:#111;margin-top:6px;">' + items.map((it, idx) => { const bg = it.pct >= 75 ? '#c7f0d2' : it.pct >= 55 ? '#e6f7eb' : it.pct <= 25 ? '#f8cfd2' : it.pct <= 45 ? '#fbe7e9' : '#f4f4f5'; const pCol = it.pct >= 60 ? '#15803d' : it.pct <= 40 ? '#b91c1c' : '#52525b'; return '<div style="padding:3px 5px;text-align:center;background:' + bg + ';' + (idx > 0 ? 'border-left:1px solid #cbd5e1;' : '') + '"><div style="font-family:Oswald,sans-serif;font-size:10.5px;font-weight:700;color:#18181b;border-bottom:1px solid #cbd5e1;">' + it.lbl + '</div><div style="font-size:9px;font-weight:700;color:' + pCol + ';text-align:right;padding-top:1px;">' + it.pct + '%</div><div style="font-family:Oswald,sans-serif;font-size:14.5px;font-weight:700;color:#09090b;line-height:1.1;">' + it.val.toFixed(1) + '%</div></div>'; }).join('') + '</div>';
+  const ffTileHtml = items => '<div style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #333;background:#fff;color:#111;margin-top:6px;">' + items.map((it0, idx) => { const it = { ...it0, pct: it0.pct == null ? 50 : it0.pct }; const bg = it.pct >= 75 ? '#c7f0d2' : it.pct >= 55 ? '#e6f7eb' : it.pct <= 25 ? '#f8cfd2' : it.pct <= 45 ? '#fbe7e9' : '#f4f4f5'; const pCol = it.pct >= 60 ? '#15803d' : it.pct <= 40 ? '#b91c1c' : '#52525b'; return '<div style="padding:3px 5px;text-align:center;background:' + bg + ';' + (idx > 0 ? 'border-left:1px solid #cbd5e1;' : '') + '"><div style="font-family:Oswald,sans-serif;font-size:10.5px;font-weight:700;color:#18181b;border-bottom:1px solid #cbd5e1;">' + it.lbl + '</div><div style="font-size:9px;font-weight:700;color:' + pCol + ';text-align:right;padding-top:1px;">' + (it0.pct == null ? '&nbsp;' : it.pct + '%') + '</div><div style="font-family:Oswald,sans-serif;font-size:14.5px;font-weight:700;color:#09090b;line-height:1.1;">' + it.val.toFixed(1) + '%</div></div>'; }).join('') + '</div>';
   const duoCard = (title, duo, isBest) => '<div style="border:1px solid #2b2b2b;background:#0d0d0d;padding:5px 7px;text-align:center;"><div style="display:flex;justify-content:space-between;align-items:center;font-family:Oswald,sans-serif;font-size:10px;border-bottom:1px solid #222;padding-bottom:2px;margin-bottom:4px;"><span style="color:#e5e5e5;font-weight:700;">' + title + ' (' + duo.poss + 'p)</span><span style="color:' + (duo.net >= 0 ? 'var(--green)' : 'var(--red)') + ';font-weight:700;">' + (duo.net >= 0 ? '+' : '') + duo.net.toFixed(1) + '</span></div><div style="font-family:Oswald,sans-serif;font-size:12px;font-weight:700;color:' + (isBest ? 'var(--accent)' : '#fca5a5') + ';padding:4px 0;">' + duo.names + '</div></div>';
   const sortedP = gPoss.slice().sort((a, b) => (a.gord || 0) - (b.gord || 0));
   const allPoss = data.poss || [], allShots = data.shots || [], allTos = data.turnovers || [], allFts = data.fts || [], allEvts = data.events || [];
@@ -979,7 +984,7 @@ function renderGame(data, gid) {
   if (!insightSlides.length) insightSlides.push({ tag: 'Season Baseline Summary', color: '#60a5fa', body: 'ISU shot-clock tempo, spatial shot diet, and lineup splits all tracked within normal season &amp; D-I variance.' });
 
 
-  document.getElementById('bannerWrap').innerHTML = '<div style="display:grid;grid-template-columns:125px 1.15fr auto 1.15fr 1.35fr;gap:10px;align-items:stretch;padding:10px 12px;border:1px solid var(--border);background:var(--panel);margin-bottom:14px;"><div style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;">' + duoCard('Best Duo', bestDuo, true) + duoCard('Worst Duo', worstDuo, false) + '</div><div style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;"><div style="font-family:Oswald,sans-serif;font-size:21px;font-weight:700;color:var(--accent);line-height:1.1;">Iowa State Cyclones</div><div style="font-family:Oswald,sans-serif;font-size:28px;font-weight:700;color:var(--accent);line-height:1.05;">' + isuPts + '</div>' + ffTileHtml(isuFF) + '</div><div style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0 4px;"><div style="font-family:Oswald,sans-serif;font-size:15px;font-weight:700;color:#e5e5e5;">' + meta.date + '</div><table class="qtr-table" style="margin:4px 0;"><thead><tr>' + periods.map(p => '<th>' + (p <= 4 ? 'Q' + p : 'OT' + (p - 4)) + '</th>').join('') + '</tr></thead><tbody><tr>' + periods.map(p => '<td style="color:var(--accent);font-weight:700;">' + pPts('off', p) + '</td>').join('') + '</tr><tr>' + periods.map(p => '<td style="color:#60a5fa;font-weight:700;">' + pPts('def', p) + '</td>').join('') + '</tr></tbody></table><div style="width:100%;border-top:1px solid #262626;padding-top:4px;display:flex;flex-direction:column;gap:2px;text-align:center;font-family:Oswald,sans-serif;font-size:10px;letter-spacing:0.3px;"> <div style="color:#e4e4e7;"><strong>' + Math.round((gIsuPoss + gDefPoss) / 2) + ' POSS</strong> &middot; <span style="color:var(--accent);">' + (meta.loc || '').toUpperCase() + '</span> &middot; <span style="color:var(--muted);">' + (meta.st || 'REG').toUpperCase() + '</span></div> <div style="color:var(--muted);">' + leadChanges + ' LC &middot; ' + ties + ' Ties &middot; <span style="color:var(--green);">+' + maxLead + '</span> / <span style="color:var(--red);">-' + maxDef + '</span></div> </div></div><div style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;"><div style="font-family:Oswald,sans-serif;font-size:21px;font-weight:700;color:#60a5fa;line-height:1.1;">' + meta.oppName + '</div><div style="font-family:Oswald,sans-serif;font-size:28px;font-weight:700;color:#60a5fa;line-height:1.05;">' + oppPts + '</div>' + ffTileHtml(oppFF) + '</div><div id="insightsBox" style="border-left:1px solid #2b2b2b;padding-left:10px;display:flex;flex-direction:column;justify-content:space-between;"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;padding-bottom:3px;margin-bottom:5px;"><span style="font-family:Oswald,sans-serif;font-size:12px;font-weight:700;color:#60a5fa;text-decoration:underline;">Insights</span><div style="display:flex;align-items:center;gap:4px;"><span id="insCounter" style="font-family:Oswald,sans-serif;font-size:10px;color:var(--muted);">1 / ' + insightSlides.length + '</span><button type="button" class="ctrl-btn" id="insPrevBtn" style="padding:1px 6px;font-size:10px;">&lsaquo;</button><button type="button" class="ctrl-btn" id="insNextBtn" style="padding:1px 6px;font-size:10px;">&rsaquo;</button></div></div><div id="insSlideBody" style="flex:1;display:flex;flex-direction:column;justify-content:center;font-size:11.5px;line-height:1.45;color:#e4e4e7;"></div><div id="insDots" style="display:flex;gap:3px;margin-top:6px;"></div></div></div>';
+  document.getElementById('bannerWrap').innerHTML = '<div style="display:grid;grid-template-columns:125px 1.15fr auto 1.15fr 1.35fr;gap:10px;align-items:stretch;padding:10px 12px;border:1px solid var(--border);background:var(--panel);margin-bottom:14px;"><div style="display:flex;flex-direction:column;justify-content:space-between;gap:6px;">' + duoCard('Best Duo', bestDuo, true) + duoCard('Worst Duo', worstDuo, false) + '</div><div style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;"><div style="font-family:Oswald,sans-serif;font-size:21px;font-weight:700;color:var(--accent);line-height:1.1;">Iowa State Cyclones</div><div style="font-family:Oswald,sans-serif;font-size:28px;font-weight:700;color:var(--accent);line-height:1.05;">' + isuPts + '</div>' + ffTileHtml(isuFF) + '</div><div style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:0 4px;"><div style="font-family:Oswald,sans-serif;font-size:15px;font-weight:700;color:#e5e5e5;">' + meta.date + '</div><table class="qtr-table" style="margin:4px 0;"><thead><tr>' + periods.map(p => '<th>' + SITE.periods.label(p) + '</th>').join('') + '</tr></thead><tbody><tr>' + periods.map(p => '<td style="color:var(--accent);font-weight:700;">' + pPts('off', p) + '</td>').join('') + '</tr><tr>' + periods.map(p => '<td style="color:#60a5fa;font-weight:700;">' + pPts('def', p) + '</td>').join('') + '</tr></tbody></table><div style="width:100%;border-top:1px solid #262626;padding-top:4px;display:flex;flex-direction:column;gap:2px;text-align:center;font-family:Oswald,sans-serif;font-size:10px;letter-spacing:0.3px;"> <div style="color:#e4e4e7;"><strong>' + Math.round((gIsuPoss + gDefPoss) / 2) + ' POSS</strong> &middot; <span style="color:var(--accent);">' + (meta.loc || '').toUpperCase() + '</span> &middot; <span style="color:var(--muted);">' + (meta.st || 'REG').toUpperCase() + '</span></div> <div style="color:var(--muted);">' + leadChanges + ' LC &middot; ' + ties + ' Ties &middot; <span style="color:var(--green);">+' + maxLead + '</span> / <span style="color:var(--red);">-' + maxDef + '</span></div> </div></div><div style="display:flex;flex-direction:column;justify-content:space-between;text-align:center;"><div style="font-family:Oswald,sans-serif;font-size:21px;font-weight:700;color:#60a5fa;line-height:1.1;">' + meta.oppName + '</div><div style="font-family:Oswald,sans-serif;font-size:28px;font-weight:700;color:#60a5fa;line-height:1.05;">' + oppPts + '</div>' + ffTileHtml(oppFF) + '</div><div id="insightsBox" style="border-left:1px solid #2b2b2b;padding-left:10px;display:flex;flex-direction:column;justify-content:space-between;"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;padding-bottom:3px;margin-bottom:5px;"><span style="font-family:Oswald,sans-serif;font-size:12px;font-weight:700;color:#60a5fa;text-decoration:underline;">Insights</span><div style="display:flex;align-items:center;gap:4px;"><span id="insCounter" style="font-family:Oswald,sans-serif;font-size:10px;color:var(--muted);">1 / ' + insightSlides.length + '</span><button type="button" class="ctrl-btn" id="insPrevBtn" style="padding:1px 6px;font-size:10px;">&lsaquo;</button><button type="button" class="ctrl-btn" id="insNextBtn" style="padding:1px 6px;font-size:10px;">&rsaquo;</button></div></div><div id="insSlideBody" style="flex:1;display:flex;flex-direction:column;justify-content:center;font-size:11.5px;line-height:1.45;color:#e4e4e7;"></div><div id="insDots" style="display:flex;gap:3px;margin-top:6px;"></div></div></div>';
 
 
 
@@ -1031,7 +1036,7 @@ function renderGameFlowAndRuns(sorted, qMarks, idxToTimePct, maxP, gShots, gFts,
   const oppCode = String((currentGameData && currentGameData.meta && (currentGameData.meta.opp || currentGameData.meta.oppCode)) || (mOpp ? mOpp[1] : '') || 'OPP').toUpperCase();
 
 
-  const ordP = p => p === 1 ? '1st' : p === 2 ? '2nd' : p === 3 ? '3rd' : p === 4 ? '4th' : ('OT' + (p - 4));
+  const ordP = p => SITE.periods.label(p);
   const pName = id => nameById?.get(Number(id)) || '';
   const fmtClock = sec => Math.floor(Math.max(0, sec) / 60) + ':' + String(Math.max(0, Math.round(sec)) % 60).padStart(2, '0');
 
@@ -1072,10 +1077,10 @@ function renderGameFlowAndRuns(sorted, qMarks, idxToTimePct, maxP, gShots, gFts,
   const qCounts = new Map();
   chrono.forEach(ps => { const p = Number(ps.p || 1); qCounts.set(p, (qCounts.get(p) || 0) + 1); });
   const qSeen = new Map();
-  const totalGameMins = 48 + Math.max(0, maxP - 4) * 5;
+  const totalGameMins = SITE.periods.gameMinutes(maxP);
 
   let isuScore = 0, oppScore = 0, leadChanges = 0, prevLeader = 0;
-  const pts = [{ pct: 0, isu: 0, opp: 0, diff: 0, p: 1, clk: '12:00', clock: '1st 12:00', title: 'Tip-Off', desc: 'Start of 1st Quarter (0 - 0)' }];
+  const pts = [{ pct: 0, isu: 0, opp: 0, diff: 0, p: 1, clk: SITE.periods.minutes + ':00', clock: '1st ' + SITE.periods.minutes + ':00', title: 'Tip-Off', desc: 'Start of 1st ' + SITE.periods.name + ' (0 - 0)' }];
 
   chrono.forEach(ps => {
     const rawPts = Number(ps.pts || 0), pVal = (rawPts >= 0 && rawPts <= 4) ? rawPts : 0, pNum = Number(ps.p || 1);
@@ -1089,10 +1094,10 @@ function renderGameFlowAndRuns(sorted, qMarks, idxToTimePct, maxP, gShots, gFts,
     qSeen.set(pNum, seen);
     const qTot = Math.max(1, qCounts.get(pNum) || 1);
     const relInQ = seen / qTot;
-    const qLenSec = pNum <= 4 ? 720 : 300;
+    const qLenSec = SITE.periods.length(pNum) * 60;
     const clkStr = fmtClock(qLenSec * (1 - relInQ));
-    const qStartMin = pNum <= 4 ? (pNum - 1) * 12 : 48 + (pNum - 5) * 5;
-    const qMins = pNum <= 4 ? 12 : 5;
+    const qStartMin = SITE.periods.startMinute(pNum);
+    const qMins = SITE.periods.length(pNum);
     const pct = ((qStartMin + relInQ * qMins) / totalGameMins) * 100;
 
     // Match an unused event from the exact same period + side + point value

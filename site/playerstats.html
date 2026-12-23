@@ -29,11 +29,7 @@
     <div class="page-title">Leaguewide &amp; Cyclones Player Stats — <span id="psSeasonLbl">2026-27</span></div>
     <div style="display:flex;align-items:center;gap:8px;">
       <div style="display:flex;border:1px solid var(--border);overflow:hidden;">
-        <button class="ps-sbtn" data-s="2026-27" onclick="setPsSeason('2026-27')" style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border:none;cursor:pointer;background:var(--primary);color:#fff;">2026-27</button>
-        <button class="ps-sbtn" data-s="2025-26" onclick="setPsSeason('2025-26')" style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border:none;cursor:pointer;background:#fff;color:var(--muted);border-left:1px solid var(--border);">2025-26</button>
-        <button class="ps-sbtn" data-s="2024-25" onclick="setPsSeason('2024-25')" style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border:none;cursor:pointer;background:#fff;color:var(--muted);border-left:1px solid var(--border);">2024-25</button>
-        <button class="ps-sbtn" data-s="2023-24" onclick="setPsSeason('2023-24')" style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border:none;cursor:pointer;background:#fff;color:var(--muted);border-left:1px solid var(--border);">2023-24</button>
-        <button class="ps-sbtn" data-s="2022-23" onclick="setPsSeason('2022-23')" style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border:none;cursor:pointer;background:#fff;color:var(--muted);border-left:1px solid var(--border);">2022-23</button>
+        <span id="psSeasonBtns" style="display:flex;"></span>
       <button id="psLevBtn" onclick="togglePsLowLev()" style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11.5px;padding:4px 9px;border:1px solid var(--border);cursor:pointer;"></button>
       </div>
       <a href="inseason.html" style="background:var(--accent);color:var(--on-accent);font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;padding:5px 12px;">← In-Season Dashboard</a>
@@ -47,6 +43,9 @@
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
       <button class="ps-pill active" data-scope="isu" onclick="setPsScope('isu',this)">Iowa State (ISU) Roster</button>
       <button class="ps-pill" data-scope="league" onclick="setPsScope('league',this)">All D-I Teams</button>
+      <label id="psQualWrap" style="display:none;align-items:center;gap:5px;font-family:'Oswald',sans-serif;font-size:11.5px;color:var(--muted);cursor:pointer;margin-left:6px;" title="Leaves out players who have played less than a fifth of their team's minutes">
+        <input type="checkbox" id="psQualOnly" checked onchange="renderPsPageTable()"> <span id="psQualLbl">Rotation players only</span>
+      </label>
     </div>
     <div style="display:flex;align-items:center;gap:8px;">
       <input id="psFilterInput" type="text" placeholder="Filter player or team..." oninput="renderPsPageTable()" style="font-size:12px;padding:4px 8px;border:1px solid var(--border);font-family:'Lora',serif;">
@@ -57,28 +56,21 @@
   </div>
   <div id="psExtBox" style="display:none;background:var(--surface);border:1.5px solid var(--primary);padding:12px 14px;margin-bottom:12px;">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;color:var(--ink);">GAME / STREAK FINDER (2022-23 TO 2026-27)</div>
-      <div id="psExtCount" style="font-family:'Oswald',sans-serif;font-size:11.5px;color:var(--muted);">Loading 5-season archive...</div>
+      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:13px;color:var(--ink);">GAME / STREAK FINDER</div>
+      <div id="psExtCount" style="font-family:'Oswald',sans-serif;font-size:11.5px;color:var(--muted);">Loading the season's games...</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-family:'Oswald',sans-serif;font-size:11px;">
       <select id="extMode" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);font-weight:700;">
         <option value="team">Team</option>
         <option value="player">Player</option>
       </select>
-      <label style="display:flex;align-items:center;gap:4px;">Span:
+      <label style="display:flex;align-items:center;gap:4px;" title="Games in a row. 1 to 1 looks at single games; 3 to 5 looks at every run of three, four and five straight games.">Span:
         <input id="extSpanMin" type="number" min="1" value="1" onchange="runExtQuery()" oninput="runExtQuery()" style="width:42px;padding:3px 4px;border:1px solid var(--border);font-weight:700;text-align:center;">
         <span>to</span>
         <input id="extSpanMax" type="number" min="1" value="1" placeholder="max" onchange="runExtQuery()" oninput="runExtQuery()" style="width:44px;padding:3px 4px;border:1px solid var(--border);font-weight:700;text-align:center;">G
       </label>
-      <select id="extSzn" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);">
-        <option value="ALL">All 5 Seasons (2022-27)</option>
-        <option value="2026-27">2026-27</option>
-        <option value="2025-26">2025-26</option>
-        <option value="2024-25">2024-25</option>
-        <option value="2023-24">2023-24</option>
-        <option value="2022-23">2022-23</option>
-      </select>
-      <input id="extTeam" type="text" placeholder="Team (e.g. ISU) or Player..." oninput="runExtQuery()" style="padding:4px 7px;border:1px solid var(--border);font-family:'Lora',serif;font-size:11.5px;width:155px;">
+      <select id="extSzn" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);"></select>
+      <input id="extTeam" type="text" placeholder="Team (e.g. ISU) or player..." oninput="runExtQuery()" style="padding:4px 7px;border:1px solid var(--border);font-family:'Lora',serif;font-size:11.5px;width:155px;">
       <select id="extWl" onchange="runExtQuery()" style="padding:4px 6px;border:1px solid var(--border);">
         <option value="ALL">W &amp; L</option>
         <option value="W">Wins Only</option>
@@ -108,9 +100,11 @@
   </div>
   <div id="psQueryBox" style="display:none;background:var(--surface);border:1px solid var(--border);padding:8px 10px;margin-bottom:10px;"></div>
   <div id="psPickerBox" style="display:none;background:var(--surface);border:1px solid var(--border);padding:8px 10px;margin-bottom:10px;"></div>
+  <div id="psCountLine" style="font-size:11.5px;color:var(--muted);margin-bottom:6px;min-height:15px;"></div>
   <div style="overflow-x:auto;" id="psTableContainer">
     <div style="color:var(--muted);font-size:12px;">Loading player stats...</div>
   </div>
+  <div id="psFootnote" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;max-width:900px;"></div>
 </div>
 <script>
 window._psExcludeLowLev = localStorage.getItem('hiltonhub_exclude_low_lev') !== 'false';
@@ -154,7 +148,14 @@ function togglePsLowLev() {
 }
 </script>
 <script>
-let _psSeason = new URLSearchParams(location.search).get('season') || localStorage.getItem('hiltonhub_season') || '2026-27';
+let _psSeason = new URLSearchParams(location.search).get('season') || localStorage.getItem('hiltonhub_season') || SITE.currentSeason;
+if (!SITE.seasons.includes(_psSeason)) _psSeason = SITE.currentSeason;
+const PS_HOME = SITE.team.abbr;
+const PS_ROW_LIMIT = 200;     // rows drawn before "Show all"; the all-teams list runs to thousands
+let _psShowAll = false;
+let _psMeta = {};
+let _psPctPool = 0;
+let _psHasData = new Set();
 let _psScope = 'isu';
 let _psSortCol = 'mpg';
 let _psSortAsc = false;
@@ -170,28 +171,30 @@ const PS_METRICS = [
   { id: 'mpg',      lbl: 'MPG',     grp: 'Volume',   fn: r => r.mpg != null ? r.mpg.toFixed(1) : '—' },
   { id: 'min',      lbl: 'MIN',     grp: 'Volume',   fn: r => r.min != null ? r.min.toFixed(0) : '—' },
   { id: 'poss',     lbl: 'POSS',    grp: 'Volume',   fn: r => r.poss != null ? Math.round(r.poss) : '—' },
-  { id: 'pts75',    lbl: 'PTS/75',  grp: 'Per-75',   fn: r => r.pts75 != null ? r.pts75.toFixed(1) : '—' },
-  { id: 'reb75',     lbl: 'REB/75',    grp: 'Rebounding', fn: r => r.reb75 != null ? r.reb75.toFixed(1) : '—' },
-  { id: 'oreb75',   lbl: 'OREB/75', grp: 'Rebounding', fn: r => r.oreb75 != null ? r.oreb75.toFixed(1) : '—' },
-  { id: 'dreb75',   lbl: 'DREB/75', grp: 'Rebounding', fn: r => r.dreb75 != null ? r.dreb75.toFixed(1) : '—' },
+  { id: 'pts100',    lbl: 'PTS/100',  grp: 'Per-100',   fn: r => r.pts100 != null ? r.pts100.toFixed(1) : '—' },
+  { id: 'reb100',     lbl: 'REB/100',    grp: 'Rebounding', fn: r => r.reb100 != null ? r.reb100.toFixed(1) : '—' },
+  { id: 'oreb100',   lbl: 'OREB/100', grp: 'Rebounding', fn: r => r.oreb100 != null ? r.oreb100.toFixed(1) : '—' },
+  { id: 'dreb100',   lbl: 'DREB/100', grp: 'Rebounding', fn: r => r.dreb100 != null ? r.dreb100.toFixed(1) : '—' },
   { id: 'pctReb',    lbl: '%REB',      grp: 'Rebounding', fn: r => r.pctReb != null ? r.pctReb.toFixed(1) + '%' : '—' },
-  { id: 'orebPct',   lbl: 'OREB%',     grp: 'Rebounding', fn: r => r.orebPct != null ? r.orebPct.toFixed(1) + '%' : '—' },
-  { id: 'drebPct',   lbl: 'DREB%',     grp: 'Rebounding', fn: r => r.drebPct != null ? r.drebPct.toFixed(1) + '%' : '—' },
-  { id: 'tmRebOnPct',lbl: 'TM REB%',   grp: 'Rebounding', fn: r => r.tmRebOnPct != null ? r.tmRebOnPct.toFixed(1) + '%' : '—' },
-  { id: 'orebOnOff', lbl: 'OREB +/-',  grp: 'Rebounding', fn: r => r.orebOnOff != null ? ((r.orebOnOff >= 0 ? '+' : '') + r.orebOnOff.toFixed(1) + '%') : '—', signed: true },
-  { id: 'drebOnOff', lbl: 'DREB +/-',  grp: 'Rebounding', fn: r => r.drebOnOff != null ? ((r.drebOnOff >= 0 ? '+' : '') + r.drebOnOff.toFixed(1) + '%') : '—', signed: true },
-  { id: 'rebOnOff',  lbl: 'REB +/-',   grp: 'Rebounding', fn: r => r.rebOnOff != null ? ((r.rebOnOff >= 0 ? '+' : '') + r.rebOnOff.toFixed(1) + '%') : '—', signed: true },
-  { id: 'stl75',    lbl: 'STL/75',   grp: 'Defense',  fn: r => r.stl75 != null ? r.stl75.toFixed(1) : '—' },
-  { id: 'blk75',    lbl: 'BLK/75',   grp: 'Defense',  fn: r => r.blk75 != null ? r.blk75.toFixed(1) : '—' },
-  { id: 'stocks75', lbl: 'STKS/75',  grp: 'Defense',  fn: r => r.stocks75 != null ? r.stocks75.toFixed(1) : '—' },
-  { id: 'stlPct',   lbl: 'STL%',     grp: 'Defense',  fn: r => r.stlPct != null ? r.stlPct.toFixed(1) + '%' : '—' },
-  { id: 'blkPct',   lbl: 'BLK%',     grp: 'Defense',  fn: r => r.blkPct != null ? r.blkPct.toFixed(1) + '%' : '—' },
-  { id: 'defOnOff', lbl: 'DEF +/-',  grp: 'Defense',  fn: r => r.defOnOff != null ? ((r.defOnOff >= 0 ? '+' : '') + r.defOnOff.toFixed(1)) : '—', signed: true },
-  { id: 'ast75',    lbl: 'AST/75',  grp: 'Passing',  fn: r => r.ast75 != null ? r.ast75.toFixed(1) : '—' },
-  { id: 'tov75',    lbl: 'TOV/75',  grp: 'Passing',  fn: r => r.tov75 != null ? r.tov75.toFixed(1) : '—' },
+  { id: 'orebPct',   lbl: 'OREB%',     grp: 'Rebounding', tip: 'Share of the available offensive rebounds the player took while on the floor', fn: r => r.orebPct != null ? r.orebPct.toFixed(1) + '%' : '—' },
+  { id: 'drebPct',   lbl: 'DREB%',     grp: 'Rebounding', tip: 'Share of the available defensive rebounds the player took while on the floor', fn: r => r.drebPct != null ? r.drebPct.toFixed(1) + '%' : '—' },
+  { id: 'tmOrebOnPct',lbl: 'TM OREB%', grp: 'Rebounding', homeOnly: true, tip: 'Share of offensive possessions with an offensive rebound while the player is on the floor', fn: r => r.tmOrebOnPct != null ? r.tmOrebOnPct.toFixed(1) + '%' : '—' },
+  { id: 'tmDrebOnPct',lbl: 'TM DREB%', grp: 'Rebounding', homeOnly: true, tip: 'Share of defensive possessions that end on a defensive rebound while the player is on the floor', fn: r => r.tmDrebOnPct != null ? r.tmDrebOnPct.toFixed(1) + '%' : '—' },
+  { id: 'tmRebOnPct',lbl: 'TM REB%',   grp: 'Rebounding', homeOnly: true, tip: 'The two team rebounding rates above, taken together', fn: r => r.tmRebOnPct != null ? r.tmRebOnPct.toFixed(1) + '%' : '—' },
+  { id: 'orebOnOff', lbl: 'OREB +/-',  grp: 'Rebounding', homeOnly: true, tip: 'TM OREB% with the player on the floor minus with him off', fn: r => r.orebOnOff != null ? ((r.orebOnOff >= 0 ? '+' : '') + r.orebOnOff.toFixed(1) + '%') : '—', signed: true },
+  { id: 'drebOnOff', lbl: 'DREB +/-',  grp: 'Rebounding', homeOnly: true, tip: 'TM DREB% with the player on the floor minus with him off', fn: r => r.drebOnOff != null ? ((r.drebOnOff >= 0 ? '+' : '') + r.drebOnOff.toFixed(1) + '%') : '—', signed: true },
+  { id: 'rebOnOff',  lbl: 'REB +/-',   grp: 'Rebounding', homeOnly: true, tip: 'TM REB% with the player on the floor minus with him off', fn: r => r.rebOnOff != null ? ((r.rebOnOff >= 0 ? '+' : '') + r.rebOnOff.toFixed(1) + '%') : '—', signed: true },
+  { id: 'stl100',    lbl: 'STL/100',   grp: 'Defense',  fn: r => r.stl100 != null ? r.stl100.toFixed(1) : '—' },
+  { id: 'blk100',    lbl: 'BLK/100',   grp: 'Defense',  fn: r => r.blk100 != null ? r.blk100.toFixed(1) : '—' },
+  { id: 'stocks100', lbl: 'STKS/100',  grp: 'Defense',  fn: r => r.stocks100 != null ? r.stocks100.toFixed(1) : '—' },
+  { id: 'stlPct',   lbl: 'STL%',     grp: 'Defense',  tip: 'Steals per 100 opponent possessions while the player is on the floor', fn: r => r.stlPct != null ? r.stlPct.toFixed(1) + '%' : '—' },
+  { id: 'blkPct',   lbl: 'BLK%',     grp: 'Defense',  tip: 'Share of opponent two-point attempts the player blocked while on the floor', fn: r => r.blkPct != null ? r.blkPct.toFixed(1) + '%' : '—' },
+  { id: 'defOnOff', lbl: 'DEF +/-',  grp: 'Defense',  homeOnly: true, tip: 'Points allowed per 100 possessions with the player off the floor minus with him on', fn: r => r.defOnOff != null ? ((r.defOnOff >= 0 ? '+' : '') + r.defOnOff.toFixed(1)) : '—', signed: true },
+  { id: 'ast100',    lbl: 'AST/100',  grp: 'Passing',  fn: r => r.ast100 != null ? r.ast100.toFixed(1) : '—' },
+  { id: 'tov100',    lbl: 'TOV/100',  grp: 'Passing',  fn: r => r.tov100 != null ? r.tov100.toFixed(1) : '—' },
   { id: 'astTo',    lbl: 'AST/TO',  grp: 'Passing',  fn: r => r.astTo != null ? r.astTo.toFixed(2) : '—' },
   { id: 'astPct',   lbl: 'AST%',    grp: 'Passing',  fn: r => r.astPct != null ? r.astPct.toFixed(1) + '%' : '—' },
-  { id: 'astUsg',   lbl: 'AST/USG', grp: 'Passing',  fn: r => r.astUsg != null ? r.astUsg.toFixed(2) : '—' },
+  { id: 'astUsg',   lbl: 'AST/USG', grp: 'Passing',  tip: 'Assists per 100 possessions over usage: his assists for each possession he uses himself', fn: r => r.astUsg != null ? r.astUsg.toFixed(2) : '—' },
   { id: 'pctFga',   lbl: '%FGA',    grp: 'Share',    fn: r => r.pctFga != null ? r.pctFga.toFixed(1) + '%' : '—' },
   { id: 'pct3Pa',   lbl: '%3PA',    grp: 'Share',    fn: r => r.pct3Pa != null ? r.pct3Pa.toFixed(1) + '%' : '—' },
   { id: 'pctFta',   lbl: '%FTA',    grp: 'Share',    fn: r => r.pctFta != null ? r.pctFta.toFixed(1) + '%' : '—' },
@@ -218,7 +221,7 @@ const PS_METRICS = [
   { id: 'unastdPct',lbl: "UNAST'd%",grp: 'Creation', fn: r => r.unastdPct != null ? r.unastdPct.toFixed(1) + '%' : '—' },
   { id: 'fg2AstdPct',lbl: "2P AST'd%",grp: 'Creation', fn: r => r.fg2AstdPct != null ? r.fg2AstdPct.toFixed(1) + '%' : '—' },
   { id: 'fg3AstdPct',lbl: "3P AST'd%",grp: 'Creation', fn: r => r.fg3AstdPct != null ? r.fg3AstdPct.toFixed(1) + '%' : '—' },
-  { id: 'unastPts75',lbl: 'UNAST/75',grp: 'Creation', fn: r => r.unastPts75 != null ? r.unastPts75.toFixed(1) : '—' },
+  { id: 'unastPts100',lbl: 'UNAST/100',grp: 'Creation', fn: r => r.unastPts100 != null ? r.unastPts100.toFixed(1) : '—' },
   { id: 'usg',      lbl: 'USG%',    grp: 'Impact',   fn: r => r.usg != null ? r.usg.toFixed(1) + '%' : '—' },
   { id: 'ortg',     lbl: 'ORtg',    grp: 'Impact',   fn: r => r.ortg != null ? r.ortg.toFixed(1) : '—' },
   { id: 'drtg',     lbl: 'DRtg',    grp: 'Impact',   fn: r => r.drtg != null ? r.drtg.toFixed(1) : '—' },
@@ -226,11 +229,12 @@ const PS_METRICS = [
   { id: 'onOff',    lbl: 'ON/OFF',  grp: 'Impact',   fn: r => r.onOff != null ? ((r.onOff >= 0 ? '+' : '') + r.onOff.toFixed(1)) : '—', signed: true },
   { id: 'dre',      lbl: 'DRE',     grp: 'Impact',   url: 'https://fansided.com/2015/02/23/introducing-dre-a-hopefully-better-simple-metric/',   fn: r => r.dre != null ? ((r.dre >= 0 ? '+' : '') + r.dre.toFixed(1)) : '—', signed: true },
   { id: 'offScripts',lbl:'OFF-SCRIPTS',grp:'Impact', url:'https://medium.com/@_Nile_/g-league-advantage-creation-or-off-scripts-offensive-self-creation-relevant-in-providing-team-580fcc01f77c', fn: r => r.offScripts != null ? r.offScripts.toFixed(3) : '—' },
+  { id: 'pos',      lbl: 'POS',     grp: 'Bio',      text: true, fn: r => r.pos || '—' },
   { id: 'age',      lbl: 'AGE',     grp: 'Bio',      fn: r => r.age != null ? Number(r.age).toFixed(1) : '—' },
   { id: 'height',   lbl: 'HT',      grp: 'Bio',      fn: r => r.height || '—', sortKey: 'heightIn' },
   { id: 'weight',   lbl: 'WT',      grp: 'Bio',      fn: r => r.weight != null ? Math.round(r.weight) : '—' }
 ];
-let _psSelectedCols = ['height', 'weight', 'poss', 'dre', 'offScripts', 'usg', 'pts75', 'ast75', 'tov75', 'astTo', 'oreb75', 'dreb75', 'stl75', 'blk75', 'netRtg', 'onOff', 'ortg', 'drtg'];
+let _psSelectedCols = ['pos', 'mpg', 'poss', 'dre', 'offScripts', 'usg', 'pts100', 'ast100', 'tov100', 'astTo', 'oreb100', 'dreb100', 'stl100', 'blk100', 'netRtg', 'onOff', 'ortg', 'drtg'];
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -250,6 +254,7 @@ function setPsScope(sc, btn) {
   _psScope = sc;
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  _psShowAll = false;
   renderPsPageTable();
 }
 
@@ -275,12 +280,29 @@ function togglePsPicker() {
   if (_psPickerOpen) renderPsPicker();
 }
 
+// Share of a sorted list that sits below a value, counting ties as half.
+function psShareBelow(sorted, v) {
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < v - 1e-6) lo = mid + 1; else hi = mid; }
+  const below = lo;
+  hi = sorted.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] <= v + 1e-6) lo = mid + 1; else hi = mid; }
+  return (below + 0.5 * (lo - below)) / sorted.length;
+}
+
+// Percentiles are taken among rotation players (the league file's q flag: a set share
+// of the team's minutes), so a deep reserve's two possessions do not set the scale.
+// A season with no such flag falls back to everyone.
 function computePsPercentiles(rows) {
-  const lowerBetter = new Set(['tov75', 'tovPct', 'pctTov', 'drtg']);
+  const lowerBetter = new Set(['tov100', 'tovPct', 'pctTov', 'drtg']);
+  const pool = rows.some(r => r.q) ? rows.filter(r => r.q) : rows;
+  _psPctPool = pool.length;
   _psPctMap = {};
+  _psHasData = new Set();
   PS_METRICS.forEach(m => {
     const sk = m.sortKey || m.id;
-    const vals = rows.map(r => Number(r[sk])).filter(v => !Number.isNaN(v) && v != null);
+    if (rows.some(r => r[sk] != null)) _psHasData.add(m.id);
+    const vals = pool.map(r => r[sk]).filter(v => typeof v === 'number' && !Number.isNaN(v));
     vals.sort((a, b) => a - b);
     _psPctMap[m.id] = { sorted: vals, lb: lowerBetter.has(m.id) };
   });
@@ -289,23 +311,23 @@ function computePsPercentiles(rows) {
 function getPsPct(row, metricId) {
   const m = PS_METRICS.find(x => x.id === metricId);
   const sk = m?.sortKey || metricId;
-  const v = Number(row[sk]);
+  const v = row[sk];
   const info = _psPctMap[metricId];
-  if (row[sk] == null || Number.isNaN(v) || !info || !info.sorted.length) return null;
-  const arr = info.sorted;
-  let less = 0, eq = 0;
-  for (let i = 0; i < arr.length; i++) {
-    if (arr[i] < v) less++;
-    else if (Math.abs(arr[i] - v) < 1e-6) eq++;
-  }
-  const rawPct = ((less + 0.5 * eq) / arr.length) * 100;
+  if (typeof v !== 'number' || Number.isNaN(v) || !info || !info.sorted.length) return null;
+  const rawPct = psShareBelow(info.sorted, v) * 100;
   return info.lb ? (100 - rawPct) : rawPct;
+}
+
+function psOrdinal(n) {
+  const v = Math.round(n), t = v % 100;
+  if (t >= 11 && t <= 13) return v + 'th';
+  return v + ({ 1: 'st', 2: 'nd', 3: 'rd' }[v % 10] || 'th');
 }
 
 function renderPsQueryBox() {
   const box = document.getElementById('psQueryBox');
   const rowsHtml = _psConditions.map((c, i) => {
-    const opts = PS_METRICS.map(m => `<option value="${m.id}" ${c.metric === m.id ? 'selected' : ''}>${m.lbl}</option>`).join('');
+    const opts = PS_METRICS.filter(m => !m.text && (_psHasData.has(m.id) || c.metric === m.id)).map(m => `<option value="${m.id}" ${c.metric === m.id ? 'selected' : ''}>${m.lbl}</option>`).join('');
     const modes = [['raw', 'Raw'], ['pct', '%ile (0–100)']].map(([mv, ml]) => `<option value="${mv}" ${(c.mode || 'raw') === mv ? 'selected' : ''}>${ml}</option>`).join('');
     const ops = ['>=', '<=', '>', '<', '='].map(op => `<option value="${op}" ${c.op === op ? 'selected' : ''}>${op}</option>`).join('');
     const ph = (c.mode || 'raw') === 'pct' ? 'e.g. 80' : 'Value';
@@ -335,10 +357,10 @@ function runPsQuery() {
 
 function renderPsPicker() {
   const box = document.getElementById('psPickerBox');
-  const groups = ['Volume', 'Per-75', 'Passing', 'Share', 'Rebounding', 'Shooting', 'Zones', 'Creation', 'Defense', 'Impact', 'Bio'];
+  const groups = ['Volume', 'Per-100', 'Passing', 'Share', 'Rebounding', 'Shooting', 'Zones', 'Creation', 'Defense', 'Impact', 'Bio'];
   box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:8px;font-size:11.5px;">` +
     groups.map(g => `<div><div style="font-family:'Oswald',sans-serif;font-weight:700;color:var(--ink);font-size:11px;margin-bottom:3px;">${g.toUpperCase()}</div>` +
-      PS_METRICS.filter(m => m.grp === g).map(m => `<label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:'Lora',serif;margin-bottom:2px;"><input type="checkbox" ${_psSelectedCols.includes(m.id) ? 'checked' : ''} onchange="togglePsCol('${m.id}')">${m.lbl}</label>`).join('') +
+      PS_METRICS.filter(m => m.grp === g && (_psHasData.has(m.id) || _psSelectedCols.includes(m.id))).map(m => `<label title="${esc(m.tip || '')}" style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:'Lora',serif;margin-bottom:2px;"><input type="checkbox" ${_psSelectedCols.includes(m.id) ? 'checked' : ''} onchange="togglePsCol('${m.id}')">${m.lbl}${m.homeOnly ? ` <span style="font-family:'Oswald',sans-serif;font-size:9px;color:var(--muted);">${PS_HOME}</span>` : ''}</label>`).join('') +
     `</div>`).join('') + `</div>`;
 }
 
@@ -358,6 +380,16 @@ async function loadPsPageData() {
       fetch('data/players_index.json?v=' + Date.now()).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch(`data/shot_charts_${_psSeason}.json?v=` + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
+    _psMeta = (liteR && liteR.meta) || {};
+    if (!liteR || !(liteR.teams || []).length) {
+      _psRows = [];
+      document.getElementById('psCountLine').textContent = '';
+      document.getElementById('psFootnote').textContent = '';
+      box.innerHTML = `<div style="color:var(--muted);font-size:12px;padding:12px 0;">No player stats have been built for ${esc(_psSeason)}.</div>`;
+      return;
+    }
+    // Everything in the next three blocks is counted from Iowa State's own play-by-play
+    // records, so it exists for Iowa State's players only.
     const astdById = {}, astdByName = {}, defOnOffById = {}, defOnOffByName = {}, rebPbpById = {}, rebPbpByName = {};
     if (scR && Array.isArray(scR.poss) && Array.isArray(scR.shots)) {
       const allPoss = scR.poss;
@@ -394,8 +426,8 @@ async function loadPsPageData() {
           const onTotPct = ((onOreb + onDreb) / (onOffPoss + onDefPoss)) * 100;
           const offTotPct = ((offOreb + offDreb) / (offOffPoss + offDefPoss)) * 100;
           const rObj = {
-            orebPct: onOrebPct,
-            drebPct: onDrebPct,
+            tmOrebOnPct: onOrebPct,
+            tmDrebOnPct: onDrebPct,
             tmRebOnPct: onTotPct,
             orebOnOff: onOrebPct - offOrebPct,
             drebOnOff: onDrebPct - offDrebPct,
@@ -403,25 +435,6 @@ async function loadPsPageData() {
           };
           rebPbpById[String(pid)] = rObj;
           rebPbpByName[String(pe.name || '').toLowerCase()] = rObj;
-        }
-      });
-    }
-    if (scR && Array.isArray(scR.shots)) {
-      const defPossAll = scR.poss.filter(x => x.side === 'def');
-      const defPtsMap = {};
-      scR.shots.forEach(s => { if (s.side === 'def' && Number(s.made) === 1) { const k = s.gid + '_' + s.gord; defPtsMap[k] = (defPtsMap[k] || 0) + Number(s.val || 2); } });
-      (scR.fts || []).forEach(f => { if (f.side === 'def' && Number(f.made) === 1) { const k = f.gid + '_' + f.gord; defPtsMap[k] = (defPtsMap[k] || 0) + 1; } });
-      (Array.isArray(scR.players) ? scR.players : Object.values(scR.players || {})).forEach(pe => {
-        const pid = Number(pe.id);
-        let onP = 0, onPts = 0, offP = 0, offPts = 0;
-        defPossAll.forEach(px => {
-          const pts = px.pts != null ? Number(px.pts) : (defPtsMap[px.gid + '_' + px.gord] || 0);
-          if ((px.on || []).includes(pid)) { onP++; onPts += pts; } else { offP++; offPts += pts; }
-        });
-        if (onP >= 15 && offP >= 15) {
-          const diff = (offPts / offP * 100) - (onPts / onP * 100);
-          defOnOffById[String(pid)] = diff;
-          defOnOffByName[String(pe.name || '').toLowerCase()] = diff;
         }
       });
     }
@@ -457,33 +470,29 @@ async function loadPsPageData() {
     }
     const nameToId = {};
     (Array.isArray(idxR) ? idxR : []).forEach(p => { if (p.name) nameToId[p.name.toLowerCase()] = p.id; });
-    const zonesById = {}, zonesByName = {};
+    const zonesById = {};
     (liteR?.players || []).forEach(zp => {
-      if (!zp.zones) return;
+      if (!zp.zones || zp.id == null) return;
       const z = zp.zones;
       const sumZ = keys => keys.reduce((acc, k) => {
         const pair = z[k] || new Array(0, 0);
         return new Array(acc.at(0) + Number(pair.at(0) || 0), acc.at(1) + Number(pair.at(1) || 0));
       }, new Array(0, 0));
-      const rim = sumZ(new Array('Restricted Area'));
-      const pnt = sumZ(new Array('Paint (Non-RA)'));
-      const mid = sumZ(new Array('Left Baseline Mid', 'Left Elbow / Wing Mid', 'Center Mid-Range', 'Right Elbow / Wing Mid', 'Right Baseline Mid'));
-      const c3  = sumZ(new Array('Left Corner 3', 'Right Corner 3'));
-      const ab3 = sumZ(new Array('Left Wing 3', 'Center / Top 3', 'Right Wing 3'));
+      const G = SITE.zoneGroups;
+      const rim = sumZ(G.rim), pnt = sumZ(G.pnt), mid = sumZ(G.mid), c3 = sumZ(G.c3), ab3 = sumZ(G.ab3);
       const totA = rim.at(1) + pnt.at(1) + mid.at(1) + c3.at(1) + ab3.at(1);
-      const zObj = {
+      zonesById[String(zp.id)] = {
         rimFreq: totA > 0 ? (rim.at(1) / totA) * 100 : null, rimPct: rim.at(1) > 0 ? (rim.at(0) / rim.at(1)) * 100 : null,
         pntFreq: totA > 0 ? (pnt.at(1) / totA) * 100 : null, pntPct: pnt.at(1) > 0 ? (pnt.at(0) / pnt.at(1)) * 100 : null,
         midFreq: totA > 0 ? (mid.at(1) / totA) * 100 : null, midPct: mid.at(1) > 0 ? (mid.at(0) / mid.at(1)) * 100 : null,
         c3Freq:  totA > 0 ? (c3.at(1)  / totA) * 100 : null, c3Pct:  c3.at(1)  > 0 ? (c3.at(0)  / c3.at(1))  * 100 : null,
         ab3Freq: totA > 0 ? (ab3.at(1) / totA) * 100 : null, ab3Pct: ab3.at(1) > 0 ? (ab3.at(0) / ab3.at(1)) * 100 : null
       };
-      if (zp.id != null) zonesById[String(zp.id)] = zObj;
-      if (zp.name) zonesByName[String(zp.name).toLowerCase()] = zObj;
     });
     const out = [];
     (liteR?.teams || []).forEach(tm => {
       const ab = String(tm.abbrev || '').toUpperCase();
+      const mine = ab === PS_HOME;
       const rsList = tm.rosterStats || [];
       const tmMin = rsList.reduce((s, x) => s + Number(x.min ?? 0), 0);
       const tmReb = rsList.reduce((s, x) => s + Number(x.reb ?? 0), 0);
@@ -492,23 +501,34 @@ async function loadPsPageData() {
       const tm3Pa = rsList.reduce((s, x) => s + Number(x.fg3a ?? 0), 0);
       const tmFta = rsList.reduce((s, x) => s + Number(x.fta ?? 0), 0);
       const tmTov = rsList.reduce((s, x) => s + Number(x.tov ?? 0), 0);
-      const tmPoss = rsList.reduce((s, x) => s + Number(x.poss ?? 0), 0) / 5;
-      const opp2PaEst = Math.max(1, tmPoss * 0.56);
+      // Season counts for the team and its opponents. A file without them leaves the
+      // block and rebound rates blank: nothing is estimated from a league-wide constant.
+      const T = tm.totals || null;
+      const tmPoss = T ? Number(T.poss) : rsList.reduce((s, x) => s + Number(x.poss ?? 0), 0) / 5;
+      const oppPoss = T ? Number(T.oppPoss) : tmPoss;
+      const opp2Pa = T ? Number(T.oppFga) - Number(T.oppFg3a) : 0;
+      const orebChances = T ? Number(T.orb) + Number(T.oppDrb) : 0;
+      const drebChances = T ? Number(T.drb) + Number(T.oppOrb) : 0;
       rsList.forEach(rp => {
         const gp = Number(rp.gp ?? 0), min = Number(rp.min ?? 0);
         const mpg = rp.mpg != null ? Number(rp.mpg) : (gp > 0 ? min / gp : 0);
         const poss = Number(rp.poss ?? 0), pts = Number(rp.pts ?? 0);
         const fga = Number(rp.fga ?? 0), fgm = Number(rp.fgm ?? 0), fg3m = Number(rp.fg3m ?? 0), fta = Number(rp.fta ?? 0);
         const reb = Number(rp.reb ?? 0), ast = Number(rp.ast ?? 0), stl = Number(rp.stl ?? 0), blk = Number(rp.blk ?? 0), tov = Number(rp.tov ?? 0);
+        const oreb = Number(rp.oreb ?? 0), dreb = Number(rp.dreb ?? 0);
+        // What the player did with the chances that came while he was on the floor,
+        // taking his share of the team's minutes as his share of the chances.
+        const rateOf = (count, chances) => (min > 0 && tmMin > 0 && chances > 0) ? (100 * count * (tmMin / 5)) / (min * chances) : null;
+        const key = String(rp.id || ''), lname = String(rp.name || '').toLowerCase();
         const efg = fga > 0 ? ((fgm + 0.5 * fg3m) / fga) * 100 : null;
         const tovPct = (fga + 0.44 * fta + tov) > 0 ? (tov / (fga + 0.44 * fta + tov)) * 100 : null;
         const dre = poss > 0 ? (100 / poss) * (0.792 * pts - 0.719 * fga - 0.299 * fta + 0.145 * reb + 0.369 * ast + 1.662 * stl + 0.696 * blk - 0.844 * tov) : null;
-        const ac = astdById[String(rp.id || '')] || astdByName[String(rp.name || '').toLowerCase()] || {};
-        const dDiff = defOnOffById[String(rp.id || '')] ?? defOnOffByName[String(rp.name || '').toLowerCase()] ?? null;
-        const rb = rebPbpById[String(rp.id || '')] || rebPbpByName[String(rp.name || '').toLowerCase()] || {};
-        const zn = zonesById[String(rp.id || '')] || zonesByName[String(rp.name || '').toLowerCase()] || {};
-        const s75 = rp.stl75 != null ? Number(rp.stl75) : null;
-        const b75 = rp.blk75 != null ? Number(rp.blk75) : null;
+        const ac = mine ? (astdById[key] || astdByName[lname] || null) : null;
+        const dDiff = mine ? (defOnOffById[key] ?? defOnOffByName[lname] ?? null) : null;
+        const rb = mine ? (rebPbpById[key] || rebPbpByName[lname] || {}) : {};
+        const zn = zonesById[key] || {};
+        const s100 = rp.stl100 != null ? Number(rp.stl100) : null;
+        const b100 = rp.blk100 != null ? Number(rp.blk100) : null;
         const minShare = (min > 0 && tmMin > 0) ? (min / (tmMin / 5)) : 0;
         const pctReb = (minShare > 0 && tmReb > 0) ? (100 * reb) / (minShare * tmReb) : null;
         const pctFga = (minShare > 0 && tmFga > 0) ? (100 * fga) / (minShare * tmFga) : null;
@@ -522,33 +542,40 @@ async function loadPsPageData() {
           c3Freq: zn.c3Freq ?? null, c3Pct: zn.c3Pct ?? null,
           ab3Freq: zn.ab3Freq ?? null, ab3Pct: zn.ab3Pct ?? null,
           pctReb,
-          orebPct: rb.orebPct ?? null,
-          drebPct: rb.drebPct ?? null,
+          orebPct: rateOf(oreb, orebChances),
+          drebPct: rateOf(dreb, drebChances),
+          tmOrebOnPct: rb.tmOrebOnPct ?? null,
+          tmDrebOnPct: rb.tmDrebOnPct ?? null,
           tmRebOnPct: rb.tmRebOnPct ?? null,
           orebOnOff: rb.orebOnOff ?? null,
           drebOnOff: rb.drebOnOff ?? null,
           rebOnOff: rb.rebOnOff ?? null,
           pctFga, pct3Pa, pctFta, pctTov,
           offScripts: null,
-          stocks75: (s75 != null && b75 != null) ? (s75 + b75) : null,
-          stlPct: (min > 0 && tmMin > 0 && tmPoss > 0) ? (100 * (stl * (tmMin / 5)) / (min * tmPoss)) : null,
-          blkPct: (min > 0 && tmMin > 0 && opp2PaEst > 0) ? (100 * (blk * (tmMin / 5)) / (min * opp2PaEst)) : null,
+          stocks100: (s100 != null && b100 != null) ? (s100 + b100) : null,
+          stlPct: rateOf(stl, oppPoss),
+          blkPct: rateOf(blk, opp2Pa),
           defOnOff: dDiff,
-          id: nameToId[String(rp.name || '').toLowerCase()] || rp.id || '',
-          astdPct: ac.astdPct ?? null,
-          unastdPct: ac.unastdPct ?? null,
-          fg2AstdPct: ac.fg2AstdPct ?? null,
-          fg3AstdPct: ac.fg3AstdPct ?? null,
-          unastPts75: (ac.unastPts != null && poss > 0) ? (ac.unastPts / poss) * 75 : null,
+          // The roster index is Iowa State's, so only Iowa State's names are looked up in it.
+          id: (mine && nameToId[lname]) || rp.id || '',
+          espnId: rp.id || '',
+          q: Number(rp.q) === 1,
+          pos: rp.pos || null, teamName: tm.name || '', conf: tm.conf || '',
+          astdPct: ac ? (ac.astdPct ?? null) : (rp.astdPct ?? null),
+          unastdPct: ac ? (ac.unastdPct ?? null) : (rp.unastdPct ?? null),
+          fg2AstdPct: ac ? (ac.fg2AstdPct ?? null) : (rp.fg2AstdPct ?? null),
+          fg3AstdPct: ac ? (ac.fg3AstdPct ?? null) : (rp.fg3AstdPct ?? null),
+          unastPts: ac ? (ac.unastPts ?? null) : null,
+          unastPts100: ac ? ((ac.unastPts != null && poss > 0) ? (ac.unastPts / poss) * 100 : null) : (rp.unastPts100 ?? null),
           name: rp.name || '', team: ab, gp, min, mpg, poss,
           efg, tovPct, dre,
           astTo: tov > 0 ? (ast / tov) : (ast > 0 ? ast : null),
           astPct: (min > 0 && tmMin > 0 && tmFgm > 0) ? Math.max(0, Math.min(100, (100 * ast) / Math.max(1, ((min / (tmMin / 5)) * tmFgm) - fgm))) : null,
-          astUsg: (rp.ast75 != null && rp.usg != null && Number(rp.usg) > 0) ? (Number(rp.ast75) / Number(rp.usg)) : null,
-          pts75: rp.pts75 != null ? Number(rp.pts75) : null, reb75: rp.reb75 != null ? Number(rp.reb75) : null, oreb75: (rp.oreb75 != null ? Number(rp.oreb75) : (poss > 0 && (rp.oreb ?? rp.orb ?? rp.OREB ?? rp.ORB) != null ? (Number(rp.oreb ?? rp.orb ?? rp.OREB ?? rp.ORB) / poss) * 75 : (rb.orebPct != null ? (Number(rb.orebPct) / 100) * 75 : null))),
-          dreb75: (rp.dreb75 != null ? Number(rp.dreb75) : (poss > 0 && (rp.dreb ?? rp.drb ?? rp.DREB ?? rp.DRB) != null ? (Number(rp.dreb ?? rp.drb ?? rp.DREB ?? rp.DRB) / poss) * 75 : (rb.drebPct != null ? (Number(rb.drebPct) / 100) * 75 : null))),
-          ast75: rp.ast75 != null ? Number(rp.ast75) : null, tov75: rp.tov75 != null ? Number(rp.tov75) : null,
-          stl75: rp.stl75 != null ? Number(rp.stl75) : null, blk75: rp.blk75 != null ? Number(rp.blk75) : null,
+          astUsg: (rp.ast100 != null && rp.usg != null && Number(rp.usg) > 0) ? (Number(rp.ast100) / Number(rp.usg)) : null,
+          pts100: rp.pts100 != null ? Number(rp.pts100) : null, reb100: rp.reb100 != null ? Number(rp.reb100) : null, oreb100: rp.oreb100 != null ? Number(rp.oreb100) : null,
+          dreb100: rp.dreb100 != null ? Number(rp.dreb100) : null,
+          ast100: rp.ast100 != null ? Number(rp.ast100) : null, tov100: rp.tov100 != null ? Number(rp.tov100) : null,
+          stl100: rp.stl100 != null ? Number(rp.stl100) : null, blk100: rp.blk100 != null ? Number(rp.blk100) : null,
           tsPct: rp.tsPct != null ? Number(rp.tsPct) : null, fg2Pct: rp.fg2Pct != null ? Number(rp.fg2Pct) : null,
           fg3Pct: rp.fg3Pct != null ? Number(rp.fg3Pct) : null, threePar: rp.threePar != null ? Number(rp.threePar) : null,
           ftr: rp.ftr != null ? Number(rp.ftr) : null, ftPct: (rp.ftPct != null ? Number(rp.ftPct) : (Number(rp.fta || 0) > 0 ? (Number(rp.ftm || 0) / Number(rp.fta)) * 100 : null)), usg: rp.usg != null ? Number(rp.usg) : null,
@@ -597,19 +624,8 @@ async function loadPsPageData() {
         });
       });
 
-      const classifyZone = s => {
-        let x = Number(s.x ?? 250), y = Number(s.y ?? 80);
-        if (x < 0 || (Math.abs(x) <= 250 && s.x != null && Number(s.x) < 0)) x += 250;
-        if (y < 0) y += 52;
-        const dist = Math.hypot(x - 250, y - 52);
-        const is3 = Number(s.val) === 3 || dist >= 225 || x <= 42 || x >= 458;
-        if (!is3) {
-          if (dist <= 48) return 'rim';
-          if (x >= 170 && x <= 330 && y <= 215) return 'pnt';
-          return 'mid';
-        }
-        return y <= 140 ? 'c3' : 'ab3';
-      };
+      // The shot chart page's zones (and the Division I file's), in the table's five groups.
+      const classifyZone = s => SITE.zoneGroup(SITE.shotZone(s));
 
       (scR.shots || []).forEach(s => {
         if (s.side !== 'off') return;
@@ -660,8 +676,8 @@ async function loadPsPageData() {
       });
 
       out.forEach(row => {
-        if (row.team !== 'ISU') return;
-        const m = byLookup[String(row.id || '')] || byLookup[normName(row.name)] || byLookup[shortKey(row.name)];
+        if (row.team !== PS_HOME) return;
+        const m = byLookup[String(row.espnId || '')] || byLookup[String(row.id || '')] || byLookup[normName(row.name)] || byLookup[shortKey(row.name)];
         if (!m || m.offP <= 0) return;
         const sidePoss = Math.max(1, m.offP);
         const defSidePoss = Math.max(1, m.defP);
@@ -675,15 +691,16 @@ async function loadPsPageData() {
         const totZoneA = Object.values(m.zones).reduce((s, z) => s + z.a, 0);
 
         row.poss = Math.round(sidePoss);
-        row.pts75 = (m.pts / sidePoss) * 75;
-        row.reb75 = (m.reb / sidePoss) * 75;
-        row.oreb75 = (m.oreb > 0) ? (m.oreb / sidePoss) * 75 : (row.oreb75 ?? 0);
-        row.dreb75 = (m.dreb > 0) ? (m.dreb / sidePoss) * 75 : (row.dreb75 ?? 0);
-        row.ast75 = (m.ast / sidePoss) * 75;
-        row.tov75 = (m.tov / sidePoss) * 75;
-        row.stl75 = (m.stl / sidePoss) * 75;
-        row.blk75 = (m.blk / sidePoss) * 75;
-        row.stocks75 = row.stl75 + row.blk75;
+        if (row.unastPts != null) row.unastPts100 = (row.unastPts / sidePoss) * 100;
+        row.pts100 = (m.pts / sidePoss) * 100;
+        row.reb100 = (m.reb / sidePoss) * 100;
+        row.oreb100 = (m.oreb > 0) ? (m.oreb / sidePoss) * 100 : (row.oreb100 ?? 0);
+        row.dreb100 = (m.dreb > 0) ? (m.dreb / sidePoss) * 100 : (row.dreb100 ?? 0);
+        row.ast100 = (m.ast / sidePoss) * 100;
+        row.tov100 = (m.tov / sidePoss) * 100;
+        row.stl100 = (m.stl / sidePoss) * 100;
+        row.blk100 = (m.blk / sidePoss) * 100;
+        row.stocks100 = row.stl100 + row.blk100;
         row.tsPct = (m.fga + 0.44 * m.fta) > 0 ? (m.pts / (2 * (m.fga + 0.44 * m.fta))) * 100 : null;
         row.efg = m.fga > 0 ? ((m.fgm + 0.5 * m.fg3m) / m.fga) * 100 : null;
         row.fg2Pct = fg2a > 0 ? (fg2m / fg2a) * 100 : null;
@@ -699,7 +716,7 @@ async function loadPsPageData() {
         row.tovPct = (m.fga + 0.44 * m.fta + m.tov) > 0 ? (m.tov / (m.fga + 0.44 * m.fta + m.tov)) * 100 : null;
         row.astTo = m.tov > 0 ? (m.ast / m.tov) : (m.ast > 0 ? m.ast : null);
         row.astPct = Math.max(0, Math.min(100, (100 * m.ast) / Math.max(1, m.onFgm - m.fgm)));
-        row.astUsg = row.usg > 0 ? (row.ast75 / row.usg) : null;
+        row.astUsg = row.usg > 0 ? (row.ast100 / row.usg) : null;
         row.dre = (100 / sidePoss) * (0.792 * m.pts - 0.719 * m.fga - 0.299 * m.fta + 0.145 * m.reb + 0.369 * m.ast + 1.662 * m.stl + 0.696 * m.blk - 0.844 * m.tov);
         if (totZoneA > 0) {
           row.rimFreq = (m.zones.rim.a / totZoneA) * 100; row.rimPct = m.zones.rim.a > 0 ? (m.zones.rim.m / m.zones.rim.a) * 100 : null;
@@ -710,17 +727,14 @@ async function loadPsPageData() {
         }
       });
     }
+    // Ranked among rotation players, like the percentiles.
     const rank01 = (arr, val, inv) => {
       if (val == null || Number.isNaN(Number(val)) || !arr.length) return null;
-      let less = 0, eq = 0;
-      for (let i = 0; i < arr.length; i++) {
-        if (arr[i] < val) less++;
-        else if (Math.abs(arr[i] - val) < 1e-6) eq++;
-      }
-      const p = (less + 0.5 * eq) / arr.length;
+      const p = psShareBelow(arr, Number(val));
       return inv ? (1 - p) : p;
     };
-    const mkPool = fn => out.map(fn).filter(v => v != null && !Number.isNaN(Number(v))).sort((a, b) => a - b);
+    const ranked = out.some(r => r.q) ? out.filter(r => r.q) : out;
+    const mkPool = fn => ranked.map(fn).filter(v => v != null && !Number.isNaN(Number(v))).sort((a, b) => a - b);
     const pOrtg = mkPool(r => r.ortg);
     const pFga  = mkPool(r => r.pctFga);
     const p3pa  = mkPool(r => r.pct3Pa);
@@ -743,7 +757,7 @@ async function loadPsPageData() {
     });
     _psRows = out;
     computePsPercentiles(out);
-    if (_psScope === 'isu' && !out.some(r => r.team === 'ISU' && r.gp > 0) && out.length > 0) {
+    if (_psScope === 'isu' && !out.some(r => r.team === PS_HOME && r.gp > 0) && out.length > 0) {
       _psScope = 'league';
       document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('active', b.dataset.scope === 'league'));
     }
@@ -754,10 +768,19 @@ async function loadPsPageData() {
 }
 
 function renderPsPageTable() {
+  const league = _psScope === 'league';
+  const share = Math.round(100 * Number(_psMeta.qualifiedShare || 0.2));
+  const qualWrap = document.getElementById('psQualWrap');
+  if (qualWrap) {
+    qualWrap.style.display = league ? 'flex' : 'none';
+    qualWrap.title = `Leaves out players with less than ${share}% of their team's minutes`;
+  }
+  const qualOnly = league && !!document.getElementById('psQualOnly')?.checked;
   const q = (document.getElementById('psFilterInput')?.value || '').trim().toLowerCase();
   let rows = _psRows.filter(r => {
-    if (_psScope === 'isu' && r.team !== 'ISU') return false;
-    if (q && !r.name.toLowerCase().includes(q) && !r.team.toLowerCase().includes(q)) return false;
+    if (!league && r.team !== PS_HOME) return false;
+    if (qualOnly && !r.q) return false;
+    if (q && !r.name.toLowerCase().includes(q) && !r.team.toLowerCase().includes(q) && !r.teamName.toLowerCase().includes(q) && !r.conf.toLowerCase().includes(q)) return false;
     if (_psActiveConditions.length) {
       return _psActiveConditions.every(c => {
         const v = c.mode === 'pct' ? getPsPct(r, c.metric) : r[c.metric];
@@ -772,27 +795,55 @@ function renderPsPageTable() {
   const activeDefs = _psSelectedCols.map(id => PS_METRICS.find(m => m.id === id)).filter(Boolean);
   const sortDef = PS_METRICS.find(m => m.id === _psSortCol);
   const sk = sortDef?.sortKey || _psSortCol;
+  const asText = sk === 'name' || sk === 'team' || !!sortDef?.text;
   rows.sort((a, b) => {
-    const va = a[sk] ?? -999, vb = b[sk] ?? -999;
-    if (typeof va === 'string') return _psSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    const va = a[sk], vb = b[sk];
+    if (va == null || vb == null) return (va == null) - (vb == null);      // blanks last, either way
+    if (asText) return _psSortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
     return _psSortAsc ? va - vb : vb - va;
   });
-  const thead = `<tr><th onclick="sortPsBy('name')">PLAYER${_psSortCol==='name'?(_psSortAsc?' ▲':' ▼'):''}</th><th onclick="sortPsBy('team')">TEAM${_psSortCol==='team'?(_psSortAsc?' ▲':' ▼'):''}</th>${activeDefs.map(m => `<th onclick="sortPsBy('${m.id}')">${m.url ? `<a href="${m.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Read OFF-SCRIPTS methodology on Medium" style="color:var(--ink);text-decoration:underline;">${m.lbl} ↗</a>` : m.lbl}${_psSortCol===m.id?(_psSortAsc?' ▲':' ▼'):''}</th>`).join('')}</tr>`;
-  const tbody = rows.map(r => {
-    const href = r.id ? `player.html?id=${encodeURIComponent(r.id)}` : `player.html?name=${encodeURIComponent(r.name)}`;
-    const pctQueried = new Set(_psActiveConditions.filter(c => c.mode === 'pct').map(c => c.metric));
+  // The all-teams list runs to thousands of rows, so only the top of the order is drawn until asked.
+  const total = rows.length;
+  const shown = (_psShowAll || total <= PS_ROW_LIMIT) ? rows : rows.slice(0, PS_ROW_LIMIT);
+  const arrow = col => _psSortCol === col ? (_psSortAsc ? ' ▲' : ' ▼') : '';
+  const thead = `<tr><th onclick="sortPsBy('name')">PLAYER${arrow('name')}</th><th onclick="sortPsBy('team')">TEAM${arrow('team')}</th>${activeDefs.map(m => `<th onclick="sortPsBy('${m.id}')" title="${esc(m.tip || '')}">${m.url ? `<a href="${m.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="How ${esc(m.lbl)} is built" style="color:var(--ink);text-decoration:underline;">${m.lbl} ↗</a>` : m.lbl}${arrow(m.id)}</th>`).join('')}</tr>`;
+  const pctQueried = new Set(_psActiveConditions.filter(c => c.mode === 'pct').map(c => c.metric));
+  const tbody = shown.map(r => {
     const tds = activeDefs.map(m => {
       const val = m.fn(r);
-      const pVal = getPsPct(r, m.id);
-      const pTitle = pVal != null ? `${Math.round(pVal)}th %ile leaguewide` : '';
+      const pVal = m.text ? null : getPsPct(r, m.id);
+      const pTitle = pVal != null ? `${psOrdinal(pVal)} percentile in ${SITE.league.short}` : '';
       const pSup = pctQueried.has(m.id) && pVal != null ? `<sup style="font-size:8.5px;color:var(--ink);font-weight:700;margin-left:1px;">${Math.round(pVal)}</sup>` : '';
       const col = m.signed && typeof val === 'string' && (val.startsWith('+') || val.startsWith('-')) ? (val.startsWith('+') ? 'font-weight:700;color:var(--green);' : 'font-weight:700;color:var(--red);') : '';
       return `<td title="${pTitle}" style="${col}">${val}${pSup}</td>`;
     }).join('');
-    return `<tr><td><a href="${href}" style="font-weight:700;color:var(--ink);text-decoration:none;">${esc(r.name)}</a></td><td style="font-weight:700;color:var(--muted);">${esc(r.team)}</td>${tds}</tr>`;
+    // Iowa State's players have a profile page by roster id. Anyone else opens his season
+    // line and shot zones by ESPN id, because names repeat across Division I.
+    const href = r.team === PS_HOME && r.id ? `player.html?id=${encodeURIComponent(r.id)}`
+      : (r.espnId ? `player.html?pid=${encodeURIComponent(r.espnId)}&name=${encodeURIComponent(r.name)}` : '');
+    const name = href
+      ? `<a href="${href}" style="font-weight:700;color:var(--ink);text-decoration:none;">${esc(r.name)}</a>`
+      : `<span style="font-weight:700;color:var(--ink);">${esc(r.name)}</span>`;
+    const team = `<a href="team.html?team=${encodeURIComponent(r.team)}&season=${encodeURIComponent(_psSeason)}" title="${esc(r.teamName)}${r.conf ? ' · ' + esc(r.conf) : ''}" style="font-weight:700;color:var(--muted);text-decoration:none;">${esc(r.team)}</a>`;
+    return `<tr><td>${name}</td><td>${team}</td>${tds}</tr>`;
   }).join('');
-  document.getElementById('psTableContainer').innerHTML = rows.length ? `<table class="ps-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>` : `<div style="color:var(--muted);font-size:12px;padding:12px 0;">No players match your filter or query conditions.</div>`;
+  document.getElementById('psTableContainer').innerHTML = total ? `<table class="ps-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table>` : `<div style="color:var(--muted);font-size:12px;padding:12px 0;">No players match your filter or query conditions.</div>`;
+
+  const count = total > shown.length
+    ? `Showing the first ${shown.length.toLocaleString()} of ${total.toLocaleString()} players in this order. <a href="#" onclick="_psShowAll=true;renderPsPageTable();return false;" style="color:var(--ink);font-weight:700;">Show all</a>`
+    : `${total.toLocaleString()} player${total === 1 ? '' : 's'}.`;
+  document.getElementById('psCountLine').innerHTML = _psRows.length
+    ? `${count} Hover a number for its percentile among the ${_psPctPool.toLocaleString()} ${SITE.league.short} players with at least ${share}% of their team's minutes.`
+    : '';
+  document.getElementById('psFootnote').innerHTML = _psRows.length
+    ? `Games against ${SITE.league.short} teams only. Per-100 numbers are per 100 possessions the player was on the floor for. OREB%, DREB%, STL% and BLK% take a player's share of his team's minutes as his share of the chances. ${esc(SITE.team.school)}'s rows are recounted from its play-by-play, so they follow the Low-Lev (garbage time) switch; other teams' rows are full-season totals.`
+    : '';
 }
+(function buildPsSeasonButtons() {
+  const box = document.getElementById('psSeasonBtns');
+  if (!box) return;
+  box.innerHTML = SITE.seasons.map((s, i) => `<button class="ps-sbtn" data-s="${s}" onclick="setPsSeason('${s}')" style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border:none;cursor:pointer;background:#fff;color:var(--muted);${i ? 'border-left:1px solid var(--border);' : ''}">${s}</button>`).join('');
+})();
 setPsSeason(_psSeason);
 </script>
 <script>
@@ -806,13 +857,106 @@ setPsSeason(_psSeason);
 </script>
 
 <script>
-let _extData = null;
+// ---------------------------------------------------------------- game and streak finder
+// Reads data/league_games_<season>.json (pipeline/build_game_log.py): every Division I
+// team-game and player-game of a season, as arrays. A season's rows are turned into
+// objects once, the first time the finder asks for that season.
+const EXT_MAX_SPANS = 10;       // span lengths searched at once; each is a pass over about 40,000 player lines
+const EXT_SHOWN = 100;
+const _extSeasons = {};         // season -> { teamGames, playerGames, seqs }, or null when its file has no games
+const _extRolling = {};         // 'season|t or p|n' -> every run of n straight games
 const EXT_METRICS = [
   { id: 'pts', lbl: 'PTS' }, { id: 'tov', lbl: 'TOV' }, { id: 'fg2Pct', lbl: '2P%' },
   { id: 'efg', lbl: 'eFG%' }, { id: 'ts', lbl: 'TS%' }, { id: 'reb', lbl: 'REB' },
   { id: 'oreb', lbl: 'OREB' }, { id: 'ast', lbl: 'AST' }, { id: 'stl', lbl: 'STL' },
   { id: 'blk', lbl: 'BLK' }, { id: 'fg3m', lbl: '3PM' }, { id: 'fg3a', lbl: '3PA' }, { id: 'fga', lbl: 'FGA' }
 ];
+const EXT_COUNTS = ['pts', 'tov', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'min'];
+
+// Rebounds and shooting rates from the counts of one game, or of a run of games added up.
+function extRates(x) {
+  x.fg2m = x.fgm - x.fg3m; x.fg2a = x.fga - x.fg3a;
+  x.reb = x.oreb + x.dreb;
+  const shots = x.fga + 0.44 * x.fta;
+  x.fg2Pct = x.fg2a > 0 ? Number((100 * x.fg2m / x.fg2a).toFixed(1)) : null;
+  x.efg = x.fga > 0 ? Number((100 * (x.fgm + 0.5 * x.fg3m) / x.fga).toFixed(1)) : null;
+  x.ts = shots > 0 ? Number((100 * x.pts / (2 * shots)).toFixed(1)) : null;
+  return x;
+}
+
+function extExpand(file) {
+  if (!file || !Array.isArray(file.teamGames) || !file.teamGames.length) return null;
+  const szn = file.season, T = {}, P = {};
+  file.teamFields.forEach((f, i) => { T[f] = i; });
+  file.playerFields.forEach((f, i) => { P[f] = i; });
+  const abbr = file.teams.map(t => t[1]);
+  const record = {};            // team -> [wins, losses] in the file's games
+  file.teamGames.forEach(r => { const rec = record[r[T.team]] || (record[r[T.team]] = [0, 0]); rec[r[T.win] ? 0 : 1] += 1; });
+  const where = ['vs.', '@', 'vs.'];          // home, away, neutral
+  const byGameTeam = {};
+  const teamGames = file.teamGames.map(r => {
+    const g = file.games[r[T.game]], rec = record[r[T.team]];
+    const row = extRates({
+      szn, gid: String(g[0]), date: g[1], tm: abbr[r[T.team]],
+      vs: `${where[r[T.loc]]} ${abbr[r[T.opp]]}${r[T.loc] === 2 ? ' (N)' : ''}`,
+      wl: r[T.win] ? 'W' : 'L', w: rec[0], l: rec[1], min: 0,
+      pts: r[T.pts], fgm: r[T.fgm], fga: r[T.fga], fg3m: r[T.fg3m], fg3a: r[T.fg3a], ftm: r[T.ftm], fta: r[T.fta],
+      oreb: r[T.oreb], dreb: r[T.dreb], ast: r[T.ast], stl: r[T.stl], blk: r[T.blk], tov: r[T.tov]
+    });
+    row.mu = row.tm + ' ' + row.vs;
+    byGameTeam[r[T.game] + '_' + r[T.team]] = row;
+    return row;
+  });
+  const playerGames = file.playerGames.map(r => {
+    const tg = byGameTeam[r[P.game] + '_' + r[P.team]] || {};
+    const who = file.players[r[P.player]];
+    return extRates({
+      szn, gid: tg.gid, date: tg.date, tm: tg.tm, vs: tg.vs, mu: tg.mu, wl: tg.wl, w: tg.w, l: tg.l,
+      pid: who[0], name: who[1], min: r[P.min],
+      pts: r[P.pts], fgm: r[P.fgm], fga: r[P.fga], fg3m: r[P.fg3m], fg3a: r[P.fg3a], ftm: r[P.ftm], fta: r[P.fta],
+      oreb: r[P.oreb], dreb: r[P.dreb], ast: r[P.ast], stl: r[P.stl], blk: r[P.blk], tov: r[P.tov]
+    });
+  });
+  // Each team's and each player's games in date order (the file's order), for runs of games.
+  const inOrder = (rows, keyOf) => { const m = new Map(); rows.forEach(x => { const k = keyOf(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
+  return { teamGames, playerGames, seqs: { t: inOrder(teamGames, x => x.tm), p: inOrder(playerGames, x => x.pid) } };
+}
+
+async function extLoad(szn) {
+  if (szn in _extSeasons) return _extSeasons[szn];
+  const r = await fetch(`data/league_games_${szn}.json?v=` + Date.now()).catch(() => null);
+  const file = (r && r.ok) ? await r.json().catch(() => null) : null;
+  return (_extSeasons[szn] = extExpand(file));
+}
+
+// Every run of n straight games by one team or one player, with the run's counts added up.
+function extRuns(szn, isPlayer, n) {
+  const data = _extSeasons[szn];
+  if (!data) return [];
+  if (n <= 1) return isPlayer ? data.playerGames : data.teamGames;
+  const cacheKey = szn + '|' + (isPlayer ? 'p' : 't') + '|' + n;
+  if (_extRolling[cacheKey]) return _extRolling[cacheKey];
+  const out = [];
+  data.seqs[isPlayer ? 'p' : 't'].forEach(seq => {
+    if (seq.length < n) return;
+    const sum = {};
+    EXT_COUNTS.forEach(k => { sum[k] = 0; });
+    for (let i = 0; i < seq.length; i++) {
+      EXT_COUNTS.forEach(k => { sum[k] += seq[i][k] || 0; });
+      if (i >= n) EXT_COUNTS.forEach(k => { sum[k] -= seq[i - n][k] || 0; });
+      if (i < n - 1) continue;
+      const first = seq[i - n + 1], last = seq[i];
+      const run = extRates({ ...sum });
+      run.szn = last.szn; run.tm = last.tm; run.pid = last.pid; run.name = last.name;
+      run.date = first.date.slice(5) + ' to ' + last.date.slice(5); run.sortDate = last.date;
+      run.mu = `${last.tm} ${n}G: ${first.vs} to ${last.vs}`;
+      run.wl = seq.slice(i - n + 1, i + 1).map(g => g.wl || '').join('');
+      run.w = last.w; run.l = last.l;
+      out.push(run);
+    }
+  });
+  return (_extRolling[cacheKey] = out);
+}
 
 function initExtRules() {
   const wrap = document.getElementById('extRules');
@@ -829,82 +973,48 @@ function initExtRules() {
       </select>
       <input id="extV${i}" type="number" step="0.1" placeholder="val" oninput="runExtQuery()" style="width:52px;border:1px solid var(--border);padding:1px 4px;font-size:11px;">
     </div>`).join('') + `<button type="button" onclick="[0,1,2].forEach(i=>{document.getElementById('extM'+i).value='';document.getElementById('extV'+i).value='';});runExtQuery();" style="font-family:'Oswald',sans-serif;font-size:11px;padding:4px 8px;border:1px solid var(--border);background:#fff;cursor:pointer;">Reset</button>`;
+  const sel = document.getElementById('extSzn');
+  sel.innerHTML = (SITE.seasons.length > 1 ? '<option value="ALL">All seasons</option>' : '')
+    + SITE.seasons.map(s => `<option value="${s}">${s}</option>`).join('');
+  sel.value = SITE.seasons.includes(_psSeason) ? _psSeason : SITE.currentSeason;
 }
 
-async function toggleExtFinder() {
+function toggleExtFinder() {
   const box = document.getElementById('psExtBox');
   if (!box) return;
   const show = box.style.display === 'none';
   box.style.display = show ? 'block' : 'none';
   if (!show) return;
   initExtRules();
-  if (!_extData) {
-    const r = await fetch('data/league_game_extremes.json?v=' + Date.now()).catch(() => null);
-    _extData = (r && r.ok) ? await r.json() : { teamGames: [], playerGames: [] };
-  }
   runExtQuery();
 }
 
-function buildRollingN(arr, keyFn, isPlayer, n) {
-  if (n <= 1) return arr;
-  const cacheKey = (isPlayer ? 'p_' : 't_') + n;
-  if (_extData._cache && _extData._cache[cacheKey]) return _extData._cache[cacheKey];
-  if (!_extData._cache) _extData._cache = {};
-  const byKey = new Map();
-  arr.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(x => {
-    const k = keyFn(x);
-    if (!byKey.has(k)) byKey.set(k, []);
-    byKey.get(k).push(x);
-  });
-  const out = [];
-  byKey.forEach(seq => {
-    for (let i = n - 1; i < seq.length; i++) {
-      const win = seq.slice(i - n + 1, i + 1);
-      const first = win.at(0), last = win.at(-1);
-      const sum = k => win.reduce((acc, g) => acc + (g[k] || 0), 0);
-      const avg = k => Number((win.reduce((acc, g) => acc + (g[k] || 0), 0) / n).toFixed(1));
-      const fg2m = sum('fg2m'), fg2a = sum('fg2a');
-      out.push({
-        szn: last.szn,
-        date: first.date.slice(5) + ' to ' + last.date.slice(5),
-        tm: last.tm,
-        name: isPlayer ? last.name : (last.tm + ' (' + n + 'G)'),
-        mu: isPlayer ? (last.tm + ' ' + n + 'G') : (first.mu + ' ? ' + last.mu),
-        wl: win.map(g => g.wl || '').join(''),
-        pts: sum('pts'), tov: sum('tov'), reb: sum('reb'), oreb: sum('oreb'),
-        ast: sum('ast'), stl: sum('stl'), blk: sum('blk'),
-        fg3m: sum('fg3m'), fg3a: sum('fg3a'), fga: sum('fga'),
-        fg2Pct: fg2a > 0 ? Number(((fg2m / fg2a) * 100).toFixed(1)) : avg('fg2Pct'),
-        efg: avg('efg'),
-        ts: avg('ts'),
-        w: last.w, l: last.l
-      });
-    }
-  });
-  _extData._cache[cacheKey] = out;
-  return out;
-}
-
-function runExtQuery() {
-  if (!_extData) return;
-  const mode = document.getElementById('extMode').value;
+let _extAsk = 0;      // the latest search wins when a season is still downloading
+async function runExtQuery() {
+  const ask = ++_extAsk;
+  const countEl = document.getElementById('psExtCount'), wrap = document.getElementById('extTableWrap');
+  const sznPick = document.getElementById('extSzn').value;
+  const seasons = sznPick === 'ALL' ? SITE.seasons : [sznPick];
+  if (seasons.some(s => !(s in _extSeasons))) countEl.textContent = "Loading the season's games...";
+  await Promise.all(seasons.map(extLoad));
+  if (ask !== _extAsk) return;
+  const have = seasons.filter(s => _extSeasons[s]);
+  if (!have.length) {
+    countEl.textContent = '';
+    wrap.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--muted);">No games on file for ${esc(sznPick === 'ALL' ? 'any season' : sznPick)}.</div>`;
+    return;
+  }
+  const isPlayer = document.getElementById('extMode').value === 'player';
   const minN = Math.max(1, parseInt(document.getElementById('extSpanMin')?.value || '1', 10) || 1);
   const rawMax = document.getElementById('extSpanMax')?.value;
-  const szn = document.getElementById('extSzn').value;
+  const askedMax = rawMax === '' ? minN : Math.max(minN, parseInt(rawMax, 10) || minN);
+  const maxN = Math.min(askedMax, minN + EXT_MAX_SPANS - 1);
   const qTxt = (document.getElementById('extTeam').value || '').trim().toLowerCase();
   const wl = document.getElementById('extWl').value;
   const sKey = document.getElementById('extSortKey').value;
   const sDir = document.getElementById('extSortDir').value;
-  const isPlayer = mode === 'player';
-  const rawPool = isPlayer ? (_extData.playerGames || []) : (_extData.teamGames || []);
-  const keyFn = x => x.szn + '_' + (isPlayer ? x.pid : x.tm);
-  const maxSeqLen = rawMax === '' ? 55 : Math.max(minN, parseInt(rawMax, 10) || minN);
   let pool = [];
-  for (let n = minN; n <= maxSeqLen; n++) {
-    const chunk = buildRollingN(rawPool, keyFn, isPlayer, n);
-    if (!chunk.length) break;
-    pool = pool.concat(chunk);
-  }
+  have.forEach(szn => { for (let n = minN; n <= maxN; n++) pool = pool.concat(extRuns(szn, isPlayer, n)); });
 
   const rules = [0, 1, 2].map(i => ({
     m: document.getElementById('extM' + i)?.value || '',
@@ -913,10 +1023,11 @@ function runExtQuery() {
   })).filter(r => r.m && r.v !== '' && !Number.isNaN(Number(r.v)));
 
   const hits = pool.filter(r => {
-    if (szn !== 'ALL' && r.szn !== szn) return false;
-    if (wl !== 'ALL' && !String(r.wl || '').includes(wl)) return false;
+    // In a run of games, "wins only" means every game of the run.
+    if (wl !== 'ALL' && !(r.wl && String(r.wl).split('').every(c => c === wl))) return false;
     if (qTxt && !(String(r.tm || '').toLowerCase().includes(qTxt) || String(r.name || '').toLowerCase().includes(qTxt) || String(r.mu || '').toLowerCase().includes(qTxt))) return false;
     for (const rl of rules) {
+      if (r[rl.m] == null) return false;
       const val = Number(r[rl.m]);
       if (Number.isNaN(val)) return false;
       if (rl.op === '>=' && val < Number(rl.v)) return false;
@@ -924,37 +1035,53 @@ function runExtQuery() {
     }
     return true;
   }).sort((a, b) => {
-    if (sKey === 'date') return sDir === 'asc' ? String(a.date).localeCompare(String(b.date)) : String(b.date).localeCompare(String(a.date));
-    const va = Number(a[sKey] ?? -999), vb = Number(b[sKey] ?? -999);
+    if (sKey === 'date') {
+      const da = String(a.sortDate || a.date), db = String(b.sortDate || b.date);
+      return sDir === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
+    }
+    const va = a[sKey], vb = b[sKey];
+    if (va == null || vb == null) return (va == null) - (vb == null);
     return sDir === 'asc' ? (va - vb) : (vb - va);
   });
 
-  document.getElementById('psExtCount').textContent = hits.length.toLocaleString() + ' matching records (showing top ' + Math.min(100, hits.length) + ')';
-  const isPl = mode === 'player';
-  const rows = hits.slice(0, 100).map((r, i) => `
-    <tr style="background:${r.tm === 'ISU' ? '#FEF9C3' : (i % 2 ? '#fafafa' : '#fff')};border-bottom:1px solid var(--border);font-size:11.5px;">
-      <td style="padding:4px 6px;">${i + 1}</td>
-      <td style="padding:4px 6px;">${r.szn}</td>
-      <td style="padding:4px 6px;">${r.date}</td>
-      <td style="padding:4px 6px;font-weight:700;">${isPl ? (r.name + ' (' + r.tm + ')') : r.tm}</td>
-      <td style="padding:4px 6px;">${r.mu || ''}</td>
-      <td style="padding:4px 6px;text-align:right;font-weight:700;">${r.pts}</td>
-      <td style="padding:4px 6px;text-align:right;">${isPl ? r.reb : r.oreb}</td>
-      <td style="padding:4px 6px;text-align:right;">${r.ast}</td>
-      <td style="padding:4px 6px;text-align:right;font-weight:700;">${r.tov}</td>
-      <td style="padding:4px 6px;text-align:right;">${isPl ? (r.ts + '%') : (r.fg2Pct + '%')}</td>
-      <td style="padding:4px 6px;text-align:right;">${isPl ? (r.fg3m + '-' + r.fg3a) : (r.efg + '%')}</td>
-      <td style="padding:4px 6px;text-align:right;">${r.w != null ? (r.w + '-' + r.l) : '?'}</td>
-    </tr>`).join('');
+  const spanNote = askedMax > maxN ? ` Spans ${minN} to ${maxN} searched (${EXT_MAX_SPANS} lengths at a time).` : '';
+  countEl.textContent = `${hits.length.toLocaleString()} matching ${isPlayer ? 'player' : 'team'} ${maxN > 1 ? 'runs' : 'games'}, top ${Math.min(EXT_SHOWN, hits.length)} shown. Games against ${SITE.league.short} teams.${spanNote}`;
 
-  document.getElementById('extTableWrap').innerHTML = `<table style="width:100%;border-collapse:collapse;font-family:'Lora',serif;">
+  // The fixed columns, then one for anything sorted or filtered on that they do not show.
+  const pctCell = v => v == null ? '—' : Number(v).toFixed(1) + '%';
+  const cols = isPlayer
+    ? [['MIN', r => r.min], ['PTS', r => r.pts, true], ['REB', r => r.reb], ['AST', r => r.ast], ['TOV', r => r.tov], ['TS%', r => pctCell(r.ts)], ['3PM-A', r => r.fg3m + '-' + r.fg3a]]
+    : [['PTS', r => r.pts, true], ['OREB', r => r.oreb], ['AST', r => r.ast], ['TOV', r => r.tov], ['2P%', r => pctCell(r.fg2Pct)], ['eFG%', r => pctCell(r.efg)]];
+  const covered = new Set(isPlayer ? ['pts', 'reb', 'ast', 'tov', 'ts', 'fg3m', 'fg3a', 'date'] : ['pts', 'oreb', 'ast', 'tov', 'fg2Pct', 'efg', 'date']);
+  [sKey, ...rules.map(r => r.m)].forEach(id => {
+    if (covered.has(id)) return;
+    covered.add(id);
+    const def = EXT_METRICS.find(m => m.id === id);
+    if (def) cols.push([def.lbl, r => (/Pct|efg|ts/.test(id) ? pctCell(r[id]) : r[id]), true]);
+  });
+  const td = 'padding:4px 6px;';
+  const rows = hits.slice(0, EXT_SHOWN).map((r, i) => {
+    const team = `<a href="team.html?team=${encodeURIComponent(r.tm)}&season=${encodeURIComponent(r.szn)}" style="color:inherit;text-decoration:none;">${esc(r.tm)}</a>`;
+    const who = isPlayer
+      ? `<a href="player.html?pid=${encodeURIComponent(r.pid)}&name=${encodeURIComponent(r.name)}" style="color:inherit;text-decoration:none;">${esc(r.name)}</a> (${team})`
+      : team;
+    return `<tr style="background:${r.tm === PS_HOME ? '#FEF9C3' : (i % 2 ? '#fafafa' : '#fff')};border-bottom:1px solid var(--border);font-size:11.5px;">
+      <td style="${td}">${i + 1}</td>
+      <td style="${td}">${esc(r.szn)}</td>
+      <td style="${td}white-space:nowrap;">${esc(r.date)}</td>
+      <td style="${td}font-weight:700;">${who}</td>
+      <td style="${td}">${esc(r.mu || '')} <span style="color:var(--muted);">${esc(r.wl || '')}</span></td>
+      ${cols.map(c => `<td style="${td}text-align:right;${c[2] ? 'font-weight:700;' : ''}">${c[1](r) ?? '—'}</td>`).join('')}
+      <td style="${td}text-align:right;">${r.w != null ? (r.w + '-' + r.l) : '—'}</td>
+    </tr>`;
+  }).join('');
+  const th = 'padding:4px 6px;';
+  wrap.innerHTML = `<table style="width:100%;border-collapse:collapse;font-family:'Lora',serif;">
     <thead><tr style="background:#f1f5f9;font-family:'Oswald',sans-serif;font-size:10.5px;border-bottom:1.5px solid #000;">
-      <th style="padding:4px 6px;text-align:left;">#</th><th style="padding:4px 6px;text-align:left;">Season</th><th style="padding:4px 6px;text-align:left;">Date</th>
-      <th style="padding:4px 6px;text-align:left;">${isPl ? 'Player' : 'Team'}</th><th style="padding:4px 6px;text-align:left;">Matchup</th>
-      <th style="padding:4px 6px;text-align:right;">PTS</th><th style="padding:4px 6px;text-align:right;">${isPl ? 'REB' : 'OREB'}</th>
-      <th style="padding:4px 6px;text-align:right;">AST</th><th style="padding:4px 6px;text-align:right;">TOV</th>
-      <th style="padding:4px 6px;text-align:right;">${isPl ? 'TS%' : '2P%'}</th><th style="padding:4px 6px;text-align:right;">${isPl ? '3PM-A' : 'eFG%'}</th>
-      <th style="padding:4px 6px;text-align:right;">Szn W-L</th>
+      <th style="${th}text-align:left;">#</th><th style="${th}text-align:left;">Season</th><th style="${th}text-align:left;">Date</th>
+      <th style="${th}text-align:left;">${isPlayer ? 'Player' : 'Team'}</th><th style="${th}text-align:left;">Matchup</th>
+      ${cols.map(c => `<th style="${th}text-align:right;">${c[0]}</th>`).join('')}
+      <th style="${th}text-align:right;" title="Season record in games against ${SITE.league.short} teams">W-L</th>
     </tr></thead><tbody>${rows}</tbody></table>`;
 }
 </script>

@@ -4,20 +4,27 @@ In-season team analysis and roster-building site for Iowa State men's basketball
 
 The page designs come from Capitanesverse, the site built for the Mexico City Capitanes
 (`nilehoops/capitanesverse`). This repo starts from those pages with the G League data and
-pipeline left behind. The pages load, carry Iowa State branding, and wait for college data.
+pipeline left behind, and its own pipeline fills them from ESPN's play-by-play: Iowa State's games
+possession by possession, and season tables for all 365 Division I teams. The in-season pages are
+live. The transfer portal pages are waiting for the portal pool.
 
 ## Layout
 
 | Folder | What it holds |
 |---|---|
 | `site/` | The website. This folder is what gets deployed. |
-| `site/data/` | JSON the pages read. Empty placeholders until the pipeline writes real files. |
+| `site/data/` | JSON the pages read. The pipeline writes the 2026-27 files; the rest are placeholders. |
 | `site/js/site-config.js` | Team name, ids, seasons, repo and feature switches. |
 | `site/css/theme.css` | Cardinal, gold and ink colours. |
-| `pipeline/` | Python that builds `site/data/`. Not written yet. |
+| `site/js/zone-chart.js`, `site/css/zone-chart.css` | The shot zone map four pages share: colours, numbers, key and hover details. |
+| `pipeline/` | Python that builds `site/data/`. See `pipeline/README.md`. |
 | `docs/data_shapes.md` | The structure each page expects from each data file. |
 | `docs/port_notes.md` | What changed from Capitanesverse and what is still G League-shaped. |
 | `tools/check_pages.mjs` | Loads every page and reports script errors and missing files. |
+| `tools/check_zone_charts.mjs` | Checks that no number on a shot zone map is clipped, overlapping or outside its zone. |
+| `tools/check_data.py` | Holds the built data files against each other. |
+| `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
+| `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
 
 ## Run it locally
 
@@ -26,6 +33,28 @@ python -m http.server 8000 --directory site
 ```
 
 Then open http://localhost:8000/inseason.html.
+
+To look at a page without a server, or to send one page to someone, make a single-file copy:
+
+```
+python tools/make_preview.py inseason.html index.html shotcharts.html --out preview
+```
+
+Each copy has its scripts and styles pasted in, carries the data files its page reads, and opens
+with a double click. Fonts, charts and player photos still load from the internet. A copy of the
+team or player stats page holds every Division I team, so it runs to about 10 MB.
+
+## Refreshing the data
+
+```
+pip install -r pipeline/requirements.txt
+python -m pipeline.run_all
+```
+
+This downloads the current season from hoopR's public copy of ESPN's feed and rebuilds the files
+in `site/data/`, in about a minute. hoopR refreshes its copy each morning, so a game shows up the
+day after it is played. See `pipeline/README.md` for what is built and how it is checked. Nothing
+runs on a schedule yet.
 
 ## Pages
 
@@ -36,10 +65,10 @@ Then open http://localhost:8000/inseason.html.
 | `boxscore.html` | Advanced box score |
 | `report.html` | Single-game report, printable |
 | `shotcharts.html` | Team and player shot charts |
-| `team.html` | Team scouting profile |
-| `playerstats.html` | League-wide and Iowa State player stats |
+| `team.html` | Scouting profile for any Division I team (`team.html?team=KU`) |
+| `playerstats.html` | Player stats for Iowa State or all of Division I, and a game and streak finder |
 | `index.html` | Offseason board: rankings, mock roster builder, team trait comparison |
-| `player.html` | Player page |
+| `player.html` | Player page: an Iowa State profile, or any Division I player's season (`player.html?pid=<ESPN id>`) |
 | `compare.html` | Player comparison |
 | `rankings.html` | Full rankings table |
 | `blindrank.html` | Blind ranking tool for staff |
@@ -47,9 +76,8 @@ Then open http://localhost:8000/inseason.html.
 
 ## Data status
 
-`site/data/status.json` says whether the data is still placeholder. While it is, every page
-shows a small "No data loaded yet" note. The pipeline sets `placeholder` to false and records
-its last run time.
+`site/data/status.json` says what the data covers. Every page shows a small note with the last
+game included and the parts that are not built yet. The pipeline rewrites it on every run.
 
 ## Switched off for now
 
@@ -58,13 +86,20 @@ its last run time.
 - **Staff notes through Giscus.** Giscus needs a public repo. `SITE.staffNotes.giscus` is false.
 - **Live pulls from stats.nba.com.** There is no college equivalent. Pages read the data files only.
 
-## Checking the pages
+## Checking the pages and the data
 
 ```
+python tools/check_data.py
+
 cd tools
 npm install puppeteer-core
 python -m http.server 8000 --directory ../site &
 node check_pages.mjs http://127.0.0.1:8000
+node check_zone_charts.mjs http://127.0.0.1:8000
 ```
 
-It needs Chrome installed. Set `CHROME_PATH` if Chrome is not in the usual place.
+The first holds the data files against each other and against the box scores. The second loads
+every page and reports script errors. The third loads the four pages with a shot zone map at
+several window sizes and reports any number that is clipped, sits on another or leaves its zone;
+add `--stress` to try the longest numbers a zone can show. The last two need Chrome installed.
+Set `CHROME_PATH` if Chrome is not in the usual place.

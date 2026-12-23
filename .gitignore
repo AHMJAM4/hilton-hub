@@ -12,3 +12,6 @@ __pycache__/
 # Page-check output and Node packages for tools/
 tools/node_modules/
 tools/shots/
+
+# Single-file page copies made by tools/make_preview.py
+preview/

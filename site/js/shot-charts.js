@@ -59,8 +59,8 @@ function buildQuickSplitInsights(shots, fts, tovs, poss, isTeam) {
 
   evalPair('Home', x => x.loc === 'Home', 'Away', x => x.loc === 'Away');
   evalPair('Wins', x => x.wl === 'W', 'Losses', x => x.wl === 'L');
-  evalPair('Reg Season', x => x.st === 'Regular Season', 'Showcase', x => x.st === 'Showcase');
-  evalPair('1st Half', x => x.p <= 2, '2nd Half', x => x.p >= 3 && x.p <= 4);
+  evalPair('Non-Conference', x => x.st === 'Non-Conference', 'Conference', x => x.st === 'Conference');
+  evalPair('1st Half', x => SITE.periods.matches('H1', x.p), '2nd Half', x => SITE.periods.matches('H2', x.p));
 
   if (!bullets.length) return '';
   return `
@@ -75,7 +75,7 @@ function buildQuickSplitInsights(shots, fts, tovs, poss, isTeam) {
 function buildShotTypeTableHtml(shots) {
   const buckets = [
     { name: 'Rim / Layups / Dunks', fn: s => /(layup|dunk|tip|alley)/i.test(s.sub || '') },
-    { name: 'Catch & Shoot Jumpers', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
+    { name: 'Jumpers (no dribble tag)', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
     { name: 'Pullup / Step-Back', fn: s => /(pullup|step back|fadeaway)/i.test(s.sub || '') },
     { name: 'Floaters / Hooks / Post', fn: s => /(floating|hook|bank|turnaround)/i.test(s.sub || '') },
   ];
@@ -99,8 +99,8 @@ function buildShotTypeTableHtml(shots) {
 
   return `
     <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);">
-      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:11px;color:var(--ink);margin-bottom:3px;">SHOT TYPE BREAKDOWN</div>
-      <table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <div style="font-family:'Oswald',sans-serif;font-weight:700;font-size:12px;color:var(--ink);margin-bottom:3px;">SHOT TYPE BREAKDOWN</div>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
         <thead>
           <tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;">
             <th style="padding:2px 4px;text-align:left;border-bottom:1px solid var(--border);">Shot Type</th>
@@ -137,13 +137,16 @@ function buildPlayerInsights(pid, playerName, playerShots, allOffShots, allOffFt
     const thrSh = (fS.filter(s => s.val === 3).length / fga) * 100;
     return {
       poss: fP.length,
-      pts75: (pts / fP.length) * 75,
+      pts100: (pts / fP.length) * 100,
       efg: fS.length ? ((fgm + 0.5 * fg3m) / fS.length) * 100 : 0,
       rimSh,
       thrSh
     };
   };
 
+  // A scoring swing worth a note: 3.5 points per 75 possessions, held at the
+  // same size on the per-100 scale the page now prints (about 4.7).
+  const PTS_SWING = 3.5 * 100 / 75;
   const efgSwings = [];
   const ptsSwings = [];
   const dietSwings = [];
@@ -156,12 +159,12 @@ function buildPlayerInsights(pid, playerName, playerShots, allOffShots, allOffFt
 
     const name = getCleanLastName(mate.name);
     const efgD = w.efg - wo.efg;
-    const ptsD = w.pts75 - wo.pts75;
+    const ptsD = w.pts100 - wo.pts100;
     const rimD = w.rimSh - wo.rimSh;
     const thrD = w.thrSh - wo.thrSh;
 
     if (Math.abs(efgD) >= 5.0) efgSwings.push({ name, poss: w.poss, val: w.efg, d: efgD });
-    if (Math.abs(ptsD) >= 3.5) ptsSwings.push({ name, poss: w.poss, val: w.pts75, d: ptsD });
+    if (Math.abs(ptsD) >= PTS_SWING) ptsSwings.push({ name, poss: w.poss, val: w.pts100, d: ptsD });
     if (Math.abs(rimD) >= 8.0) dietSwings.push({ name, poss: w.poss, zone: 'Rim', val: w.rimSh, d: rimD });
     if (Math.abs(thrD) >= 8.0) dietSwings.push({ name, poss: w.poss, zone: '3PT', val: w.thrSh, d: thrD });
   });
@@ -173,7 +176,7 @@ function buildPlayerInsights(pid, playerName, playerShots, allOffShots, allOffFt
 
   ptsSwings.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 2).forEach(x => {
     const col = x.d > 0 ? 'var(--green)' : 'var(--red)';
-    bullets.push(`<span style="color:${col};font-weight:700;">SCORING VOLUME WITH ${x.name.toUpperCase()}:</span> Averages <b>${x.val.toFixed(1)} PTS/75</b> (<b>${x.d >= 0 ? '+' : ''}${x.d.toFixed(1)}</b> vs. off).`);
+    bullets.push(`<span style="color:${col};font-weight:700;">SCORING VOLUME WITH ${x.name.toUpperCase()}:</span> Averages <b>${x.val.toFixed(1)} PTS/100</b> (<b>${x.d >= 0 ? '+' : ''}${x.d.toFixed(1)}</b> vs. off).`);
   });
 
   dietSwings.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 1).forEach(x => {
@@ -252,12 +255,12 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
 
     return {
       poss: possCnt,
-      pts75: (pts / possCnt) * 75,
-      reb75: (reb / possCnt) * 75,
-      ast75: (ast / possCnt) * 75,
-      tov75: (fT.length / possCnt) * 75,
-      stl75: (stl / possCnt) * 75,
-      blk75: (blk / possCnt) * 75,
+      pts100: (pts / possCnt) * 100,
+      reb100: (reb / possCnt) * 100,
+      ast100: (ast / possCnt) * 100,
+      tov100: (fT.length / possCnt) * 100,
+      stl100: (stl / possCnt) * 100,
+      blk100: (blk / possCnt) * 100,
       usg,
       efg: fga ? ((fgm + 0.5 * fg3m) / fga) * 100 : 0,
       ts: tsDenom > 0 ? (pts / tsDenom) * 100 : 0,
@@ -270,11 +273,13 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
   const base = calcStats('all', null);
   if (!base) return '';
 
-  const fmtCell = (val, baseVal, dec, suffix, invert = false, bold = false) => {
+  // The with-or-without gap that colours a per-100 cell: half a point per 75
+  // possessions, held at the same size on the per-100 scale.
+  const RATE_SWING = 0.5 * 100 / 75;
+  const fmtCell = (val, baseVal, dec, suffix, invert = false, bold = false, thresh = dec === 0 ? 3.0 : 0.5) => {
     const vStr = `${val.toFixed(dec)}${suffix}`;
     if (baseVal == null) return bold ? `<b>${vStr}</b>` : vStr;
     const d = val - baseVal;
-    const thresh = dec === 0 ? 3.0 : 0.5;
     const good = invert ? d <= -thresh : d >= thresh;
     const bad = invert ? d >= thresh : d <= -thresh;
     const col = good ? 'var(--green)' : (bad ? 'var(--red)' : 'var(--dim)');
@@ -288,12 +293,12 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
     return `<tr style="${bg}">
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);font-weight:700;white-space:nowrap;">${label}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;color:var(--muted);">${st.poss}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.pts75, w?.pts75, 1, '', false, true)}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.reb75, w?.reb75, 1, '')}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.ast75, w?.ast75, 1, '')}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.tov75, w?.tov75, 1, '', true)}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.stl75, w?.stl75, 1, '')}</td>
-      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.blk75, w?.blk75, 1, '')}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.pts100, w?.pts100, 1, '', false, true, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.reb100, w?.reb100, 1, '', false, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.ast100, w?.ast100, 1, '', false, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.tov100, w?.tov100, 1, '', true, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.stl100, w?.stl100, 1, '', false, false, RATE_SWING)}</td>
+      <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.blk100, w?.blk100, 1, '', false, false, RATE_SWING)}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.usg, w?.usg, 1, '%')}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.efg, w?.efg, 1, '%', false, true)}</td>
       <td style="padding:3px 4px;border-bottom:1px solid var(--border);text-align:right;">${fmtCell(st.astdPct, w?.astdPct, 0, '%')}</td>
@@ -318,7 +323,7 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
 
   return `
     <div class="sc-card" style="grid-column:1 / -1;">
-      <div class="sc-card-title" style="font-size:13px;">Teammate Synergy &amp; Per-75 Production — ${playerName}</div>
+      <div class="sc-card-title" style="font-size:13px;">Teammate Synergy &amp; Per-100 Production — ${playerName}</div>
       <div class="sc-card-sub">Every column shows WITH teammate value + (WITH minus WITHOUT teammate diff)</div>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:10px;">
@@ -326,12 +331,12 @@ function buildTeammateSynergyCard(pid, playerName, allOffShots, allOffFts, allOf
             <tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;">
               <th style="padding:3px 5px;text-align:left;border-bottom:1px solid var(--border);">Lineup Context</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">Poss</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">PTS/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">REB/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">AST/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">TOV/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">STL/75</th>
-              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">BLK/75</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">PTS/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">REB/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">AST/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">TOV/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">STL/100</th>
+              <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">BLK/100</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">USG%</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">eFG% (vs Off)</th>
               <th style="padding:3px 5px;text-align:right;border-bottom:1px solid var(--border);">%Ast'd</th>
@@ -481,7 +486,7 @@ function buildGameMenu() {
   const rows = games.map(g => {
     const isInc = _incGames.has(g.id);
     const isExc = _excGames.has(g.id);
-    const bsLink = `<a href="boxscore.html?game=${encodeURIComponent(g.id)}&season=${encodeURIComponent(typeof currentSeason !== 'undefined' ? currentSeason : '2025-26')}" onclick="event.stopPropagation()" style="margin-left:auto;color:var(--accent);font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;padding:1px 5px;border:1px solid #444;">Box ?</a>`;
+    const bsLink = `<a href="boxscore.html?game=${encodeURIComponent(g.id)}&season=${encodeURIComponent(typeof currentSeason !== 'undefined' ? currentSeason : SITE.currentSeason)}" onclick="event.stopPropagation()" style="margin-left:auto;color:var(--accent);font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;padding:1px 5px;border:1px solid #444;">Box ?</a>`;
       return `<div class="sc-game-row" style="display:flex;align-items:center;gap:6px;">
       <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${isExc ? 'var(--muted);text-decoration:line-through' : 'var(--text)'};" title="${g.label}">${g.label}</span>
       <div style="display:flex;gap:3px;flex-shrink:0;">
@@ -526,7 +531,7 @@ function buildPlayerExtraCards(pid, playerName, playerShots, allOffShots, allOff
 
   const buckets = [
     { name: 'Rim / Layups / Dunks', fn: s => /(layup|dunk|tip|alley)/i.test(s.sub || '') },
-    { name: 'Catch & Shoot Jumpers', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
+    { name: 'Jumpers (no dribble tag)', fn: s => /jump/i.test(s.sub || '') && !/pullup|step back|turnaround|fadeaway/i.test(s.sub || '') },
     { name: 'Pullup / Step-Back', fn: s => /(pullup|step back|fadeaway)/i.test(s.sub || '') },
     { name: 'Floaters / Hooks / Post', fn: s => /(floating|hook|bank|turnaround)/i.test(s.sub || '') },
   ];
@@ -702,24 +707,13 @@ const _offSet = new Set();
 
 const SILHOUETTE_SVG = `<svg viewBox="0 0 44 44"><circle cx="22" cy="16" r="8" fill="#CBD5E1"/><path d="M8 40c0-8 6-13 14-13s14 5 14 13" fill="#CBD5E1"/></svg>`;
 
+// One rule for every page and for the Division I benchmarks: see SITE.shotZone.
 function classifyCbbZone(s) {
-  const { x, y, dist, val } = s;
-  if (dist <= 4) return 'Restricted Area';
-  if (val === 2 && Math.abs(x) <= 80 && y <= 142.5) return 'Paint (Non-RA)';
-  if (val === 2) {
-    if (x < -75 && y <= 115) return 'Left Baseline Mid';
-    if (x > 75 && y <= 115) return 'Right Baseline Mid';
-    if (x < -55) return 'Left Elbow / Wing Mid';
-    if (x > 55) return 'Right Elbow / Wing Mid';
-    return 'Top of Key Mid';
-  }
-  if (y <= 92.5 && x <= -220) return 'Left Corner 3';
-  if (y <= 92.5 && x >= 220) return 'Right Corner 3';
-  if (x < -85) return 'Left Wing 3';
-  if (x > 85) return 'Right Wing 3';
-  return 'Top of Key 3';
+  return SITE.shotZone(s);
 }
 
+// Fallback values from the source site's league (G League). The pipeline's
+// Division I numbers replace them when the shot data loads.
 const LG_ZONE_BENCH = {
   'Restricted Area': 0.655, 'Paint (Non-RA)': 0.435,
   'Left Baseline Mid': 0.405, 'Right Baseline Mid': 0.405,
@@ -729,18 +723,20 @@ const LG_ZONE_BENCH = {
 };
 
 const ZONE_SHAPES = {
-  'Left Corner 3':         { d: 'M -250 -47.5 L -220 -47.5 L -220 92.5 L -250 92.5 Z', lx: -235, ly: 25 },
-  'Right Corner 3':        { d: 'M 220 -47.5 L 250 -47.5 L 250 92.5 L 220 92.5 Z',   lx: 235,  ly: 25 },
-  'Left Wing 3':           { d: 'M -250 92.5 L -220 92.5 A 237.5 237.5 0 0 0 -85 221.5 L -165 422.5 L -250 422.5 Z', lx: -175, ly: 225 },
-  'Top of Key 3':          { d: 'M -85 221.5 A 237.5 237.5 0 0 0 85 221.5 L 165 422.5 L -165 422.5 Z',               lx: 0,    ly: 295 },
-  'Right Wing 3':          { d: 'M 85 221.5 A 237.5 237.5 0 0 0 220 92.5 L 250 92.5 L 250 422.5 L 165 422.5 Z',    lx: 175,  ly: 225 },
-  'Left Baseline Mid':     { d: 'M -220 -47.5 L -80 -47.5 L -80 92.5 L -220 92.5 Z',  lx: -150, ly: 25 },
-  'Right Baseline Mid':    { d: 'M 80 -47.5 L 220 -47.5 L 220 92.5 L 80 92.5 Z',     lx: 150,  ly: 25 },
-  'Left Elbow / Wing Mid': { d: 'M -220 92.5 L -80 92.5 L -80 142.5 L -50 142.5 L -85 221.5 A 237.5 237.5 0 0 1 -220 92.5 Z', lx: -135, ly: 145 },
-  'Top of Key Mid':        { d: 'M -50 142.5 L 50 142.5 L 85 221.5 A 237.5 237.5 0 0 1 -85 221.5 Z', lx: 0, ly: 185 },
-  'Right Elbow / Wing Mid':{ d: 'M 50 142.5 L 80 142.5 L 80 92.5 L 220 92.5 A 237.5 237.5 0 0 1 85 221.5 Z', lx: 135, ly: 145 },
-  'Paint (Non-RA)':        { d: 'M -80 -47.5 L 80 -47.5 L 80 142.5 L -80 142.5 Z',    lx: 0,    ly: 95 },
-  'Restricted Area':       { d: 'M -40 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 1 -40 0 Z', lx: 0,   ly: 12 },
+// lx, ly: where the zone's numbers are centred. A corner is too narrow to hold
+// them, so its label sits on the sideline (edge) with half of it in the margin.
+  'Left Corner 3':         { d: 'M -250 -47.5 L -220 -47.5 L -220 92.5 L -250 92.5 Z', edge: 'left',  ly: 22.5 },
+  'Right Corner 3':        { d: 'M 220 -47.5 L 250 -47.5 L 250 92.5 L 220 92.5 Z',   edge: 'right', ly: 22.5 },
+  'Left Wing 3':           { d: 'M -250 92.5 L -220 92.5 A 237.5 237.5 0 0 0 -85 221.5 L -165 422.5 L -250 422.5 Z', lx: -185, ly: 290 },
+  'Top of Key 3':          { d: 'M -85 221.5 A 237.5 237.5 0 0 0 85 221.5 L 165 422.5 L -165 422.5 Z',               lx: 0,    ly: 328 },
+  'Right Wing 3':          { d: 'M 85 221.5 A 237.5 237.5 0 0 0 220 92.5 L 250 92.5 L 250 422.5 L 165 422.5 Z',    lx: 185,  ly: 290 },
+  'Left Baseline Mid':     { d: 'M -220 -47.5 L -80 -47.5 L -80 92.5 L -220 92.5 Z',  lx: -150, ly: 22.5 },
+  'Right Baseline Mid':    { d: 'M 80 -47.5 L 220 -47.5 L 220 92.5 L 80 92.5 Z',     lx: 150,  ly: 22.5 },
+  'Left Elbow / Wing Mid': { d: 'M -220 92.5 L -80 92.5 L -80 142.5 L -50 142.5 L -85 221.5 A 237.5 237.5 0 0 1 -220 92.5 Z', lx: -140, ly: 142 },
+  'Top of Key Mid':        { d: 'M -50 142.5 L 50 142.5 L 85 221.5 A 237.5 237.5 0 0 1 -85 221.5 Z', lx: 0, ly: 180 },
+  'Right Elbow / Wing Mid':{ d: 'M 50 142.5 L 80 142.5 L 80 92.5 L 220 92.5 A 237.5 237.5 0 0 1 85 221.5 Z', lx: 140, ly: 142 },
+  'Paint (Non-RA)':        { d: 'M -80 -47.5 L 80 -47.5 L 80 142.5 L -80 142.5 Z',    lx: 0,    ly: 112 },
+  'Restricted Area':       { d: 'M -40 -47.5 L 40 -47.5 L 40 0 A 40 40 0 0 1 -40 0 Z', lx: 0,   ly: -26.5 },
 };
 
 function computeTeamBenchmarks(shots, side) {
@@ -765,7 +761,7 @@ async function loadShotSeason() {
     window._seasonUrlApplied = true;
     _sznEl.value = _reqSzn;
   }
-  const season = _sznEl?.value || '2025-26';
+  const season = _sznEl?.value || SITE.currentSeason;
   const grid = document.getElementById('scGrid');
   grid.innerHTML = `<div style="color:var(--muted);font-size:12px;">Loading ${season} shot data...</div>`;
 
@@ -776,6 +772,8 @@ async function loadShotSeason() {
     ]);
     if (!sResp.ok) throw new Error(`HTTP ${sResp.status}`);
     _shotData = await sResp.json();
+    // League zone benchmarks come with the data; the table above is only the fallback.
+    if (_shotData && _shotData.zoneBench) Object.assign(LG_ZONE_BENCH, _shotData.zoneBench);
 
     _teamOffBench = computeTeamBenchmarks(_shotData.shots || [], 'off');
     _teamDefBench = computeTeamBenchmarks(_shotData.shots || [], 'def');
@@ -843,41 +841,12 @@ async function loadShotSeason() {
         });
       }
     }
+    // A link from the in-season splits panel asks for one opponent tier. The
+    // pipeline files every opponent under a tier (pipeline/ratings.py).
     const _reqTier = _urlParams.get('oppTier');
-    if (_reqTier && ['vs_elite', 'vs_mid', 'vs_weak'].includes(_reqTier) && !window._oppTierApplied) {
+    if (_reqTier && !window._oppTierApplied) {
       window._oppTierApplied = true;
-      const mPrev = String(season).match(/^(\d{4})-(\d{2})$/);
-      const prevSeason = mPrev ? ((Number(mPrev) - 1) + '-' + String(Number(mPrev)).slice(-2)) : null;
-      const [liteLive, litePrev] = await Promise.all([
-        fetch(`data/league_lite_shots_${season}.json?v=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null),
-        prevSeason ? fetch(`data/league_lite_shots_${prevSeason}.json?v=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
-      ]);
-      const prevNetByAb = {};
-      (litePrev?.teams || []).forEach(t => { if (t.abbrev) prevNetByAb[String(t.abbrev).toUpperCase()] = Number(t.netRtg || 0); });
-      const netByAb = {};
-      (liteLive?.teams || []).forEach(t => {
-        if (!t.abbrev) return;
-        const ab = String(t.abbrev).toUpperCase();
-        const currNet = Number(t.netRtg || 0);
-        const gp = Number(t.gp || t.games || 0);
-        if (ab in prevNetByAb && gp > 0 && gp < 15) {
-          const w = gp / 15;
-          netByAb[ab] = w * currNet + (1 - w) * prevNetByAb[ab];
-        } else if (ab in prevNetByAb && gp === 0) {
-          netByAb[ab] = prevNetByAb[ab];
-        } else {
-          netByAb[ab] = currNet;
-        }
-      });
-      (_shotData.games || []).forEach(g => {
-        const lbl = String(g.label || '');
-        const mOpp = lbl.match(/\b(?:vs\.?|@)\s*([A-Z]{2,4})\b/i);
-        const words = lbl.replace(/\([WL]\)\s*$/i, '').trim().split(/[^A-Za-z]+/).filter(Boolean);
-        const ab = String(g.opp || (mOpp ? mOpp : '') || words.at(-1) || '').toUpperCase();
-        const oNet = netByAb[ab] ?? 0;
-        const tier = oNet >= 2.0 ? 'vs_elite' : (oNet <= -2.0 ? 'vs_weak' : 'vs_mid');
-        if (tier === _reqTier) _incGames.add(g.id);
-      });
+      (_shotData.games || []).forEach(g => { if (g.oppTier === _reqTier) _incGames.add(g.id); });
     }
 
     buildGameMenu();
@@ -970,22 +939,6 @@ function onShooterSelect() {
   buildRosterStrip();
   renderShotPage();
 }
-function getZoneFill(fgPct, bench, fga, sharePct, baseMode, isDef) {
-  if (fga === 0) return { fill: '#F3F4F6', text: '#6B7280' };
-  if (baseMode === 'freq') {
-    if (sharePct >= 22) return { fill: 'rgba(22, 49, 255, 0.78)', text: '#FFFFFF' };
-    if (sharePct >= 12) return { fill: 'rgba(22, 49, 255, 0.45)', text: '#FFFFFF' };
-    if (sharePct >= 6)  return { fill: 'rgba(22, 49, 255, 0.20)', text: '#0A0A0A' };
-    return { fill: '#F3F4F6', text: '#333333' };
-  }
-  const diff = isDef ? (bench - fgPct) : (fgPct - bench);
-  if (diff >= 0.08)  return { fill: 'rgba(24, 175, 74, 0.78)', text: '#FFFFFF' };
-  if (diff >= 0.03)  return { fill: 'rgba(24, 175, 74, 0.42)', text: '#0A0A0A' };
-  if (diff <= -0.08) return { fill: 'rgba(216, 31, 42, 0.78)', text: '#FFFFFF' };
-  if (diff <= -0.03) return { fill: 'rgba(216, 31, 42, 0.42)', text: '#0A0A0A' };
-  return { fill: 'rgba(255, 212, 0, 0.35)', text: '#0A0A0A' };
-}
-
 function groupShotsByZone(shots) {
   const grouped = {};
   Object.keys(ZONE_SHAPES).forEach(z => grouped[z] = { fga: 0, fgm: 0, pts: 0 });
@@ -1012,31 +965,21 @@ function buildCourtCard(title, shots, view, baseMode, isDef, subFts, subTovs, ex
 
   const grouped = groupShotsByZone(shots);
   const teamBench = isDef ? _teamDefBench : _teamOffBench;
-  const benchLabel = baseMode === 'team' ? 'ISU Avg' : 'LG Avg';
 
-  let polygonsSvg = '';
-  let labelsSvg = '';
+  // Each zone's counts and how far it sits from its benchmark, signed so that
+  // a positive number is good for Iowa State at either end of the floor.
+  const chartZones = [];
   if (view === 'zones' || view === 'hybrid') {
     Object.entries(ZONE_SHAPES).forEach(([z, cfg]) => {
       const g = grouped[z];
       const bench = baseMode === 'team' ? (teamBench[z] || 0.40) : (LG_ZONE_BENCH[z] || 0.40);
       const pct = g.fga > 0 ? g.fgm / g.fga : 0;
       const shareNum = totalFga > 0 ? (g.fga / totalFga) * 100 : 0;
-      const { fill, text } = getZoneFill(pct, bench, g.fga, shareNum, baseMode, isDef);
-      const pctLabel = g.fga > 0 ? `${(pct * 100).toFixed(0)}%` : '—';
-
-      polygonsSvg += `<path d="${cfg.d}" fill="${fill}" stroke="#FFFFFF" stroke-width="2">
-        <title>${z}: ${g.fgm}/${g.fga} (${pctLabel}) | ${benchLabel}: ${(bench * 100).toFixed(1)}% | Share: ${shareNum.toFixed(1)}%</title>
-      </path>`;
-
-      const halo = text === '#FFFFFF' ? 'rgba(0,0,0,0.65)' : 'rgba(255,255,255,0.85)';
-      const isCorner = z.includes('Corner');
-      const subTxt = isCorner ? `${shareNum.toFixed(0)}% sh` : `${g.fgm}/${g.fga} (${shareNum.toFixed(0)}%)`;
-      labelsSvg += `
-        <g transform="translate(${cfg.lx}, ${cfg.ly})" pointer-events="none">
-          <text class="sc-svg-lbl" stroke="${halo}" x="0" y="-4" text-anchor="middle" font-family="Oswald, sans-serif" font-size="${isCorner ? 13 : 16}" font-weight="700" fill="${text}">${pctLabel}</text>
-          <text class="sc-svg-lbl" stroke="${halo}" x="0" y="9" text-anchor="middle" font-family="Oswald, sans-serif" font-size="${isCorner ? 9.5 : 11}" font-weight="600" fill="${text}">${subTxt}</text>
-        </g>`;
+      chartZones.push({
+        name: z, d: cfg.d, lx: cfg.lx, ly: cfg.ly, edge: cfg.edge,
+        made: g.fgm, att: g.fga, share: shareNum, bench: bench * 100,
+        rel: g.fga > 0 ? (isDef ? (bench - pct) : (pct - bench)) : null
+      });
     });
   }
 
@@ -1051,17 +994,17 @@ function buildCourtCard(title, shots, view, baseMode, isDef, subFts, subTovs, ex
     }).join('');
   }
 
-  const courtLines = `
-    <rect x="-250" y="-47.5" width="500" height="470" fill="none" stroke="#222" stroke-width="2"/>
-    <rect x="-80" y="-47.5" width="160" height="190" fill="none" stroke="#222" stroke-width="1.4"/>
-    <circle cx="0" cy="142.5" r="60" fill="none" stroke="#222" stroke-width="1.4"/>
-    <line x1="-220" y1="-47.5" x2="-220" y2="92.5" stroke="#222" stroke-width="1.6"/>
-    <line x1="220" y1="-47.5" x2="220" y2="92.5" stroke="#222" stroke-width="1.6"/>
-    <path d="M -220 92.5 A 237.5 237.5 0 0 0 220 92.5" fill="none" stroke="#222" stroke-width="1.6"/>
-    <path d="M -40 0 A 40 40 0 0 0 40 0" fill="none" stroke="#222" stroke-width="1.4"/>
-    <line x1="-30" y1="-7.5" x2="30" y2="-7.5" stroke="#111" stroke-width="2.5"/>
-    <circle cx="0" cy="0" r="7.5" fill="none" stroke="#111" stroke-width="2"/>
-  `;
+  const courtSvg = SITE.zoneChart.render({
+    zones: chartZones,
+    marks: dotsSvg,
+    colorBy: baseMode === 'freq' ? 'share' : 'fg',
+    cuts: { near: 0.03, far: 0.08 },
+    cutScale: 100,
+    isDef,
+    basis: baseMode === 'team' ? 'ISU average' : SITE.league.short + ' average',
+    title,
+    marksKey: dotsSvg ? '<span class="zc-cap"><i class="zc-dot" style="background:#18AF4A;border:1.5px solid #117A34;"></i>Made</span><span class="zc-cap"><i class="zc-dot" style="border:1.5px solid #B91C1C;"></i>Missed</span>' : ''
+  });
 
   const tableRows = Object.entries(grouped)
     .filter(([, g]) => g.fga > 0)
@@ -1090,16 +1033,11 @@ function buildCourtCard(title, shots, view, baseMode, isDef, subFts, subTovs, ex
   return `
     <div class="sc-card">
       <div class="sc-card-title">${title}</div>
-      <div class="sc-card-sub">
+      <div class="sc-card-sub sc-shot-sub">
         ${computeHeaderMetrics(shots, subFts, subTovs, exactPossCount)}
       </div>
-      <div class="sc-card-body"><div class="sc-court-wrap"><svg viewBox="-250 -47.5 500 470" style="width:100%;height:auto;display:block;background:#FAFAFA;border:1px solid var(--border);">
-        ${polygonsSvg}
-        ${courtLines}
-        ${dotsSvg}
-        ${labelsSvg}
-      </svg></div><div class="sc-table-wrap">
-        <table style="width:100%;border-collapse:collapse;font-size:10px;">
+      <div class="sc-card-body"><div class="sc-court-wrap">${courtSvg}</div><div class="sc-table-wrap">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
           <thead>
             <tr style="background:var(--surface);color:var(--muted);font-family:'Oswald',sans-serif;">
               <th style="padding:4px 5px;text-align:left;border-bottom:1px solid var(--border);">Zone</th>
@@ -1209,10 +1147,7 @@ function renderShotPage() {
     if (locVal !== 'ALL' && s.loc && s.loc !== locVal) return false;
     if (outVal !== 'ALL' && s.wl && s.wl !== outVal) return false;
     if (lastNVal !== 'ALL' && s.gord && s.gord < minOrder) return false;
-    if (periodVal === 'H1' && s.p > 2) return false;
-    if (periodVal === 'H2' && (s.p < 3 || s.p > 4)) return false;
-    if (periodVal === 'OT' && s.p <= 4) return false;
-    if (['1', '2', '3', '4'].includes(periodVal) && s.p !== Number(periodVal)) return false;
+    if (!SITE.periods.matches(periodVal, s.p)) return false;
 
     if (shotTypeVal !== 'ALL') {
       const sub = (s.sub || '').toLowerCase();
@@ -1476,10 +1411,7 @@ function matchBaseFilters(item, gameVal, segVal, locVal, outVal, minOrder, perio
   if (locVal !== 'ALL' && item.loc && item.loc !== locVal) return false;
   if (outVal !== 'ALL' && item.wl && item.wl !== outVal) return false;
   if (minOrder > 0 && item.gord && item.gord < minOrder) return false;
-  if (periodVal === 'H1' && item.p > 2) return false;
-  if (periodVal === 'H2' && (item.p < 3 || item.p > 4)) return false;
-  if (periodVal === 'OT' && item.p <= 4) return false;
-  if (['1', '2', '3', '4'].includes(periodVal) && item.p !== Number(periodVal)) return false;
+  if (!SITE.periods.matches(periodVal, item.p)) return false;
   return true;
 }
 

@@ -318,7 +318,7 @@ async function renderPlayerStats() {
     // Key columns to show — full set available but we pick the most meaningful
     const cols = ['Player','MIN','TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','TOV%','USG%','ORtg','DRtg','PIE'];
     // Fields stored 0-1 in API that need Ã—100 for display
-    const pct01 = new Set(['TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','USG%','STL%','BLK%']);
+    const pct01 = new Set(['TS%','eFG%','3P%','FT%','ORB%','DRB%','AST%','TOV%','USG%','STL%','BLK%']);
     const getName = p => p['Player'] || p['PLAYER_NAME'] || '—';
     const sorted = [...players].sort((a, b) => (b['MIN'] || 0) - (a['MIN'] || 0));
 
@@ -326,7 +326,6 @@ async function renderPlayerStats() {
       if (val == null) return '—';
       const v = Number(val);
       if (pct01.has(col)) return (v * 100).toFixed(1) + '%';
-      if (col === 'TOV%') return v.toFixed(1) + '%';
       if (col === 'PIE') return (v * 100).toFixed(1);
       if (col === 'ORtg' || col === 'DRtg') return v.toFixed(1);
       if (col === 'MIN') return v.toFixed(1);
@@ -354,172 +353,114 @@ let _wowyPlayers = [];  // array of wowy entries loaded from team_data
 
 let _wowyPhotoMap = {};  // abbrev/name -> photoUrl
 
+// The shot chart records the splits panel was last built from, kept so that a
+// click elsewhere on the page does not download them again.
+let _splitsRecords = { season: null, data: null };
+
 async function renderSeasonSplits() {
   const el = document.getElementById('seasonSplitsContainer');
   if (!el) return;
   try {
-    const prevSeason = (() => {
-      const m = String(SEASON || '').match(/^(\d{4})-(\d{2})$/);
-      if (!m) return null;
-      const y1 = Number(m.at(1)) - 1;
-      const y2 = String(y1 + 1).slice(-2);
-      return y1 + '-' + y2;
-    })();
-    const [rTs, scLive, liteLive, litePrev] = await Promise.all([
+    const needRecords = _splitsRecords.season !== SEASON;
+    const [rTs, scNew] = await Promise.all([
       cachedTeamStats ? Promise.resolve(null) : fetch(TEAM_STATS_PATH() + '?v=' + Date.now()).catch(() => null),
-      fetch('data/shot_charts_' + SEASON + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch('data/league_lite_shots_' + SEASON + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null),
-      prevSeason ? fetch('data/league_lite_shots_' + prevSeason + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
+      needRecords ? fetch('data/shot_charts_' + SEASON + '.json?v=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
     ]);
     if (rTs && rTs.ok) cachedTeamStats = await rTs.json();
-    const slices = cachedTeamStats?.slices || {};
+    if (needRecords) _splitsRecords = { season: SEASON, data: scNew };
+    const sc = _splitsRecords.data;
     const ISU_TID = SITE.team.id;
 
-    // Build live OPPONENT STRENGTH buckets (vs_elite, vs_mid, vs_weak) from active PBP (respects Low-Lev Dropped)
-    const oppLiveMap = {};
-    if (scLive && Array.isArray(scLive.games) && Array.isArray(scLive.poss)) {
-      const prevNetByAb = {};
-      (litePrev?.teams || []).forEach(t => { if (t.abbrev) prevNetByAb[String(t.abbrev).toUpperCase()] = Number(t.netRtg || 0); });
-      const netByAb = {};
-      (liteLive?.teams || []).forEach(t => {
-        if (!t.abbrev) return;
-        const ab = String(t.abbrev).toUpperCase();
-        const currNet = Number(t.netRtg || 0);
-        const gp = Number(t.gp || t.games || 0);
-        if (ab in prevNetByAb && gp > 0 && gp < 15) {
-          const w = gp / 15;
-          netByAb[ab] = w * currNet + (1 - w) * prevNetByAb[ab];
-        } else if (ab in prevNetByAb && gp === 0) {
-          netByAb[ab] = prevNetByAb[ab];
-        } else {
-          netByAb[ab] = currNet;
-        }
-      });
-      const gBucket = {};
-      scLive.games.forEach(g => {
-        const words = String(g.label || g.opp || '').trim().split(/[^A-Za-z]+/).filter(Boolean);
-        const ab = String(g.opp || words.at(-1) || '').toUpperCase();
-        const oNet = netByAb[ab] ?? 0;
-        gBucket[g.id] = oNet >= 2.0 ? 'vs_elite' : (oNet <= -2.0 ? 'vs_weak' : 'vs_mid');
-      });
-      const acc = {
-        vs_elite: { offPts:0, defPts:0, offOreb:0, defOreb:0, fgm:0, fg3m:0, fga:0, fta:0, tov:0, oppFgm:0, oppFg3m:0, oppFga:0, oppFta:0, oppTov:0 },
-        vs_mid:   { offPts:0, defPts:0, offOreb:0, defOreb:0, fgm:0, fg3m:0, fga:0, fta:0, tov:0, oppFgm:0, oppFg3m:0, oppFga:0, oppFta:0, oppTov:0 },
-        vs_weak:  { offPts:0, defPts:0, offOreb:0, defOreb:0, fgm:0, fg3m:0, fga:0, fta:0, tov:0, oppFgm:0, oppFg3m:0, oppFga:0, oppFta:0, oppTov:0 }
-      };
-      scLive.poss.forEach(px => {
-        const bk = acc[gBucket[String(px.gid)]];
-        if (!bk) return;
-        const orb = Number(px.oreb || 0);
-        if (px.side === 'off') bk.offOreb += orb;
-        else bk.defOreb += orb;
-      });
-      (scLive.shots || []).forEach(sh => {
-        const bk = acc[gBucket[String(sh.gid)]];
-        if (!bk) return;
-        const made = Number(sh.made) === 1 ? 1 : 0;
-        const val = Number(sh.val || 2);
-        const is3 = val === 3 ? 1 : 0;
-        if (sh.side === 'off') { bk.fga++; bk.fgm += made; if (is3) bk.fg3m += made; if (made) bk.offPts += val; }
-        else { bk.oppFga++; bk.oppFgm += made; if (is3) bk.oppFg3m += made; if (made) bk.defPts += val; }
-      });
-      (scLive.fts || []).forEach(ft => {
-        const bk = acc[gBucket[String(ft.gid)]];
-        if (!bk) return;
-        const made = Number(ft.made) === 1 ? 1 : 0;
-        const pts = Number(ft.pts != null ? ft.pts : made);
-        if (ft.side === 'off') { bk.fta++; bk.offPts += pts; }
-        else { bk.oppFta++; bk.defPts += pts; }
-      });
-      (scLive.turnovers || []).forEach(tv => {
-        const bk = acc[gBucket[String(tv.gid)]];
-        if (!bk) return;
-        if (tv.side === 'off') bk.tov++;
-        else bk.oppTov++;
-      });
-      Object.entries(acc).forEach(([k, b]) => {
-        const offPoss = Math.max(1, b.fga + 0.44 * b.fta - b.offOreb + b.tov);
-        const defPoss = Math.max(1, b.oppFga + 0.44 * b.oppFta - b.defOreb + b.oppTov);
-        if (b.fga <= 0 && b.oppFga <= 0) return;
-        const ortg = (b.offPts / offPoss) * 100;
-        const drtg = (b.defPts / defPoss) * 100;
-        oppLiveMap[k] = {
-          OFF_RATING: ortg,
-          DEF_RATING: drtg,
-          NET_RATING: ortg - drtg,
-          EFG_PCT: b.fga > 0 ? (b.fgm + 0.5 * b.fg3m) / b.fga : null,
-          TM_TOV_PCT: (b.fga + 0.44 * b.fta + b.tov) > 0 ? b.tov / (b.fga + 0.44 * b.fta + b.tov) : null,
-          OPP_EFG_PCT: b.oppFga > 0 ? (b.oppFgm + 0.5 * b.oppFg3m) / b.oppFga : null
-        };
-      });
-    }
+    // Rank against the possessions this page is showing: the team table has a
+    // second copy with garbage time left out, for the "Low-Lev: Dropped" view.
+    const league = (window._excludeLowLev && cachedTeamStats?.competitive) || cachedTeamStats?.slices || {};
+    const tiers = cachedTeamStats?.meta?.tiers || [];
 
-    const getCell = (sliceKeys, statKey, isPct, isNet, lowerBetter) => {
-      const keys = Array.isArray(sliceKeys) ? sliceKeys : new Array(sliceKeys);
-      const liveKey = keys.find(k => oppLiveMap[k]);
-      if (liveKey && oppLiveMap[liveKey][statKey] != null) {
-        const val = Number(oppLiveMap[liveKey][statKey]);
-        const candKeys = liveKey === 'vs_mid'
-          ? ['vs_mid', 'vs_middle', 'vs_avg', 'vs_med', 'vs_500', 'mid', 'middle']
-          : [liveKey, liveKey.replace('vs_', '')];
-        const foundKey = candKeys.find(ck => Array.isArray(slices[ck]) && slices[ck].length > 0);
-        const lgTeams = foundKey ? slices[foundKey] : [];
-        const others = lgTeams
-          .filter(t => Number(t.TEAM_ID) !== ISU_TID && !/iowa state|cyclones/i.test(String(t.TEAM_NAME || '')) && String(t.TEAM_ABBREVIATION || '').toUpperCase() !== 'ISU' && t[statKey] != null && Number(t.GP || 0) > 0)
-          .map(t => Number(t[statKey]));
-        let rkStr = '';
-        if (others.length >= 10) {
-          const pool = new Array(...others, val).sort((a, b) => lowerBetter ? (a - b) : (b - a));
-          const rk = pool.findIndex(v => Math.abs(v - val) < 1e-6) + 1;
-          if (rk > 0) rkStr = '<sup style="font-size:6.8px;color:var(--muted);font-weight:400;">' + rk + '</sup>';
-        }
-        const disp = isPct ? ((val * 100).toFixed(1) + '%') : val.toFixed(1);
-        const col = isNet ? (val > 0 ? 'color:var(--green);' : (val < 0 ? 'color:var(--red);' : 'color:var(--text);')) : 'color:var(--text);';
-        return '<span style="font-weight:700;' + col + '">' + disp + '</span>' + rkStr;
+    // Iowa State's own splits come from the records on this page, which already
+    // leave out low-leverage plays when that switch is on. A possession is one
+    // record, so these match the pipeline's numbers for the same games.
+    const mine = {};
+    const bucket = key => mine[key] || (mine[key] = {
+      games: new Set(), wins: new Set(), offPoss: 0, defPoss: 0, offPts: 0, defPts: 0,
+      fga: 0, fgm: 0, fg3m: 0, tov: 0, oppFga: 0, oppFgm: 0, oppFg3m: 0, oppTov: 0
+    });
+    const gameById = {};
+    (sc?.games || []).forEach(g => { gameById[String(g.id)] = g; });
+    const keysFor = rec => {
+      const g = gameById[String(rec.gid)] || {};
+      const keys = [];
+      const loc = String(g.loc || rec.loc || '').toLowerCase();
+      if (loc) keys.push(loc);
+      if (g.oppTier) keys.push(g.oppTier);
+      if (Number(rec.p) === 1) keys.push('first_half');
+      if (Number(rec.p) === 2) keys.push('second_half');
+      return keys;
+    };
+    (sc?.poss || []).forEach(p => keysFor(p).forEach(k => {
+      const b = bucket(k);
+      b.games.add(String(p.gid));
+      if ((gameById[String(p.gid)] || {}).wl === 'W') b.wins.add(String(p.gid));
+      if (p.side === 'off') { b.offPoss++; b.offPts += Number(p.pts || 0); }
+      else { b.defPoss++; b.defPts += Number(p.pts || 0); }
+    }));
+    (sc?.shots || []).forEach(sh => keysFor(sh).forEach(k => {
+      const b = bucket(k);
+      const made = Number(sh.made) === 1 ? 1 : 0;
+      const three = Number(sh.val) === 3 ? made : 0;
+      if (sh.side === 'off') { b.fga++; b.fgm += made; b.fg3m += three; }
+      else { b.oppFga++; b.oppFgm += made; b.oppFg3m += three; }
+    }));
+    (sc?.turnovers || []).forEach(tv => keysFor(tv).forEach(k => {
+      const b = bucket(k);
+      if (tv.side === 'off') b.tov++;
+      else b.oppTov++;
+    }));
+    const liveRow = key => {
+      const b = mine[key];
+      if (!b || !b.offPoss || !b.defPoss) return null;
+      const off = 100 * b.offPts / b.offPoss;
+      const def = 100 * b.defPts / b.defPoss;
+      return {
+        GP: b.games.size, W: b.wins.size, L: b.games.size - b.wins.size,
+        OFF_RATING: off, DEF_RATING: def, NET_RATING: off - def,
+        EFG_PCT: b.fga ? (b.fgm + 0.5 * b.fg3m) / b.fga : null,
+        TM_TOV_PCT: b.tov / b.offPoss,
+        OPP_EFG_PCT: b.oppFga ? (b.oppFgm + 0.5 * b.oppFg3m) / b.oppFga : null,
+        OPP_TOV_PCT: b.oppTov / b.defPoss
+      };
+    };
+    // Without the records (an older season, say) fall back to the team table's own row.
+    const rowFor = key => liveRow(key) || (sc ? null : (league[key] || []).find(t => Number(t.TEAM_ID) === ISU_TID)) || null;
+
+    const getCell = (key, r) => {
+      const row = rowFor(key);
+      if (r.record) {
+        if (!row || !r.record.includes(key) || row.W == null) return '';
+        return '<span style="font-weight:700;color:var(--text);">' + row.W + '-' + row.L + '</span>';
       }
-      let teams = null;
-      for (const k of keys) {
-        if (Array.isArray(slices[k]) && slices[k].length) { teams = slices[k]; break; }
+      if (!row || row[r.key] == null) return '—';
+      const val = Number(row[r.key]);
+      const others = (league[key] || [])
+        .filter(t => Number(t.TEAM_ID) !== ISU_TID && t[r.key] != null && Number(t.GP || 0) > 0)
+        .map(t => Number(t[r.key]));
+      let rkStr = '';
+      if (others.length >= 10) {
+        const rk = 1 + others.filter(v => (r.lb ? v < val : v > val)).length;
+        rkStr = '<sup style="font-size:6.8px;color:var(--muted);font-weight:400;">' + rk + '</sup>';
       }
-      if (!teams) return '—';
-      const isu = teams.find(t => Number(t.TEAM_ID) === ISU_TID || String(t.TEAM_ABBREVIATION || '').toUpperCase() === 'ISU');
-      if (!isu || isu[statKey] == null || Number(isu.GP || 0) === 0) return '—';
-      const val = Number(isu[statKey]);
-      const valid = teams.filter(t => t[statKey] != null && Number(t.GP || 0) > 0).map(t => Number(t[statKey]));
-      valid.sort((a, b) => lowerBetter ? (a - b) : (b - a));
-      const rk = valid.length >= 10 ? (valid.findIndex(v => Math.abs(v - val) < 1e-6) + 1) : 0;
-      const disp = isPct ? ((val * 100).toFixed(1) + '%') : val.toFixed(1);
-      const col = isNet ? (val > 0 ? 'color:var(--green);' : (val < 0 ? 'color:var(--red);' : 'color:var(--text);')) : 'color:var(--text);';
-      return '<span style="font-weight:700;' + col + '">' + disp + '</span>' + (rk > 0 ? '<sup style="font-size:6.8px;color:var(--muted);font-weight:400;">' + rk + '</sup>' : '');
+      const disp = r.pct ? (val * 100).toFixed(1) : val.toFixed(1);
+      const col = r.net ? (val > 0 ? 'color:var(--green);' : (val < 0 ? 'color:var(--red);' : 'color:var(--text);')) : 'color:var(--text);';
+      return '<span style="font-weight:700;' + col + '">' + disp + '</span>' + rkStr;
     };
 
-    const buildSection = (title, cols, rows, isLast) => {
+    const base = 'shotcharts.html?season=' + encodeURIComponent(SEASON);
+    const buildSection = (title, hint, cols, rows, isLast) => {
       let html = '<div style="' + (isLast ? '' : 'margin-bottom:3px;padding-bottom:2px;border-bottom:1px solid var(--border);') + '">';
-      if (title) html += '<div style="font-family:Oswald,sans-serif;font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:0.3px;margin-bottom:1px;">' + title + '</div>';
-      html += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><thead><tr><th style="width:25%;text-align:left;"></th>';
-      const splitUrlFor = (c) => {
-        const keys = Array.isArray(c.keys) ? c.keys : [c.keys];
-        const base = 'shotcharts.html?season=' + encodeURIComponent(SEASON);
-        if (keys.includes('home')) return base + '&loc=Home';
-        if (keys.includes('away')) return base + '&loc=Away';
-        if (keys.includes('first_half')) return base + '&per=H1';
-        if (keys.includes('second_half')) return base + '&per=H2';
-        if (keys.includes('q1')) return base + '&per=1';
-        if (keys.includes('q2')) return base + '&per=2';
-        if (keys.includes('q3')) return base + '&per=3';
-        if (keys.includes('q4')) return base + '&per=4';
-        if (keys.includes('last5')) return base + '&lastN=5';
-        if (keys.includes('last10')) return base + '&lastN=10';
-        const tierKey = keys.find(k => k === 'vs_elite' || k === 'vs_mid' || k === 'vs_weak');
-        if (tierKey) return base + '&oppTier=' + tierKey;
-        return null;
-      };
+      html += '<div title="' + hint + '" style="font-family:Oswald,sans-serif;font-size:8.5px;font-weight:700;color:var(--muted);letter-spacing:0.3px;margin-bottom:1px;">' + title + '</div>';
+      html += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><thead><tr><th style="width:' + (cols.length > 4 ? 19 : 25) + '%;text-align:left;"></th>';
       cols.forEach(c => {
         const divL = c.sep ? 'border-left:1px solid var(--border);padding-left:2px;' : '';
-        const href = splitUrlFor(c);
-        const lblHtml = href
-          ? '<a href="' + href + '" title="Open ' + c.lbl + ' shot chart" style="color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;">' + c.lbl + '</a>'
-          : c.lbl;
+        const lblHtml = '<a href="' + base + c.query + '" title="Open the ' + c.name + ' shot chart" style="color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;">' + c.lbl + '</a>';
         html += '<th style="text-align:right;font-family:Lora,serif;font-size:8px;font-weight:600;color:var(--muted);padding:0 1px 1px;white-space:nowrap;' + divL + '">' + lblHtml + '</th>';
       });
       html += '</tr></thead><tbody>';
@@ -527,38 +468,39 @@ async function renderSeasonSplits() {
         html += '<tr><td style="text-align:left;color:var(--muted);font-size:8.5px;padding:0;line-height:1.05;white-space:nowrap;">' + r.lbl + '</td>';
         cols.forEach(c => {
           const divL = c.sep ? 'border-left:1px solid var(--border);padding-left:2px;' : '';
-          html += '<td style="text-align:right;font-size:9px;padding:0 1px;line-height:1.05;white-space:nowrap;' + divL + '">' + getCell(c.keys, r.key, r.pct, r.net, r.lb) + '</td>';
+          html += '<td style="text-align:right;font-size:9px;padding:0 1px;line-height:1.05;white-space:nowrap;' + divL + '">' + getCell(c.key, r) + '</td>';
         });
         html += '</tr>';
       });
       return html + '</tbody></table></div>';
     };
 
-    const r5 = [
-      { lbl: 'NetRtg', key: 'NET_RATING', pct: false, net: true,  lb: false },
-      { lbl: 'OffRtg', key: 'OFF_RATING', pct: false, net: false, lb: false },
-      { lbl: 'DefRtg', key: 'DEF_RATING', pct: false, net: false, lb: true  },
-      { lbl: 'eFG%',   key: 'EFG_PCT',    pct: true,  net: false, lb: false },
-      { lbl: 'TOV%',   key: 'TM_TOV_PCT', pct: true,  net: false, lb: true  }
+    const tierCols = tiers.map(t => ({ lbl: t.label, name: 'vs. ' + t.label, key: t.key, query: '&oppTier=' + t.key }));
+    const byGame = ['home', 'away', 'neutral'].concat(tierCols.map(c => c.key));
+    const rows = [
+      { lbl: 'W-L',      record: byGame },
+      { lbl: 'NetRtg',   key: 'NET_RATING',  net: true },
+      { lbl: 'OffRtg',   key: 'OFF_RATING' },
+      { lbl: 'DefRtg',   key: 'DEF_RATING',  lb: true },
+      { lbl: 'eFG%',     key: 'EFG_PCT',     pct: true },
+      { lbl: 'TOV%',     key: 'TM_TOV_PCT',  pct: true, lb: true },
+      { lbl: 'Opp eFG%', key: 'OPP_EFG_PCT', pct: true, lb: true },
+      { lbl: 'Opp TOV%', key: 'OPP_TOV_PCT', pct: true }
     ];
+    const teamCount = (league.first_half || league.all || []).length;
+    const rankHint = 'Small numbers rank Iowa State among Division I teams in the same split.';
     el.innerHTML =
-      buildSection('HOME/AWAY & HALF', [
-        { lbl: 'Home', keys: ['home', 'Home'] },
-        { lbl: 'Away', keys: ['away', 'road', 'Away', 'Road'] },
-        { lbl: '1st H', keys: ['h1', 'half1', '1st_half', 'first_half'], sep: true },
-        { lbl: '2nd H', keys: ['h2', 'half2', '2nd_half', 'second_half'] }
-      ], r5, false) +
-      buildSection('BY QUARTER', [
-        { lbl: 'Q1', keys: ['q1', 'Q1', 'period_1'] },
-        { lbl: 'Q2', keys: ['q2', 'Q2', 'period_2'] },
-        { lbl: 'Q3', keys: ['q3', 'Q3', 'period_3'] },
-        { lbl: 'Q4', keys: ['q4', 'Q4', 'period_4'] }
-      ], r5.slice(0, 3), false) +
-      buildSection('OPPONENT STRENGTH', [
-        { lbl: 'vs Elite', keys: ['vs_elite', 'elite', 'top'] },
-        { lbl: 'vs Mid', keys: ['vs_mid', 'mid', 'middle'] },
-        { lbl: 'vs Weak', keys: ['vs_weak', 'weak', 'bottom'] }
-      ], r5.concat([{ lbl: 'Opp eFG%', key: 'OPP_EFG_PCT', pct: true, net: false, lb: true }]), true);
+      buildSection('WHERE & WHEN', rankHint, [
+        { lbl: 'Home', name: 'home', key: 'home', query: '&loc=Home' },
+        { lbl: 'Away', name: 'away', key: 'away', query: '&loc=Away' },
+        { lbl: 'Neut', name: 'neutral site', key: 'neutral', query: '&loc=Neutral' },
+        { lbl: '1st H', name: 'first half', key: 'first_half', query: '&per=H1', sep: true },
+        { lbl: '2nd H', name: 'second half', key: 'second_half', query: '&per=H2' }
+      ], rows, !tierCols.length) +
+      (tierCols.length ? buildSection('OPPONENT RANK', 'Opponents are ranked by this site\u2019s schedule-adjusted net rating, not the NET or KenPom. ' + rankHint, tierCols, rows, true) : '') +
+      '<div style="font-size:7.5px;color:var(--muted);line-height:1.2;margin-top:3px;">Small numbers: rank among ' + (teamCount || 'all') + ' Division I teams in the same split' +
+      (window._excludeLowLev ? ', garbage time left out' : '') + '.' +
+      (tierCols.length ? ' Opponent ranks are this site\u2019s schedule-adjusted ratings, not the NET.' : '') + '</div>';
   } catch (e) { el.textContent = 'Splits unavailable.'; }
 }
 
@@ -688,7 +630,7 @@ async function runWowy() {
   // EFG_PCT, TM_TOV_PCT, OREB_PCT, DREB_PCT, TS_PCT
   // No OPP_ fields — Four Factors not fetched for lineups yet
   const API_KEYS = {
-    OFF: 'E_OFF_RATING', DEF: 'E_DEF_RATING', NET: 'E_NET_RATING',
+    OFF: 'OFF_RATING', DEF: 'DEF_RATING', NET: 'NET_RATING',
     'OFF TS%': 'EFG_PCT',    'OFF TOV%': 'TM_TOV_PCT', 'OFF ORB%': 'OREB_PCT',
     'DEF TS%': 'OPP_EFG_PCT','DEF TOV%': 'OPP_TOV_PCT','DEF ORB%': 'OPP_OREB_PCT',
   };
@@ -2104,7 +2046,7 @@ async function runWowy() {
   // EFG_PCT, TM_TOV_PCT, OREB_PCT, DREB_PCT, TS_PCT
   // No OPP_ fields — Four Factors not fetched for lineups yet
   const API_KEYS = {
-    OFF: 'E_OFF_RATING', DEF: 'E_DEF_RATING', NET: 'E_NET_RATING',
+    OFF: 'OFF_RATING', DEF: 'DEF_RATING', NET: 'NET_RATING',
     'OFF TS%': 'EFG_PCT',    'OFF TOV%': 'TM_TOV_PCT', 'OFF ORB%': 'OREB_PCT',
     'DEF TS%': 'OPP_EFG_PCT','DEF TOV%': 'OPP_TOV_PCT','DEF ORB%': 'OPP_OREB_PCT',
   };
@@ -3265,7 +3207,7 @@ async function runWowy() {
   // EFG_PCT, TM_TOV_PCT, OREB_PCT, DREB_PCT, TS_PCT
   // No OPP_ fields — Four Factors not fetched for lineups yet
   const API_KEYS = {
-    OFF: 'E_OFF_RATING', DEF: 'E_DEF_RATING', NET: 'E_NET_RATING',
+    OFF: 'OFF_RATING', DEF: 'DEF_RATING', NET: 'NET_RATING',
     'OFF TS%': 'EFG_PCT',    'OFF TOV%': 'TM_TOV_PCT', 'OFF ORB%': 'OREB_PCT',
     'DEF TS%': 'OPP_EFG_PCT','DEF TOV%': 'OPP_TOV_PCT','DEF ORB%': 'OPP_OREB_PCT',
   };
@@ -4315,7 +4257,7 @@ async function buildRotationPlaceholders() {
       if (priTot > 0) {
         const risers = merged.filter(x => x.delta >= 4).sort((a, b) => b.delta - a.delta).slice(0, 3);
         const fallers = merged.filter(x => x.delta <= -4).sort((a, b) => a.delta - b.delta).slice(0, 3);
-        const fmtShort = nm => { const pts = (nameLookup[nm] || nm).split(' '); return pts.length > 1 ? pts.at(0).at(0) + '. ' + pts.at(-1) : nm; };
+        const fmtShort = nm => SITE.shortName(nameLookup[nm] || nm);
         const upTxt = risers.length ? ('<span style="color:var(--ink);font-weight:700;">&#9650;</span> ' + risers.map(r => `${esc(fmtShort(r.fullName))} (+${r.delta.toFixed(0)}%)`).join(', ')) : '';
         const dnTxt = fallers.length ? ('<span style="color:var(--red);font-weight:700;">&#9660;</span> ' + fallers.map(f => `${esc(fmtShort(f.fullName))} (${f.delta.toFixed(0)}%)`).join(', ')) : '';
         if (upTxt || dnTxt) {
@@ -4328,7 +4270,7 @@ async function buildRotationPlaceholders() {
       function rotCard(item) {
         const displayName = nameLookup[item.fullName] || item.fullName;
         const parts = displayName.split(' ');
-        const shortName = parts.length > 1 ? `${parts.at(0).at(0)}. ${parts.at(-1)}` : (parts.at(0) || '');
+        const shortName = SITE.shortName(displayName);
         const cleanDisp = normKey(displayName);
         const dPts = cleanDisp.split(' ');
         const flDisp = dPts.length >= 2 ? `${dPts.at(0)} ${dPts.at(-1)}` : cleanDisp;
@@ -4904,12 +4846,12 @@ const PS_METRIC_DEFS = [
   { id: 'mpg',      lbl: 'MPG',     grp: 'Volume',   fn: r => r.mpg != null ? r.mpg.toFixed(1) : '—', num: r => r.mpg },
   { id: 'min',      lbl: 'MIN',     grp: 'Volume',   fn: r => r.min != null ? r.min.toFixed(0) : '—', num: r => r.min },
   { id: 'poss',     lbl: 'POSS',    grp: 'Volume',   fn: r => r.poss != null ? Math.round(r.poss) : '—', num: r => r.poss },
-  { id: 'pts75',    lbl: 'PTS/75',  grp: 'Per-75',   fn: r => r.pts75 != null ? r.pts75.toFixed(1) : '—', num: r => r.pts75 },
-  { id: 'reb75',    lbl: 'REB/75',  grp: 'Per-75',   fn: r => r.reb75 != null ? r.reb75.toFixed(1) : '—', num: r => r.reb75 },
-  { id: 'ast75',    lbl: 'AST/75',  grp: 'Per-75',   fn: r => r.ast75 != null ? r.ast75.toFixed(1) : '—', num: r => r.ast75 },
-  { id: 'tov75',    lbl: 'TOV/75',  grp: 'Per-75',   fn: r => r.tov75 != null ? r.tov75.toFixed(1) : '—', num: r => r.tov75 },
-  { id: 'stl75',    lbl: 'STL/75',  grp: 'Per-75',   fn: r => r.stl75 != null ? r.stl75.toFixed(1) : '—', num: r => r.stl75 },
-  { id: 'blk75',    lbl: 'BLK/75',  grp: 'Per-75',   fn: r => r.blk75 != null ? r.blk75.toFixed(1) : '—', num: r => r.blk75 },
+  { id: 'pts100',    lbl: 'PTS/100',  grp: 'Per-100',   fn: r => r.pts100 != null ? r.pts100.toFixed(1) : '—', num: r => r.pts100 },
+  { id: 'reb100',    lbl: 'REB/100',  grp: 'Per-100',   fn: r => r.reb100 != null ? r.reb100.toFixed(1) : '—', num: r => r.reb100 },
+  { id: 'ast100',    lbl: 'AST/100',  grp: 'Per-100',   fn: r => r.ast100 != null ? r.ast100.toFixed(1) : '—', num: r => r.ast100 },
+  { id: 'tov100',    lbl: 'TOV/100',  grp: 'Per-100',   fn: r => r.tov100 != null ? r.tov100.toFixed(1) : '—', num: r => r.tov100 },
+  { id: 'stl100',    lbl: 'STL/100',  grp: 'Per-100',   fn: r => r.stl100 != null ? r.stl100.toFixed(1) : '—', num: r => r.stl100 },
+  { id: 'blk100',    lbl: 'BLK/100',  grp: 'Per-100',   fn: r => r.blk100 != null ? r.blk100.toFixed(1) : '—', num: r => r.blk100 },
   { id: 'tsPct',    lbl: 'TS%',     grp: 'Shooting', fn: r => r.tsPct != null ? r.tsPct.toFixed(1) + '%' : '—', num: r => r.tsPct },
   { id: 'efg',      lbl: 'eFG%',    grp: 'Shooting', fn: r => r.efg != null ? r.efg.toFixed(1) + '%' : '—', num: r => r.efg },
   { id: 'fg2Pct',   lbl: '2P%',     grp: 'Shooting', fn: r => r.fg2Pct != null ? r.fg2Pct.toFixed(1) + '%' : '—', num: r => r.fg2Pct },
@@ -4929,9 +4871,9 @@ const PS_METRIC_DEFS = [
 ];
 
 const PS_PRESETS = {
-  overall: ['gp', 'mpg', 'pts75', 'tsPct', 'usg', 'netRtg', 'onOff', 'dre'],
-  offense: ['mpg', 'pts75', 'tsPct', 'efg', 'fg2Pct', 'fg3Pct', 'threePar', 'ftr', 'ast75', 'tovPct', 'ortg'],
-  defense: ['mpg', 'reb75', 'stl75', 'blk75', 'drtg', 'onOff', 'height', 'weight']
+  overall: ['gp', 'mpg', 'pts100', 'tsPct', 'usg', 'netRtg', 'onOff', 'dre'],
+  offense: ['mpg', 'pts100', 'tsPct', 'efg', 'fg2Pct', 'fg3Pct', 'threePar', 'ftr', 'ast100', 'tovPct', 'ortg'],
+  defense: ['mpg', 'reb100', 'stl100', 'blk100', 'drtg', 'onOff', 'height', 'weight']
 };
 
 let _psSelectedCols = (() => {
@@ -5011,9 +4953,9 @@ async function renderPsTab() {
       const dre = poss > 0 ? (100 / poss) * (0.792 * pts - 0.719 * fga - 0.299 * fta + 0.145 * reb + 0.369 * ast + 1.662 * stl + 0.696 * blk - 0.844 * tov) : null;
       return {
         nm: rp.name || '', tm: rp._tm || rp.team || '', gp, min, mpg, poss, efg, tovPct, dre,
-        pts75: rp.pts75 != null ? Number(rp.pts75) : null, reb75: rp.reb75 != null ? Number(rp.reb75) : null,
-        ast75: rp.ast75 != null ? Number(rp.ast75) : null, tov75: rp.tov75 != null ? Number(rp.tov75) : null,
-        stl75: rp.stl75 != null ? Number(rp.stl75) : null, blk75: rp.blk75 != null ? Number(rp.blk75) : null,
+        pts100: rp.pts100 != null ? Number(rp.pts100) : null, reb100: rp.reb100 != null ? Number(rp.reb100) : null,
+        ast100: rp.ast100 != null ? Number(rp.ast100) : null, tov100: rp.tov100 != null ? Number(rp.tov100) : null,
+        stl100: rp.stl100 != null ? Number(rp.stl100) : null, blk100: rp.blk100 != null ? Number(rp.blk100) : null,
         tsPct: rp.tsPct != null ? Number(rp.tsPct) : null, fg2Pct: rp.fg2Pct != null ? Number(rp.fg2Pct) : null,
         fg3Pct: rp.fg3Pct != null ? Number(rp.fg3Pct) : null, threePar: rp.threePar != null ? Number(rp.threePar) : null,
         ftr: rp.ftr != null ? Number(rp.ftr) : null, usg: rp.usg != null ? Number(rp.usg) : null,
@@ -5084,7 +5026,7 @@ async function renderPsTab() {
 
     let pickerHtml = '';
     if (_psPickerOpen) {
-      const groups = ['Volume', 'Per-75', 'Shooting', 'Impact', 'Bio'];
+      const groups = ['Volume', 'Per-100', 'Shooting', 'Impact', 'Bio'];
       pickerHtml = `<div style="background:var(--surface);border:1px solid var(--border);padding:5px 6px;margin-bottom:5px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;font-size:9.5px;">` +
         groups.map(g => {
           const items = PS_METRIC_DEFS.filter(m => m.grp === g).map(m => `<label style="display:flex;align-items:center;gap:3px;cursor:pointer;font-family:'Lora',serif;color:var(--text);"><input type="checkbox" ${_psSelectedCols.includes(m.id) ? 'checked' : ''} onchange="togglePsCol('${m.id}')" style="margin:0;">${m.lbl}</label>`).join('');
@@ -5353,13 +5295,8 @@ async function renderLastGameRecap() {
     };
     Object.entries(ld?.playerXref || {}).forEach(([ab, info]) => { if (info?.photoUrl) { regP(ab, info.photoUrl); regP(info.name, info.photoUrl); } });
     (Array.isArray(idx) ? idx : Object.values(idx || {})).forEach(p => { if (p?.name && p?.photoUrl) regP(p.name, p.photoUrl); });
-    (lite?.teams || new Array()).forEach(tm => {
-      (tm.rosterStats || new Array()).forEach(rp => {
-        if (rp?.id && rp?.name && !pPhoto[normN(rp.name)]) {
-            regP(rp.name, rp.photoUrl || ''); // headshot URLs come from the pipeline
-        }
-      });
-    });
+    // Opponents' logos resolve once the page knows every Division I team's id.
+    SITE.learnTeams(lite?.teams);
 
     const getPhoto = (nm) => {
       const c = normN(nm), pts = c.split(' ');
@@ -5378,7 +5315,7 @@ async function renderLastGameRecap() {
 
     const avatarNode = (fullNm, size = 24) => {
       const u = getPhoto(fullNm);
-      const last = String(fullNm || '').replace(/,\s*(jr|sr|ii|iii|iv|v)\.?$/i, '').split(' ').pop();
+      const last = SITE.lastName(fullNm);
       const wrap = h('div', 'text-align:center;min-width:0;');
       if (u) {
         const img = h('img', 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;object-fit:cover;object-position:top;border:1.5px solid var(--border);display:block;margin:0 auto;');
@@ -5454,8 +5391,8 @@ async function renderLastGameRecap() {
     };
 
     const cellBg = (pct) => pct >= 75 ? 'background:#b7ebbf;' : (pct >= 55 ? 'background:#dcfce7;' : (pct >= 45 ? 'background:#ffffff;' : (pct >= 25 ? 'background:#fee2e2;' : 'background:#f5a3a3;')));
-    const snapTd = (valStr, pct) => h('td', 'padding:11px 3px 4px;border:1px solid #d4d4d4;position:relative;text-align:center;' + cellBg(pct),
-      h('div', 'position:absolute;top:1px;right:2px;font-size:7.5px;line-height:1;color:#444;font-weight:600;', pct + '%'),
+    const snapTd = (valStr, pct) => h('td', 'padding:11px 3px 4px;border:1px solid #d4d4d4;position:relative;text-align:center;' + (pct == null ? '' : cellBg(pct)),
+      h('div', 'position:absolute;top:1px;right:2px;font-size:7.5px;line-height:1;color:#444;font-weight:600;', pct == null ? '' : pct + '%'),
       h('div', 'font-size:11px;font-weight:700;color:#000;line-height:1.1;', valStr)
     );
 
@@ -5505,6 +5442,9 @@ async function renderLastGameRecap() {
       const allLite = lite?.teams || new Array();
       const oppLite = allLite.find(t => String(t.abbrev || '').toUpperCase() === oppU);
       const oppTs = tms.find(t => String(t.TEAM_ABBREVIATION || '').toUpperCase() === oppU);
+      // Faces for this opponent only: with 5,000 players in Division I, two of
+      // them often share an initial and a last name.
+      (oppLite?.rosterStats || new Array()).forEach(rp => { if (rp?.id && rp?.photo) regP(rp.name, SITE.headshot(rp.id)); });
 
       if (dtU || g.time) {
         el.appendChild(h('div', 'font-size:9px;color:var(--muted);text-align:center;margin-bottom:2px;', [dtU, g.time, locU].filter(Boolean).join(' · ')));
@@ -5514,6 +5454,21 @@ async function renderLastGameRecap() {
         h('div', 'font-family:Oswald,sans-serif;font-weight:700;font-size:18px;color:var(--primary);', locU === 'Away' ? '@' : 'VS'),
         logoNode(oppU)
       ));
+      // Who the opponent is: name, record against Division I teams, and where it ranks.
+      if (oppLite) {
+        const rec = oppLite.offStats ? ' (' + oppLite.offStats.w + '-' + oppLite.offStats.l + ')' : '';
+        const rankTxt = oppLite.rank ? ' \u00b7 No. ' + oppLite.rank + ' of ' + allLite.length : '';
+        const line = h('div', 'font-size:9.5px;color:var(--text);text-align:center;margin:-2px 0 5px;', (oppLite.name || oppU) + rec + rankTxt);
+        line.title = 'Record in games against Division I teams. The rank is this site\u2019s schedule-adjusted net rating, not the NET.';
+        el.appendChild(line);
+      }
+
+      // Without a row for this opponent there is nothing real to show, so say so
+      // instead of filling the table with league-wide fallback numbers.
+      if (!oppTs && !oppLite) {
+        el.appendChild(h('div', 'font-size:10.5px;color:var(--muted);text-align:center;padding:10px 4px;', 'Opponent scouting numbers are not built yet.'));
+        return;
+      }
 
       // 1. Opposing Team's 8 Factors
       const oEfg = oppTs?.EFG_PCT != null ? Number(oppTs.EFG_PCT) : ((oppLite?.offStats?.tsPct || 56) / 105);
@@ -5586,13 +5541,13 @@ async function renderLastGameRecap() {
 
       // 4. Top 2 Most Drastic League-Wide Outlier Insights for Opponent
       if (oppLite && allLite.length > 3) {
-        const zInfo = (arr, val) => {
+        // Rank 1 is the best team where a stat has a good end, and the highest where it is only a style.
+        const zInfo = (arr, val, lowIsGood) => {
           const clean = arr.filter(v => v != null && !Number.isNaN(v));
           if (clean.length < 3 || val == null) return null;
           const mean = clean.reduce((a, b) => a + b, 0) / clean.length;
           const sd = Math.sqrt(clean.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / clean.length) || 1;
-          const sorted = clean.slice().sort((a, b) => b - a);
-          const rk = sorted.findIndex(v => Math.abs(v - val) < 1e-6) + 1;
+          const rk = 1 + clean.filter(v => (lowIsGood ? v < val - 1e-6 : v > val + 1e-6)).length;
           return { z: (val - mean) / sd, mean, rk, n: clean.length };
         };
         const zoneShare = (zObj, keys) => {
@@ -5616,7 +5571,7 @@ async function renderLastGameRecap() {
 { lbl: 'Rim Frequency', val: zoneShare(oppLite.zones, rimKeys), pool: allLite.map(t => zoneShare(t.zones, rimKeys)), style: true, fmt: v => v.toFixed(1) + '%' },
 { lbl: 'Mid-Range Frequency', val: zoneShare(oppLite.zones, midKeys), pool: allLite.map(t => zoneShare(t.zones, midKeys)), style: true, fmt: v => v.toFixed(1) + '%' }
 ).map(c => {
-const zi = zInfo(c.pool, c.val);
+const zi = zInfo(c.pool, c.val, !c.style && !c.goodHigh);
 if (!zi) return null;
 const tone = c.style ? 'style' : ((c.goodHigh ? zi.z >= 0 : zi.z <= 0) ? 'pos' : 'neg');
 const tag = c.style ? 'STYLISTIC' : (tone === 'pos' ? 'STRENGTH' : 'WEAKNESS');
@@ -5703,13 +5658,13 @@ const mPts = gShots.filter(s => Number(s.p) === pNum && s.side === 'off' && Numb
 const oPts = gShots.filter(s => Number(s.p) === pNum && s.side === 'def' && Number(s.made) === 1).reduce((a, s) => a + (Number(s.val) || 2), 0)
 + gFts.filter(f => Number(f.p) === pNum && f.side === 'def' && Number(f.made) === 1).length;
 isuTot += mPts; oppTot += oPts;
-return { lbl: pNum <= 4 ? ('Q' + pNum) : ('OT' + (pNum - 4)), mPts, oPts };
+return { lbl: SITE.periods.label(pNum), mPts, oPts };
 });
-const calc4F = (side) => {
-const pA = gPoss.filter(p => p.side === side);
-const sA = gShots.filter(s => s.side === side);
-const fA = gFts.filter(f => f.side === side);
-const tA = gTovs.filter(t => t.side === side);
+const calc4F = (side, possRows = gPoss, shotRows = gShots, ftRows = gFts, tovRows = gTovs) => {
+const pA = possRows.filter(p => p.side === side);
+const sA = shotRows.filter(s => s.side === side);
+const fA = ftRows.filter(f => f.side === side);
+const tA = tovRows.filter(t => t.side === side);
 const fgm = sA.filter(s => Number(s.made) === 1).length;
 const fg3m = sA.filter(s => Number(s.made) === 1 && Number(s.val) === 3).length;
 const efg = sA.length ? (fgm + 0.5 * fg3m) / sA.length : 0;
@@ -5729,18 +5684,22 @@ const cdf = z > 0 ? (1 - p) : p;
 return Math.max(1, Math.min(99, Math.round(cdf * 100)));
 };
 const singleGamePct = (val, mean, sd, lb) => normCdfPct(lb ? -((val - mean) / sd) : ((val - mean) / sd));
-const mEfg = lgMean('EFG_PCT', 0.535), mTov = lgMean('TM_TOV_PCT', 0.155), mOrb = lgMean('OREB_PCT', 0.285), mFtr = 0.265;
+// Division I single-game means and spreads, written by the pipeline. With none, no percentile is shown.
+const gameNorms = sc.gameNorms || {};
+const hasNorm = (key) => !!(gameNorms[key] && gameNorms[key].sd > 0);
+const gamePct = (val, key, lb) => hasNorm(key) ? singleGamePct(val, gameNorms[key].mean, gameNorms[key].sd, lb) : null;
+const normSd = (key, fallback) => hasNorm(key) ? gameNorms[key].sd : fallback;
 const tmCells = new Array(
-snapTd((tm4.efg * 100).toFixed(1) + '%', singleGamePct(tm4.efg, mEfg, 0.055, false)),
-snapTd((tm4.tov * 100).toFixed(1) + '%', singleGamePct(tm4.tov, mTov, 0.038, true)),
-snapTd((tm4.orb * 100).toFixed(1) + '%', singleGamePct(tm4.orb, mOrb, 0.065, false)),
-snapTd((tm4.ftr * 100).toFixed(1) + '%', singleGamePct(tm4.ftr, mFtr, 0.085, false))
+snapTd((tm4.efg * 100).toFixed(1) + '%', gamePct(tm4.efg, 'efg', false)),
+snapTd((tm4.tov * 100).toFixed(1) + '%', gamePct(tm4.tov, 'tov', true)),
+snapTd((tm4.orb * 100).toFixed(1) + '%', gamePct(tm4.orb, 'orb', false)),
+snapTd((tm4.ftr * 100).toFixed(1) + '%', gamePct(tm4.ftr, 'ftr', false))
 );
 const opCells = new Array(
-snapTd((op4.efg * 100).toFixed(1) + '%', singleGamePct(op4.efg, mEfg, 0.055, true)),
-snapTd((op4.tov * 100).toFixed(1) + '%', singleGamePct(op4.tov, mTov, 0.038, false)),
-snapTd((op4.orb * 100).toFixed(1) + '%', singleGamePct(op4.orb, mOrb, 0.065, true)),
-snapTd((op4.ftr * 100).toFixed(1) + '%', singleGamePct(op4.ftr, mFtr, 0.085, true))
+snapTd((op4.efg * 100).toFixed(1) + '%', gamePct(op4.efg, 'efg', true)),
+snapTd((op4.tov * 100).toFixed(1) + '%', gamePct(op4.tov, 'tov', false)),
+snapTd((op4.orb * 100).toFixed(1) + '%', gamePct(op4.orb, 'orb', true)),
+snapTd((op4.ftr * 100).toFixed(1) + '%', gamePct(op4.ftr, 'ftr', true))
 );
 const duoMap = {};
 gPoss.forEach(p => {
@@ -5791,7 +5750,7 @@ logoNode(oppAb)
 ));
 el.appendChild(h('table', 'width:100%;border-collapse:collapse;font-size:9.5px;text-align:right;margin-bottom:6px;',
 h('thead', '', h('tr', 'border-bottom:1px solid var(--border);color:var(--muted);',
-h('th', 'text-align:left;', 'QTR'), ...qCols.map(q => h('th', '', q.lbl)), h('th', '', 'TOT')
+h('th', 'text-align:left;', SITE.periods.name.toUpperCase()), ...qCols.map(q => h('th', '', q.lbl)), h('th', '', 'TOT')
 )),
 h('tbody', '',
 h('tr', '', h('td', 'text-align:left;font-weight:700;color:var(--ink);', 'ISU'), ...qCols.map(q => h('td', '', q.mPts)), h('td', 'font-weight:700;', isuTot)),
@@ -5823,7 +5782,7 @@ const allShotsSzn = sc.shots || new Array();
 const isuOffSzn = allShotsSzn.filter(s => s.side === 'off');
 const oppOffSzn = allShotsSzn.filter(s => s.side === 'def');
 const szn3Rate = (arr) => arr.length ? arr.filter(s => Number(s.val) === 3).length / arr.length : 0.38;
-const sznRimRate = (arr) => arr.length ? arr.filter(s => Math.hypot(Number(s.x || 250) - 250, Number(s.y || 80) - 52) <= 48).length / arr.length : 0.36;
+const sznRimRate = (arr) => arr.length ? arr.filter(s => Number(s.dist) <= 4).length / arr.length : 0;
 const szn3Pct = (arr) => {
 const t = arr.filter(s => Number(s.val) === 3);
 return t.length ? t.filter(s => Number(s.made) === 1).length / t.length : 0.35;
@@ -5831,23 +5790,25 @@ return t.length ? t.filter(s => Number(s.made) === 1).length / t.length : 0.35;
 const g3AttIsu = tm4.sA.filter(s => Number(s.val) === 3).length;
 const g3PctIsu = g3AttIsu ? tm4.fg3m / g3AttIsu : 0;
 const g3RateIsu = tm4.sA.length ? g3AttIsu / tm4.sA.length : 0;
-const gRimRateIsu = tm4.sA.length ? tm4.sA.filter(s => Math.hypot(Number(s.x || 250) - 250, Number(s.y || 80) - 52) <= 48).length / tm4.sA.length : 0;
+const gRimRateIsu = tm4.sA.length ? tm4.sA.filter(s => Number(s.dist) <= 4).length / tm4.sA.length : 0;
 const g3AttOpp = op4.sA.filter(s => Number(s.val) === 3).length;
 const g3PctOpp = g3AttOpp ? op4.fg3m / g3AttOpp : 0;
-const nIsuEfg = szn3Pct(isuOffSzn) ? mEfg : 0.535;
+const sznOff = calc4F('off', sc.poss || new Array(), allShotsSzn, sc.fts || new Array(), sc.turnovers || new Array());
+const sznDef = calc4F('def', sc.poss || new Array(), allShotsSzn, sc.fts || new Array(), sc.turnovers || new Array());
+const nIsuEfg = sznOff.efg, nIsuTov = sznOff.tov, nOppTov = sznDef.tov, nIsuOrb = sznOff.orb;
 const nIsu3Pct = szn3Pct(isuOffSzn);
 const nIsu3Rate = szn3Rate(isuOffSzn);
 const nIsuRim = sznRimRate(isuOffSzn);
 const nOpp3Pct = szn3Pct(oppOffSzn);
 const gameOutliers = new Array(
-{ z: (tm4.efg - nIsuEfg) / 0.055, tone: tm4.efg >= nIsuEfg ? 'pos' : 'neg', tag: tm4.efg >= nIsuEfg ? 'SURGE' : 'COLD', text: 'ISU posted a ' + (tm4.efg * 100).toFixed(1) + '% eFG vs. ' + (nIsuEfg * 100).toFixed(1) + '% season normal.' },
-{ z: (g3PctIsu - nIsu3Pct) / 0.085, tone: g3PctIsu >= nIsu3Pct ? 'pos' : 'neg', tag: g3PctIsu >= nIsu3Pct ? 'HOT 3PT' : 'COLD 3PT', text: 'ISU shot ' + (g3PctIsu * 100).toFixed(1) + '% from 3 (' + tm4.fg3m + '/' + g3AttIsu + ') vs. ' + (nIsu3Pct * 100).toFixed(1) + '% normal.' },
-{ z: (g3PctOpp - nOpp3Pct) / 0.085, tone: g3PctOpp <= nOpp3Pct ? 'pos' : 'neg', tag: 'OPP 3PT', text: oppAb + ' shot ' + (g3PctOpp * 100).toFixed(1) + '% from 3 (' + op4.fg3m + '/' + g3AttOpp + ') vs. ' + (nOpp3Pct * 100).toFixed(1) + '% allowed normal.' },
-{ z: (tm4.tov - mTov) / 0.038, tone: tm4.tov <= mTov ? 'pos' : 'neg', tag: 'BALL SECURITY', text: 'ISU turnover rate was ' + (tm4.tov * 100).toFixed(1) + '% (' + tm4.tA.length + ' TOV) vs. ' + (mTov * 100).toFixed(1) + '% normal.' },
-{ z: (op4.tov - mTov) / 0.038, tone: op4.tov >= mTov ? 'pos' : 'neg', tag: 'DISRUPTION', text: 'Forced ' + oppAb + ' into a ' + (op4.tov * 100).toFixed(1) + '% TOV rate (' + op4.tA.length + ' TOV) vs. ' + (mTov * 100).toFixed(1) + '% normal.' },
-{ z: (tm4.orb - mOrb) / 0.065, tone: tm4.orb >= mOrb ? 'pos' : 'neg', tag: 'GLASS', text: 'ISU grabbed ' + (tm4.orb * 100).toFixed(1) + '% of offensive boards vs. ' + (mOrb * 100).toFixed(1) + '% normal.' },
-{ z: (g3RateIsu - nIsu3Rate) / 0.075, tone: 'style', tag: 'STYLISTIC', text: (g3RateIsu * 100).toFixed(1) + '% of ISU shots came from 3PT vs. ' + (nIsu3Rate * 100).toFixed(1) + '% normal.' },
-{ z: (gRimRateIsu - nIsuRim) / 0.075, tone: 'style', tag: 'STYLISTIC', text: (gRimRateIsu * 100).toFixed(1) + '% of ISU shots came at the rim vs. ' + (nIsuRim * 100).toFixed(1) + '% normal.' }
+{ z: (tm4.efg - nIsuEfg) / normSd('efg', 0.055), tone: tm4.efg >= nIsuEfg ? 'pos' : 'neg', tag: tm4.efg >= nIsuEfg ? 'SURGE' : 'COLD', text: 'ISU posted a ' + (tm4.efg * 100).toFixed(1) + '% eFG vs. ' + (nIsuEfg * 100).toFixed(1) + '% season normal.' },
+{ z: (g3PctIsu - nIsu3Pct) / normSd('fg3', 0.085), tone: g3PctIsu >= nIsu3Pct ? 'pos' : 'neg', tag: g3PctIsu >= nIsu3Pct ? 'HOT 3PT' : 'COLD 3PT', text: 'ISU shot ' + (g3PctIsu * 100).toFixed(1) + '% from 3 (' + tm4.fg3m + '/' + g3AttIsu + ') vs. ' + (nIsu3Pct * 100).toFixed(1) + '% normal.' },
+{ z: (g3PctOpp - nOpp3Pct) / normSd('fg3', 0.085), tone: g3PctOpp <= nOpp3Pct ? 'pos' : 'neg', tag: 'OPP 3PT', text: oppAb + ' shot ' + (g3PctOpp * 100).toFixed(1) + '% from 3 (' + op4.fg3m + '/' + g3AttOpp + ') vs. ' + (nOpp3Pct * 100).toFixed(1) + '% allowed normal.' },
+{ z: (tm4.tov - nIsuTov) / normSd('tov', 0.038), tone: tm4.tov <= nIsuTov ? 'pos' : 'neg', tag: 'BALL SECURITY', text: 'ISU turnover rate was ' + (tm4.tov * 100).toFixed(1) + '% (' + tm4.tA.length + ' TOV) vs. ' + (nIsuTov * 100).toFixed(1) + '% season normal.' },
+{ z: (op4.tov - nOppTov) / normSd('tov', 0.038), tone: op4.tov >= nOppTov ? 'pos' : 'neg', tag: 'DISRUPTION', text: 'Forced ' + oppAb + ' into a ' + (op4.tov * 100).toFixed(1) + '% TOV rate (' + op4.tA.length + ' TOV) vs. ' + (nOppTov * 100).toFixed(1) + '% forced on the season.' },
+{ z: (tm4.orb - nIsuOrb) / normSd('orb', 0.065), tone: tm4.orb >= nIsuOrb ? 'pos' : 'neg', tag: 'GLASS', text: 'ISU grabbed ' + (tm4.orb * 100).toFixed(1) + '% of offensive boards vs. ' + (nIsuOrb * 100).toFixed(1) + '% season normal.' },
+{ z: (g3RateIsu - nIsu3Rate) / normSd('fg3r', 0.075), tone: 'style', tag: 'STYLISTIC', text: (g3RateIsu * 100).toFixed(1) + '% of ISU shots came from 3PT vs. ' + (nIsu3Rate * 100).toFixed(1) + '% normal.' },
+{ z: (gRimRateIsu - nIsuRim) / normSd('rim', 0.075), tone: 'style', tag: 'STYLISTIC', text: (gRimRateIsu * 100).toFixed(1) + '% of ISU shots came at the rim vs. ' + (nIsuRim * 100).toFixed(1) + '% normal.' }
 ).map(o => ({ ...o, absZ: Math.abs(o.z) })).sort((a, b) => b.absZ - a.absZ);
 const gOutBox = renderOutliersBox('Game Outliers vs. Season Normal', gameOutliers);
 if (gOutBox) el.appendChild(gOutBox);
@@ -5900,19 +5861,40 @@ async function renderInlineShotCharts() {
     const poss = (sc.poss || new Array()).filter(p => _inlineScSpan === 'season' || gidSet.has(String(p.gid || '').trim()));
 
     const ZONE_POLYS = new Array(
-      { k: 'c3_l',   d: 'M 0 0 L 30 0 L 30 140 L 0 140 Z', lx: 15, ly: 76, avg: 0.375 },
-      { k: 'c3_r',   d: 'M 470 0 L 500 0 L 500 140 L 470 140 Z', lx: 485, ly: 76, avg: 0.375 },
-      { k: 'w3_l',   d: 'M 0 140 L 30 140 A 237.5 237.5 0 0 0 185 280 L 90 385 L 0 385 Z', lx: 82, ly: 292, avg: 0.355 },
-      { k: 'ab3_c',  d: 'M 185 280 A 237.5 237.5 0 0 0 315 280 L 410 385 L 90 385 Z', lx: 250, ly: 334, avg: 0.355 },
-      { k: 'w3_r',   d: 'M 470 140 L 500 140 L 500 385 L 410 385 L 315 280 A 237.5 237.5 0 0 0 470 140 Z', lx: 418, ly: 292, avg: 0.355 },
-      { k: 'mid_l',  d: 'M 30 0 L 170 0 L 170 140 L 30 140 Z', lx: 100, ly: 76, avg: 0.395 },
-      { k: 'mid_r',  d: 'M 330 0 L 470 0 L 470 140 L 330 140 Z', lx: 400, ly: 76, avg: 0.395 },
-      { k: 'mid_bl', d: 'M 30 140 L 170 140 L 170 190 L 198 228 L 185 280 A 237.5 237.5 0 0 1 30 140 Z', lx: 118, ly: 205, avg: 0.395 },
-      { k: 'mid_bc', d: 'M 198 228 L 302 228 L 315 280 A 237.5 237.5 0 0 1 185 280 Z', lx: 250, ly: 256, avg: 0.405 },
-      { k: 'mid_br', d: 'M 330 140 L 470 140 A 237.5 237.5 0 0 1 315 280 L 302 228 L 330 190 Z', lx: 382, ly: 205, avg: 0.395 },
-      { k: 'paint',  d: 'M 170 0 L 330 0 L 330 190 L 302 228 L 198 228 L 170 190 Z', lx: 250, ly: 158, avg: 0.425 },
-      { k: 'rim',    d: 'M 205 0 L 295 0 L 295 52 A 45 45 0 0 1 205 52 Z', lx: 250, ly: 52, avg: 0.635 }
+      // lx, ly: where the zone's numbers are centred. A corner is too narrow to hold
+      // them, so its label sits on the sideline (edge) with half of it in the margin.
+      { k: 'c3_l',   d: 'M 0 0 L 30 0 L 30 140 L 0 140 Z', edge: 'left', ly: 70, avg: 0.375 },
+      { k: 'c3_r',   d: 'M 470 0 L 500 0 L 500 140 L 470 140 Z', edge: 'right', ly: 70, avg: 0.375 },
+      { k: 'w3_l',   d: 'M 0 140 L 30 140 A 237.5 237.5 0 0 0 185 280 L 90 385 L 0 385 Z', lx: 72, ly: 300, avg: 0.355 },
+      { k: 'ab3_c',  d: 'M 185 280 A 237.5 237.5 0 0 0 315 280 L 410 385 L 90 385 Z', lx: 250, ly: 340, avg: 0.355 },
+      { k: 'w3_r',   d: 'M 470 140 L 500 140 L 500 385 L 410 385 L 315 280 A 237.5 237.5 0 0 0 470 140 Z', lx: 428, ly: 300, avg: 0.355 },
+      { k: 'mid_l',  d: 'M 30 0 L 170 0 L 170 140 L 30 140 Z', lx: 100, ly: 70, avg: 0.395 },
+      { k: 'mid_r',  d: 'M 330 0 L 470 0 L 470 140 L 330 140 Z', lx: 400, ly: 70, avg: 0.395 },
+      { k: 'mid_bl', d: 'M 30 140 L 170 140 L 170 190 L 198 228 L 185 280 A 237.5 237.5 0 0 1 30 140 Z', lx: 112, ly: 198, avg: 0.395 },
+      { k: 'mid_bc', d: 'M 198 228 L 302 228 L 315 280 A 237.5 237.5 0 0 1 185 280 Z', lx: 250, ly: 259, avg: 0.405 },
+      { k: 'mid_br', d: 'M 330 140 L 470 140 A 237.5 237.5 0 0 1 315 280 L 302 228 L 330 190 Z', lx: 388, ly: 198, avg: 0.395 },
+      { k: 'paint',  d: 'M 170 0 L 330 0 L 330 190 L 302 228 L 198 228 L 170 190 Z', lx: 250, ly: 160, avg: 0.425 },
+      { k: 'rim',    d: 'M 205 0 L 295 0 L 295 52 A 45 45 0 0 1 205 52 Z', lx: 250, ly: 21, avg: 0.635 }
     );
+    // This drawing's own court lines: baseline along y = 0, basket at 250,52.
+    const ZONE_COURT = '<rect class="zc-edge" x="0" y="0" width="500" height="385"/>'
+      + '<rect x="170" y="0" width="160" height="190"/>'
+      + '<circle cx="250" cy="190" r="60"/>'
+      + '<path d="M 30 0 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 0"/>'
+      + '<path d="M 210 52 A 40 40 0 0 0 290 52"/>'
+      + '<line class="zc-rim" x1="220" y1="40" x2="280" y2="40"/>'
+      + '<circle class="zc-rim" cx="250" cy="52" r="8"/>';
+    // The averages above came from the G League. When the pipeline supplies this season's
+    // Division I field goal percentage by zone (shot_charts.zoneBench), use those.
+    const ZONE_BENCH_NAME = {
+      rim: 'Restricted Area', paint: 'Paint (Non-RA)', mid_l: 'Left Baseline Mid', mid_r: 'Right Baseline Mid',
+      mid_bl: 'Left Elbow / Wing Mid', mid_bc: 'Top of Key Mid', mid_br: 'Right Elbow / Wing Mid',
+      c3_l: 'Left Corner 3', c3_r: 'Right Corner 3', w3_l: 'Left Wing 3', ab3_c: 'Top of Key 3', w3_r: 'Right Wing 3'
+    };
+    ZONE_POLYS.forEach(z => {
+      const bench = (sc.zoneBench || {})[ZONE_BENCH_NAME[z.k]];
+      if (bench != null) z.avg = Number(bench);
+    });
 
     const isCenteredCoords = (sc.shots || new Array()).some(sh => Number(sh.x) < 0);
     const mapZoneKey = (s) => {
@@ -5966,66 +5948,27 @@ async function renderInlineShotCharts() {
         if (Number(s.made) === 1) byZ[zk].m++;
       });
 
-      const ns = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('viewBox', '0 0 500 385');
-      svg.style.cssText = 'width:100%;height:auto;border:1px solid #94a3b8;background:#f4f4f4;display:block;';
-
-      const addEl = (tag, attrs) => {
-        const node = document.createElementNS(ns, tag);
-        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, String(v)));
-        svg.appendChild(node);
-        return node;
-      };
-
-      const zoneStyle = (st, avg) => {
-        if (!st.a) return { fill: '#f1f5f9', dark: false };
-        const diff = (st.m / st.a) - avg;
-        const rel = side === 'def' ? -diff : diff;
-        if (rel >= 0.06) return { fill: '#22a559', dark: true };
-        if (rel >= 0.02) return { fill: '#86efac', dark: false };
-        if (rel > -0.025) return { fill: '#fef08a', dark: false };
-        if (rel > -0.065) return { fill: '#fca5a5', dark: false };
-        return { fill: '#dc3545', dark: true };
-      };
-
-      ZONE_POLYS.forEach(z => {
+      // Each zone's counts and how far it sits from the Division I mark, signed so
+      // that a positive number is good for Iowa State at either end of the floor.
+      const chartZones = ZONE_POLYS.map(z => {
         const st = byZ[z.k] || { m: 0, a: 0 };
-        const sty = zoneStyle(st, z.avg);
-        addEl('path', { d: z.d, fill: sty.fill, stroke: '#ffffff', 'stroke-width': 1.5 });
+        const diff = st.a ? (st.m / st.a) - z.avg : null;
+        return {
+          name: ZONE_BENCH_NAME[z.k], d: z.d, lx: z.lx, ly: z.ly, edge: z.edge,
+          made: st.m, att: st.a, share: totA ? (st.a / totA) * 100 : 0, bench: z.avg * 100,
+          rel: diff == null ? null : (side === 'def' ? -diff : diff)
+        };
       });
-
-      addEl('rect', { x: 0, y: 0, width: 500, height: 385, fill: 'none', stroke: '#334155', 'stroke-width': 2 });
-      addEl('rect', { x: 170, y: 0, width: 160, height: 190, fill: 'none', stroke: '#ffffff', 'stroke-width': 1.6 });
-      addEl('circle', { cx: 250, cy: 190, r: 60, fill: 'none', stroke: '#334155', 'stroke-width': 1.4 });
-      addEl('path', { d: 'M 210 52 A 40 40 0 0 0 290 52', fill: 'none', stroke: '#ffffff', 'stroke-width': 1.4 });
-      addEl('path', { d: 'M 30 0 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 0', fill: 'none', stroke: '#ffffff', 'stroke-width': 2.5 });
-      addEl('path', { d: 'M 30 0 L 30 140 A 237.5 237.5 0 0 0 470 140 L 470 0', fill: 'none', stroke: '#1e293b', 'stroke-width': 1.2 });
-      addEl('line', { x1: 220, y1: 40, x2: 280, y2: 40, stroke: '#ffffff', 'stroke-width': 3 });
-      addEl('circle', { cx: 250, cy: 52, r: 8, fill: 'none', stroke: '#ffffff', 'stroke-width': 2 });
-
-      ZONE_POLYS.forEach(z => {
-        const st = byZ[z.k] || { m: 0, a: 0 };
-        const sty = zoneStyle(st, z.avg);
-        const pct = st.a ? Math.round((st.m / st.a) * 100) : 0;
-        const freq = totA ? Math.round((st.a / totA) * 100) : 0;
-        const isCorner = z.k === 'c3_l' || z.k === 'c3_r';
-        const txtCol = sty.dark ? '#ffffff' : '#0A0A0A';
-        const strokeCol = sty.dark ? '#111827' : '#ffffff';
-
-        const t1 = addEl('text', {
-          x: z.lx, y: z.ly - 2, 'text-anchor': 'middle',
-          'font-family': 'Oswald,sans-serif', 'font-size': isCorner ? '11' : '15', 'font-weight': '700',
-          fill: txtCol, stroke: strokeCol, 'stroke-width': '2.4px', 'paint-order': 'stroke', 'stroke-linejoin': 'round'
-        });
-        t1.textContent = st.a ? (pct + '%') : '0%';
-
-        const t2 = addEl('text', {
-          x: z.lx, y: z.ly + 11, 'text-anchor': 'middle',
-          'font-family': 'Oswald,sans-serif', 'font-size': isCorner ? '8' : '9.8', 'font-weight': '600',
-          fill: txtCol, stroke: strokeCol, 'stroke-width': '2px', 'paint-order': 'stroke', 'stroke-linejoin': 'round'
-        });
-        t2.textContent = st.m + '/' + st.a + ' (' + freq + '%)';
+      const chart = document.createElement('div');
+      chart.innerHTML = SITE.zoneChart.render({
+        box: [0, 0, 500, 385],
+        court: ZONE_COURT,
+        zones: chartZones,
+        cuts: { near: 0.02, far: 0.06, nearBad: 0.025, farBad: 0.065 },
+        cutScale: 100,
+        isDef: side === 'def',
+        basis: (sc.zoneBench ? SITE.league.short : 'league') + ' average',
+        title
       });
 
       const card = document.createElement('div');
@@ -6047,7 +5990,7 @@ async function renderInlineShotCharts() {
                     + 'TOV%: <b style="color:var(--ink);">' + tovPct + '%</b>';
       card.appendChild(sub);
 
-      card.appendChild(svg);
+      card.appendChild(chart);
       return card;
     };
 
@@ -6167,14 +6110,17 @@ async function runWowy() {
   const roster = window._wowyRosterList || new Array();
   const selectedObjs = selectedKeys.map(k => {
     const found = roster.find(r => r.key === k) || { key: k, name: k, scIds: new Set() };
-    const last = String(found.name || '').replace(/,\s*(jr|sr|ii|iii|iv|v)\.?$/i, '').split(' ').pop();
+    const last = SITE.lastName(found.name);
     return { ...found, last, photo: getPhoto(found.name), ids: Array.from(found.scIds) };
   });
 
   const tms = cachedTeamStats?.slices?.all || new Array();
   const lgAvg = (k, fb) => {
     const vals = tms.map(t => t[k]).filter(v => v != null).map(Number);
-    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : fb;
+    if (vals.length) return vals.reduce((a, b) => a + b, 0) / vals.length;
+    // No team table yet: use the Division I average the pipeline wrote, before the G League fallback.
+    const dOne = (sc.leagueAvg || {})[k];
+    return dOne != null ? Number(dOne) : fb;
   };
   const lgOff = lgAvg('OFF_RATING', 110.5);
   const lgDef = lgAvg('DEF_RATING', 110.5);
