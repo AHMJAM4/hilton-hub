@@ -143,11 +143,12 @@ same as the season tables: eFG% is (FGM + 0.5 x 3PM) / FGA, TOV% is turnovers ov
 ORB% is offensive rebounds over offensive rebounds plus the other team's defensive rebounds, and
 FT rate is FTA / FGA. Team rebounds and team turnovers count, as they do in a team box score. Sums
 of the player lines leave them out, which is how the box score and the report once showed an
-offensive rebound rate up to nine points under the box score's. Percentiles place the game in the
-spread of Division I single games (`gameNorms` in the game file) and are read from Iowa State's
-side on every page through `SITE.fourFactorPercentile`: a high one is good for Iowa State on both
-teams' rows. `tools/check_four_factors.mjs` opens every game on the three pages and holds what
-they print against its own recount.
+offensive rebound rate as much as ten points away from the team box score's (2.7 on average in
+2026-27, usually low). Percentiles place the game in the spread of Division I single games
+(`gameNorms` in the game file) and are read from Iowa State's side on every page through
+`SITE.fourFactorPercentile`: a high one is good for Iowa State on both teams' rows.
+`tools/check_four_factors.mjs` opens every game on the three pages and holds what they print
+against its own recount.
 
 **Court and zones.** Shot charts draw the NBA court and NBA zones. ESPN's shot coordinates are
 converted to the pages' units by the pipeline, but the college three-point line (22 feet 1.75
