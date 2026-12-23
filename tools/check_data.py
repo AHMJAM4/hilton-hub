@@ -28,6 +28,11 @@ They are built by different steps, so they can be held against each other:
    the column names are ones the board accepts, and the percentiles equal a
    recount among rotation players at the same position.
 
+9. The careers file (portal_careers_<season>.json) holds a line for every player
+   of this season's pool who is in an earlier season's pool and for nobody else;
+   each line equals that pool's row and percentiles, names the team he played
+   for, and its per-game numbers equal a recount from that season's game log.
+
 Exits with an error when a check fails, so it can guard a scheduled run.
 ``--detail`` lists every count of check 2 next to the box score.
 """
@@ -589,24 +594,118 @@ def check_staff(folder: Path, season: str) -> list[str]:
     return failures
 
 
+def check_careers(folder: Path, season: str) -> list[str]:
+    """Earlier seasons of this season's pool players, held against the pools and game logs they come from."""
+    if season != config.season_label(config.CURRENT_SEASON):
+        return []       # the file belongs to the current season's pool
+    earlier = sorted((path.stem.removeprefix("portal_pool_") for path in folder.glob("portal_pool_*.json")
+                      if path.stem.removeprefix("portal_pool_") < season), reverse=True)
+    path = folder / f"portal_careers_{season}.json"
+    if not path.exists():
+        if earlier:
+            return [f"careers: {path.name} is missing though {', '.join(earlier)} is built. Run the pipeline."]
+        print("careers: no earlier season is built, so there is no file")
+        return []
+    careers = load(folder, path.name)
+    pool = load(folder, f"portal_pool_{season}.json")
+    current = {str(line[pool["fields"].index("id")]) for line in pool["players"]}
+    fields, pct_fields, seasons = careers["fields"], careers["pctFields"], careers["meta"]["seasons"]
+    failures = []
+    if careers["season"] != season or seasons != earlier:
+        failures.append(f'careers: the file is for {careers["season"]} with {seasons}, the folder holds {season} with {earlier}')
+        return failures
+    if set(careers["players"]) - current or set(careers["pct"]) != set(careers["players"]):
+        failures.append(f'careers: {len(set(careers["players"]) - current)} players are not in this season\'s pool, '
+                        f'and {len(set(careers["pct"]) ^ set(careers["players"]))} have lines or percentiles but not both')
+
+    expected = compared = off = per_game_off = 0
+    for at, label in enumerate(seasons):
+        past = load(folder, f"portal_pool_{label}.json")
+        log = load(folder, f"league_games_{label}.json")
+        where = {name: i for i, name in enumerate(log["playerFields"])}
+        counts = defaultdict(lambda: defaultdict(int))
+        for row in log["playerGames"]:
+            mine = counts[str(log["players"][row[where["player"]]][0])]
+            mine["g"] += 1
+            for key in ("pts", "oreb", "dreb", "ast", "stl", "blk", "tov"):
+                mine[key] += row[where[key]]
+        for row, ranks in zip(past["players"], past["pct"]):
+            before = dict(zip(past["fields"], row))
+            player = str(before["id"])
+            if player not in current:
+                continue
+            expected += 1
+            lines = [(dict(zip(fields, line)), dict(zip(pct_fields, pct)))
+                     for line, pct in zip(careers["players"].get(player, []), careers["pct"].get(player, []))]
+            mine = next(((line, pct) for line, pct in lines if line["season"] == at), None)
+            if mine is None:
+                failures.append(f'careers: {before["name"]} is in the {label} pool and has no {label} line')
+                continue
+            line, pct = mine
+            team, was = careers["teams"][line["team"]], past["teams"][before["team"]]
+            if (team["season"], team["id"], team["group"], team["rank"]) != (label, was["id"], was["group"], was.get("rank")):
+                failures.append(f'careers: {before["name"]} {label} names {team["name"]}, the pool has him at {was["name"]}')
+            for name in fields:
+                if name in before and name != "team":
+                    compared += 1
+                    off += line[name] != before[name]
+            for name in pct_fields:
+                compared += 1
+                off += pct[name] != dict(zip(past["pctFields"], ranks)).get(name)
+            c = counts.get(player)
+            want = None if not c else {
+                "ppg": round(c["pts"] / c["g"], 1), "rpg": round((c["oreb"] + c["dreb"]) / c["g"], 1),
+                "apg": round(c["ast"] / c["g"], 1), "spg": round(c["stl"] / c["g"], 1),
+                "bpg": round(c["blk"] / c["g"], 1), "topg": round(c["tov"] / c["g"], 1)}
+            if want is None or c["g"] != before["gp"] or any(line[name] != value for name, value in want.items()):
+                per_game_off += 1
+    lines_held = sum(len(lines) for lines in careers["players"].values())
+    newest_first = all([line[0] for line in lines] == sorted(line[0] for line in lines) for lines in careers["players"].values())
+    if lines_held != expected or careers["meta"]["lines"] != lines_held or careers["meta"]["players"] != len(careers["players"]):
+        failures.append(f'careers: {lines_held} lines held, {expected} expected from the earlier pools, '
+                        f'{careers["meta"]["lines"]} lines and {careers["meta"]["players"]} players counted by the file')
+    if not newest_first:
+        failures.append("careers: a player's lines are not in order, newest season first")
+    if off:
+        failures.append(f"careers: {off} of {compared} numbers differ from the earlier pools")
+    if per_game_off:
+        failures.append(f"careers: {per_game_off} per-game lines differ from a recount of the game log")
+    print(f'careers: {len(careers["players"])} of {len(current)} pool players have an earlier season ({", ".join(seasons)}); '
+          f"{lines_held} lines, {compared - off} of {compared} numbers equal the earlier pools, "
+          f"{expected - per_game_off} of {expected} per-game lines equal a recount of the game log")
+    return failures
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data", type=Path, default=config.SITE_DATA, help="the site's data folder")
-    parser.add_argument("--season", default=config.SEASON_LABEL)
+    parser.add_argument("--season", default=config.SEASON_LABEL,
+                        help=f"the season to check ({config.SEASON_LABEL} when left out), or 'all' for it and every "
+                             "earlier season that has a pool file")
     parser.add_argument("--detail", action="store_true", help="list every unit count next to the box score")
     args = parser.parse_args()
 
-    parsed = read_log(args.data, args.season)
-    failures = [
-        *check_splits(args.data, args.season),
-        *check_units(args.data, args.season, parsed, args.detail),
-        *check_game_log(args.data, args.season, parsed),
-        *check_league(args.data, args.season, parsed),
-        *check_zones(args.data, args.season),
-        *check_rates(args.data, args.season),
-        *check_pool(args.data, args.season, parsed),
-        *check_staff(args.data, args.season),
-    ]
+    seasons = [args.season]
+    if args.season.strip().lower() == "all":
+        earlier = sorted(path.stem.removeprefix("portal_pool_") for path in args.data.glob("portal_pool_*.json"))
+        seasons = [config.SEASON_LABEL] + [label for label in reversed(earlier) if label < config.SEASON_LABEL]
+    failures = []
+    for season in seasons:
+        if len(seasons) > 1:
+            print(f"== {season}")
+        parsed = read_log(args.data, season)
+        found = [
+            *check_splits(args.data, season),
+            *check_units(args.data, season, parsed, args.detail),
+            *check_game_log(args.data, season, parsed),
+            *check_league(args.data, season, parsed),
+            *check_zones(args.data, season),
+            *check_rates(args.data, season),
+            *check_pool(args.data, season, parsed),
+            *check_staff(args.data, season),
+            *check_careers(args.data, season),
+        ]
+        failures += [f"{season}: {line}" if len(seasons) > 1 else line for line in found]
     for line in failures:
         print("FAIL", line)
     if failures:
