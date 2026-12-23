@@ -164,9 +164,12 @@
 </style>
   <link rel="stylesheet" href="css/mobile.css?v=1">
 <link rel="stylesheet" href="css/zone-chart.css?v=1">
+<link rel="stylesheet" href="css/portal-card.css?v=1">
 <link rel="stylesheet" href="css/theme.css">
 <script src="js/site-config.js"></script>
 <script src="js/zone-chart.js?v=1"></script>
+<script src="js/portal-data.js?v=1"></script>
+<script src="js/portal-header.js?v=1"></script>
 </head>
 <body>
 
@@ -971,9 +974,12 @@ function normName(s) {
           <a href="playerstats.html" style="color:#666;">← Player Stats</a>
         </div>
       </div>
+      <div id="portalHeader"></div>
       <div id="liteSeasonLine"></div>
       <div id="liteShotCard"></div>
     </div>`;
+    // His status, class, size, level and ratings from the portal pool (js/portal-header.js).
+    if (SITE.portalHeader) SITE.portalHeader.fill(qPid || pObj.id, document.getElementById('portalHeader'));
   }
   // The player's season line from the league file's roster rows (games against Division I teams).
   function renderSeasonLine(ds, pObj, szn) {
