@@ -105,18 +105,20 @@ def game_records(game: source.Game, plays: pd.DataFrame, box: pd.DataFrame, name
                 clock = "late" if since >= limit - LATE_WINDOW else "mid"
             if made:
                 last_made_value[possession] = value
+            # A shot the source has no spot for keeps its place in every count and has no x or y.
+            spot = pd.notna(row.coordinate_x_raw) and pd.notna(row.coordinate_y_raw)
             shots.append({
                 **tag, "p": period, "side": side, "pid": shooter,
                 "shooter": names.get(shooter, row.shooter_player_name if pd.notna(row.shooter_player_name) else ""),
                 "made": made,
                 "astd": 1 if made and _true(row.is_assisted) else 0,
                 "val": value,
-                "dist": _int(round(row.shot_distance)) if pd.notna(row.shot_distance) else 0,
+                "dist": _int(round(row.shot_distance)) if pd.notna(row.shot_distance) else (0 if spot else None),
                 "sub": _shot_label(row),
                 # Tenths of a foot from the basket: x across the floor (negative is the
                 # shooter's left when facing the basket), y out toward half court.
-                "x": int(round((float(row.coordinate_x_raw) - 25) * 10)),
-                "y": int(round(float(row.coordinate_y_raw) * 10)),
+                "x": int(round((float(row.coordinate_x_raw) - 25) * 10)) if spot else None,
+                "y": int(round(float(row.coordinate_y_raw) * 10)) if spot else None,
                 "clk": clock,
                 "oreb": 1 if second_chance else 0,
                 "offTov": 1 if "turnover" in str(row.possession_start_type) else 0,
@@ -222,6 +224,7 @@ def game_records(game: source.Game, plays: pd.DataFrame, box: pd.DataFrame, name
         "score": f"{game.team_score}-{game.opp_score}",
         "stray_points": stray_points,
         "shots": len(shots),
+        "unlocated": sum(1 for shot in shots if shot["x"] is None),
     }
     # Seconds each Iowa State five spent on the floor together, for lineup minutes.
     stints = [{"gid": str(game.id), "wl": game.wl, "on": list(five), "sec": round(seconds, 1)}
@@ -280,7 +283,7 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
             "season": config.SEASON_LABEL, "team": config.TEAM_ABBR,
             "total_games": len(games), "total_poss": len(out["poss"]), "total_shots": len(out["shots"]),
             "total_fts": len(out["fts"]), "total_turnovers": len(out["turnovers"]),
-            "source": "ESPN play-by-play via hoopR",
+            "source": config.source_note("ESPN play-by-play via hoopR", "NCAA play-by-play via hoopR"),
             "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         },
         # oppRank and oppTier place the opponent in Division I (ratings.py); a game

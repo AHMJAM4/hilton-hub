@@ -3,6 +3,10 @@
 hoopR (the sportsdataverse project) republishes ESPN's play-by-play, box scores,
 schedule and rosters as one file per season on GitHub and refreshes them once a
 day during the season. A file that has not changed since the last run is skipped.
+
+For a season in config.NCAA_SEASONS the play-by-play comes from hoopR's files of
+the NCAA's own play-by-play instead (see ncaa_feed.py). They sit in the same
+place and are fetched the same way.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ def fetch(raw_dir: Path = config.RAW_DIR, year: int | None = None, force: bool =
     """Bring the season files up to date. Returns what was found for each file of that season.
 
     year: the season, by the year it ends in; the season being built when left out.
-    only: the kinds to look at (keys of config.RELEASE_FILES), or None for all of
+    only: the kinds to look at (keys of config.season_files()), or None for all of
     them. The files are meant to move together, so leave it out for a real run.
     """
     year = year or config.SEASON_YEAR
@@ -38,7 +42,7 @@ def fetch(raw_dir: Path = config.RAW_DIR, year: int | None = None, force: bool =
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    for kind, (tag, name) in config.RELEASE_FILES.items():
+    for kind, (tag, name) in config.season_files(year).items():
         if only is not None and kind not in only:
             continue
         filename = name.format(year=year)
@@ -69,7 +73,8 @@ def fetch(raw_dir: Path = config.RAW_DIR, year: int | None = None, force: bool =
 
 def of_season(manifest: dict, year: int | None = None) -> dict:
     """The manifest's entries for one season's files. The folder can hold several seasons."""
-    names = {name.format(year=year or config.SEASON_YEAR) for _, name in config.RELEASE_FILES.values()}
+    year = year or config.SEASON_YEAR
+    names = {name.format(year=year) for _, name in config.season_files(year).values()}
     return {filename: info for filename, info in manifest.items() if filename in names}
 
 
@@ -77,10 +82,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, default=config.RAW_DIR, help="folder to keep the files in")
     parser.add_argument("--force", action="store_true", help="download even when a file looks unchanged")
-    parser.add_argument("--only", nargs="+", choices=sorted(config.RELEASE_FILES), metavar="KIND",
-                        help="look at these files only: " + ", ".join(sorted(config.RELEASE_FILES)))
+    kinds = sorted({**config.RELEASE_FILES, **config.NCAA_FILES})
+    parser.add_argument("--only", nargs="+", choices=kinds, metavar="KIND",
+                        help="look at these files only: " + ", ".join(kinds))
+    parser.add_argument("--season", type=int, default=None, metavar="YEAR",
+                        help="the season, by the year it ends in; the current one when left out")
     args = parser.parse_args()
-    for filename, info in fetch(args.raw, force=args.force, only=args.only).items():
+    for filename, info in fetch(args.raw, year=args.season, force=args.force, only=args.only).items():
         print(f'{info["status"]:<10} {filename}  {info["bytes"]:,} bytes  source updated {info["last_modified"]}')
 
 

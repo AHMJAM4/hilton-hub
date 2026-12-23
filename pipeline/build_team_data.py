@@ -194,7 +194,8 @@ def build(payload: dict, totals: dict, out_dir: Path = config.SITE_DATA) -> dict
         path = out_dir / name
         data = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
         data["meta"] = {"season": config.SEASON_LABEL, "fetched_at": payload["meta"]["updated"],
-                        "source": "ESPN play-by-play and box scores via hoopR", "placeholder": False}
+                        "source": config.source_note("ESPN play-by-play and box scores via hoopR",
+                                                     "NCAA play-by-play and ESPN box scores via hoopR"), "placeholder": False}
         data.update(players=players, lineups=lineups, wowy=wowy, onOff=on_off)
         path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"players": players, "wowy": wowy, "lineups": len(lineups)}

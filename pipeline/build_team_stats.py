@@ -147,7 +147,8 @@ def build(out_dir: Path = config.SITE_DATA, season: season_mod.Season | None = N
         "season": config.SEASON_LABEL,
         "meta": {
             "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "source": "ESPN box scores and play-by-play via hoopR",
+            "source": config.source_note("ESPN box scores and play-by-play via hoopR",
+                                         "ESPN box scores and NCAA play-by-play via hoopR"),
             "scope": "Games between two Division I teams",
             "teams": int(len(everything)),
             "games": int(games["game_id"].nunique()),

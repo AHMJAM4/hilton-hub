@@ -446,7 +446,8 @@ def build(raw_dir: Path = config.RAW_DIR, out_dir: Path = config.SITE_DATA,
     team_games = season.team_games
     stamp = {
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "ESPN play-by-play and box scores via hoopR",
+        "source": config.source_note("ESPN play-by-play and box scores via hoopR",
+                                     "NCAA play-by-play and ESPN box scores via hoopR"),
         "scope": "Games between two Division I teams",
     }
     payload = {

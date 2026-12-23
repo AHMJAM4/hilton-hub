@@ -26,8 +26,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (build_careers, build_game_log, build_league, build_lineups, build_pool, build_roster, build_schedule,
-               build_shot_charts, build_team_data, build_team_stats, config, hoopr_fetch, season as season_mod,
-               source, staff_columns)
+               build_shot_charts, build_team_data, build_team_stats, config, hoopr_fetch, ncaa_feed,
+               season as season_mod, source, staff_columns)
 
 # Parts of the site this pipeline does not fill yet, each with the pages it
 # leaves empty. Those pages say so in a note; take an entry out when its step
@@ -55,6 +55,8 @@ def game_warnings(reports: list[dict]) -> list[str]:
             problems.append(f'a player {r["worst_minutes_gap"]} minutes off the box score')
         if f'{r["pts_off"]}-{r["pts_def"]}' != r["score"] or r["stray_points"]:
             problems.append(f'possession points {r["pts_off"]}-{r["pts_def"]} against a final of {r["score"]}')
+        if r.get("unlocated"):
+            problems.append(f'{r["unlocated"]} of {r["shots"]} shots have no location in the source')
         if problems:
             warnings.append(f'{r["game"]}: ' + "; ".join(problems))
     return warnings
@@ -128,6 +130,10 @@ def main() -> None:
     source_updated = max((info.get("source_updated", "") for info in manifest.values()
                           if info.get("kind") != "rosters"), default="")
 
+    if config.SEASON_YEAR in config.NCAA_SEASONS:
+        # This season's plays are read from the NCAA's play-by-play, put into the shape ESPN's has.
+        print("play-by-play: " + ncaa_feed.summary(ncaa_feed.convert(args.raw)))
+
     roster = build_roster.build(args.raw, args.out)
     print(f'roster: {len(roster["players"])} players, {len(roster["without_photo"])} without an ESPN photo')
     season = season_mod.load(args.raw)
@@ -191,7 +197,8 @@ def main() -> None:
     status = {
         "placeholder": False,
         "updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "ESPN play-by-play and box scores via hoopR",
+        "source": config.source_note("ESPN play-by-play and box scores via hoopR",
+                                     "NCAA play-by-play and ESPN box scores via hoopR"),
         "source_updated": source_updated,
         "through": through,
         "games": len(shots["games"]),
