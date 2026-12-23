@@ -126,6 +126,10 @@ What the run does not do:
 The run owns the current season's files in `site/data/`, so a pull request should leave them
 alone: change the pipeline, and the run rebuilds the data once the change is merged.
 
+Only one run works at a time. A run that had to wait builds from `main` as it stands when the
+run starts, not from the commit that started it, so two merges in a row end in one consistent
+set of data.
+
 An earlier season's files do not change with the feed, so a scheduled run does not touch them.
 A run started by a change to the pipeline, or by hand, rebuilds them first
 (`python -m pipeline.run_all --earlier`, about two minutes a season) and commits them only if a
