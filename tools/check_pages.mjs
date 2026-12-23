@@ -1,11 +1,19 @@
 // Page check: load every page from a local server and report script errors,
-// missing local files and the hosts each page reaches outside the site. The pages
+// missing local files and the hosts each page reaches outside the site. A page that
+// status.json lists as having parts not built yet must say so in its note. The pages
 // that can show an earlier season are then loaded once more for each season the
 // site lists (SITE.seasons), and must say they are showing it.
 //
 //   npm install puppeteer-core
 //   python -m http.server 8000 --directory ../site
 //   node check_pages.mjs http://127.0.0.1:8000 [outDir]
+//
+// The host serves pages without ".html" (/inseason.html is sent on to /inseason). To check
+// the site as the host serves it, start Cloudflare's local server from the repo root and
+// give its address instead:
+//
+//   npx wrangler dev
+//   node check_pages.mjs http://127.0.0.1:8787
 //
 // Screenshots land in outDir (default ./shots). Exit code is 1 if any page has an error.
 import puppeteer from 'puppeteer-core';
@@ -77,8 +85,23 @@ async function load(pg, season, entry) {
   if (entry) {
     const says = await page.$eval(entry.shows, el => ('value' in el && el.tagName !== 'BUTTON' ? el.value : el.textContent.trim())).catch(() => null);
     if (says !== season) errors.push(`asked for ${season}, and ${entry.shows} says ${JSON.stringify(says)}`);
-  } else if (!seasons.length) {
-    seasons = await page.evaluate(() => (typeof SITE !== 'undefined' && Array.isArray(SITE.seasons) ? SITE.seasons.filter(s => s !== SITE.currentSeason) : [])).catch(() => []);
+  } else {
+    if (!seasons.length) {
+      seasons = await page.evaluate(() => (typeof SITE !== 'undefined' && Array.isArray(SITE.seasons) ? SITE.seasons.filter(s => s !== SITE.currentSeason) : [])).catch(() => []);
+    }
+    // The note about parts not built yet: the page finds its own entries in status.json by its
+    // file name, which must also work where the address has no ".html".
+    const file = pg.split('?')[0];
+    const note = await page.evaluate(async () => {
+      const status = await fetch('data/status.json').then(r => (r.ok ? r.json() : null)).catch(() => null);
+      const shown = document.querySelector('.data-status-note span');
+      return { status, text: shown ? shown.textContent : '' };
+    }).catch(() => null);
+    if (note && note.status && !note.status.placeholder) {
+      const due = (note.status.pending || []).filter(item => typeof item !== 'string' && item.pages && item.pages.includes(file)).map(item => item.what);
+      const absent = due.filter(what => !note.text.includes(what));
+      if (absent.length) errors.push(`status.json lists ${due.length} part(s) not built yet for ${file}, and the page's note leaves out: ${absent.join('; ')}`);
+    }
   }
   const name = (entry ? season + '_' : '') + pg.replace(/[^a-z0-9]+/gi, '_');
   await page.screenshot({ path: `${outDir}/${name}.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});

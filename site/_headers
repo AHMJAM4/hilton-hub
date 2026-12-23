@@ -1,0 +1,7 @@
+# Read by Cloudflare when it serves the site: these headers go on every answer.
+# The staff login is set in the Cloudflare account, not here. These lines only keep the
+# address out of search engines and away from the outside hosts the pages load from.
+/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+  X-Content-Type-Options: nosniff

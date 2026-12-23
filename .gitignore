@@ -19,3 +19,6 @@ preview/
 # Optional columns from the staff's own files, written by tools/staff_columns.py.
 # They are internal numbers and stay off GitHub.
 site/data/staff_columns_*.json
+
+# Local state of Cloudflare's wrangler tool (npx wrangler dev)
+.wrangler/

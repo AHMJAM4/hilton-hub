@@ -274,7 +274,10 @@ SITE.showDataStatus = function () {
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (st) {
       if (!st || !document.body) return;
+      // The page's file name, as status.json lists it. A host that serves pages without the
+      // ending (Cloudflare turns /inseason.html into /inseason) still means the same file.
       var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      if (here.indexOf('.') < 0) here += '.html';
       var gaps = (st.pending || []).filter(function (item) {
         return typeof item === 'string' || !item.pages || item.pages.indexOf(here) >= 0;
       }).map(function (item) { return typeof item === 'string' ? item : item.what; });
