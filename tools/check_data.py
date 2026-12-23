@@ -33,6 +33,9 @@ They are built by different steps, so they can be held against each other:
    of this season's pool who is in an earlier season's pool and for nobody else;
    each line equals that pool's row and percentiles, names the team he played
    for, and its per-game numbers equal a recount from that season's game log.
+10. The site folder is one the host accepts: Cloudflare's free plan takes at
+    most 20,000 files and 25 MiB a file, and turns down the whole site when one
+    file is over. Counted once, over the pages and every season's data.
 
 Exits with an error when a check fails, so it can guard a scheduled run.
 ``--detail`` lists every count of check 2 next to the box score.
@@ -55,6 +58,11 @@ from pipeline import config  # noqa: E402
 # is allowed to sit this far from the play-by-play count before it is a failure.
 RATING_SLACK = 0.5      # points per 100 possessions
 RATE_SLACK = 0.005      # a rate written as a fraction
+
+# What the host takes (Cloudflare's free plan). One file over the size turns the whole site down,
+# and the hosted site would then stay on its old data with nothing here saying why.
+HOST_MAX_FILES = 20_000
+HOST_MAX_FILE_BYTES = 25 * 2**20
 
 SPLIT_STATS = ["GP", "OFF_RATING", "DEF_RATING", "NET_RATING", "EFG_PCT", "TM_TOV_PCT", "OPP_EFG_PCT", "OPP_TOV_PCT"]
 UNIT_TO_LOG = {          # five-man unit column -> (game log column, whose row)
@@ -681,6 +689,21 @@ def check_careers(folder: Path, season: str) -> list[str]:
     return failures
 
 
+def check_host_limits(site: Path) -> list[str]:
+    """The folder the host serves: how many files it holds and how large the largest is."""
+    sizes = sorted(((path.stat().st_size, path) for path in site.rglob("*") if path.is_file()), reverse=True)
+    failures = [f"host limits: {path.relative_to(site).as_posix()} is {size / 2**20:.1f} MiB, and the host takes "
+                f"at most {HOST_MAX_FILE_BYTES // 2**20} MiB a file"
+                for size, path in sizes if size > HOST_MAX_FILE_BYTES]
+    if len(sizes) > HOST_MAX_FILES:
+        failures.append(f"host limits: {site.name}/ holds {len(sizes):,} files, and the host takes at most {HOST_MAX_FILES:,}")
+    if sizes:
+        size, path = sizes[0]
+        print(f"host limits: {len(sizes):,} files of {HOST_MAX_FILES:,} allowed; the largest is "
+              f"{path.relative_to(site).as_posix()} at {size / 2**20:.1f} MiB of {HOST_MAX_FILE_BYTES // 2**20} allowed")
+    return failures
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data", type=Path, default=config.SITE_DATA, help="the site's data folder")
@@ -711,6 +734,9 @@ def main() -> None:
             *check_careers(args.data, season),
         ]
         failures += [f"{season}: {line}" if len(seasons) > 1 else line for line in found]
+    if len(seasons) > 1:
+        print("== every season")
+    failures += check_host_limits(args.data.parent)
     for line in failures:
         print("FAIL", line)
     if failures:

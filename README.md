@@ -225,8 +225,9 @@ node check_four_factors.mjs http://127.0.0.1:8000
 ```
 
 The first holds the data files against each other and against the box scores (`--season all`
-does the same for last season). The second loads every page, and the in-season pages once more
-on each earlier season, and reports script errors. The third loads the four pages with a shot zone map at
+does the same for the earlier seasons), and counts the site's files against the host's limits.
+The second loads every page, and the in-season pages once more on each earlier season, and
+reports script errors and a page that leaves out its note about parts not built yet. The third loads the four pages with a shot zone map at
 several window sizes and reports any number that is clipped, sits on another or leaves its zone;
 add `--stress` to try the longest numbers a zone can show. The fourth opens every Iowa State game on
 the in-season recap, the box score and the game report and reports any four factor or percentile
