@@ -1,6 +1,7 @@
 // What the portal pages share: the pool file (data/portal_pool_<season>.json) turned into
-// one object per player, the columns a page can show, and the two league files the player
-// card and the compare page read a single player's shots and games from.
+// one object per player, the columns a page can show, each player's earlier seasons
+// (data/portal_careers_<season>.json), and the two league files the player card and the
+// compare page read a single player's shots and games from.
 //
 // The board (js/portal-board.js), the player card (js/portal-card.js), the compare page
 // (js/portal-compare.js) and the header on the profile (js/portal-header.js) all go through
@@ -100,6 +101,60 @@
     return added;
   }
 
+  // The numbers of a player's last season that the board can show as columns of their own.
+  const LAST_SEASON_COLS = ['bpm', 'minPct', 'usg', 'pts100', 'tsPct', 'fg3Pct'];
+  const LAST = 'ly_';                         // what those columns' names start with
+
+  // Lay each player's earlier seasons (data/portal_careers_<season>.json, optional) on him as
+  // .prev: a list of lines, newest first. A line reads like a player (line.bpm, line.p.bpm,
+  // line.t for the team he was on) and adds line.season and a per-game line (ppg, rpg, apg).
+  // The newest of those seasons also becomes columns ("25-26 BPM"), added after the others.
+  // Returns { seasons, cols }; both are empty without the file.
+  function history(pool, players, file) {
+    players.forEach(p => { p.prev = []; });
+    const seasons = file && file.meta && Array.isArray(file.meta.seasons) ? file.meta.seasons : [];
+    if (!file || file.season !== pool.season || !seasons.length || !file.players) return { seasons: [], cols: [] };
+    const F = file.fields, P = file.pctFields;
+    players.forEach(p => {
+      const rows = file.players[p.id], ranks = (file.pct && file.pct[p.id]) || [];
+      if (!rows) return;
+      p.prev = rows.map((row, n) => {
+        const line = { p: {} };
+        F.forEach((name, at) => { line[name] = row[at]; });
+        line.season = seasons[line.season];
+        line.t = file.teams[line.team] || {};
+        P.forEach((name, at) => { line.p[name] = ranks[n] && ranks[n][at] != null ? ranks[n][at] : null; });
+        return line;
+      });
+    });
+    const last = seasons[0], short = last.slice(2);
+    const known = new Set(COLS.map(c => c.id));
+    const cols = LAST_SEASON_COLS.map(id => COLS.find(c => c.id === id)).filter(Boolean).map(c => ({
+      ...c, id: LAST + c.id, label: short + ' ' + c.label, group: 'Last season (' + last + ')', of: c.id, last,
+      sub: c.sub ? c.sub.map(name => LAST + name) : undefined, main: false, staff: false,
+      tip: 'In ' + last + ', with the team he played for then' + (c.id === 'minPct' ? '' : "; blank when he played under a fifth of that team's minutes") + '. ' + (c.tip || ''),
+    })).filter(c => !known.has(c.id));
+    // A column is left blank for a season he spent outside his team's rotation: a rating on a few
+    // minutes would lead every sort. His share of the minutes is always shown, and the card and
+    // .prev still hold the whole line.
+    players.forEach(p => {
+      const line = p.prev[0] && p.prev[0].season === last ? p.prev[0] : null;
+      cols.forEach(c => {
+        const shown = line && (line.q || c.of === 'minPct');
+        p[c.id] = shown ? line[c.of] : null;
+        p.p[c.id] = shown ? line.p[c.of] : null;
+        (c.sub || []).forEach(name => { p[name] = shown ? line[name.slice(LAST.length)] : null; });
+      });
+    });
+    // A percentage on too few attempts has no percentile in that season either.
+    cols.forEach(c => {
+      const floor = pool.meta.floors && pool.meta.floors[c.of];
+      if (floor) pool.meta.floors[c.id] = { field: LAST + floor.field, min: floor.min };
+    });
+    COLS.push(...cols);
+    return { seasons, cols };
+  }
+
   // What the staff's own columns are and how many players they reach, for the foot of a page.
   function staffNote(staff) {
     if (!staff) return '';
@@ -114,17 +169,19 @@
   // The staff's file is optional: a site without one answers 404, and the page goes on without it.
   const optional = name => fetch(name).then(r => (r.ok ? r.json() : null)).catch(() => null);
 
-  // The pool for a season, ready to draw. { pool, players, byId, staff, staffCols, main }
+  // The pool for a season, ready to draw. { pool, players, byId, staff, staffCols, main, past }
   // staff is the staff file when its columns were laid on, main the column it marks as the
-  // main rating (or null).
+  // main rating (or null), past the earlier seasons laid on the players ({ seasons, cols }).
   function load(season) {
-    return Promise.all([json('data/portal_pool_' + season + '.json'), optional('data/staff_columns_' + season + '.json')])
-      .then(([pool, extra]) => {
+    return Promise.all([json('data/portal_pool_' + season + '.json'), optional('data/staff_columns_' + season + '.json'),
+      optional('data/portal_careers_' + season + '.json')])
+      .then(([pool, extra, careers]) => {
         const players = build(pool);
         const staffCols = overlay(pool, players, extra);
+        const past = history(pool, players, careers);
         const byId = new Map(players.map(p => [String(p.id), p]));
         if (SITE.learnTeams) SITE.learnTeams(pool.teams);
-        return { pool, players, byId, staff: staffCols.length ? extra : null, staffCols, main: staffCols.find(c => c.main) || null };
+        return { pool, players, byId, staff: staffCols.length ? extra : null, staffCols, main: staffCols.find(c => c.main) || null, past };
       });
   }
 
@@ -261,6 +318,6 @@
 
   SITE.portal = {
     COLS, STAFF_ID, POSITION_NAMES, CLASS_NAMES,
-    esc, feet, ordinal, fmt, build, overlay, staffNote, load, games, gameLog, shots, zoneChart, compare,
+    esc, feet, ordinal, fmt, build, overlay, history, staffNote, load, games, gameLog, shots, zoneChart, compare,
   };
 })();

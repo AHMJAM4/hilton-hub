@@ -15,18 +15,18 @@ yet.
 | Folder | What it holds |
 |---|---|
 | `site/` | The website. This folder is what gets deployed. |
-| `site/data/` | JSON the pages read. The pipeline writes the 2026-27 files; the rest are placeholders. |
+| `site/data/` | JSON the pages read. The pipeline writes the 2026-27 files every morning and wrote the 2025-26 ones once; the rest are placeholders. |
 | `site/js/site-config.js` | Team name, ids, seasons, repo and feature switches. |
 | `site/css/theme.css` | Cardinal, gold and ink colours. |
 | `site/js/zone-chart.js`, `site/css/zone-chart.css` | The shot zone map four pages share: colours, numbers, key and hover details. |
 | `pipeline/` | Python that builds `site/data/`. See `pipeline/README.md`. |
 | `docs/data_shapes.md` | The structure each page expects from each data file. |
 | `docs/port_notes.md` | What changed from Capitanesverse and what is still G League-shaped. |
-| `tools/check_pages.mjs` | Loads every page and reports script errors and missing files. |
+| `tools/check_pages.mjs` | Loads every page, and the in-season pages again on each earlier season, and reports script errors and missing files. |
 | `tools/check_zone_charts.mjs` | Checks that no number on a shot zone map is clipped, overlapping or outside its zone. |
 | `tools/check_data.py` | Holds the built data files against each other. |
 | `tools/check_portal_board.mjs` | Works the portal board in a browser and holds what it lists against the pool file. |
-| `tools/check_portal_card.mjs` | Opens player cards, the compare page and the profile header and holds their numbers against the pool file and the league's game file. |
+| `tools/check_portal_card.mjs` | Opens player cards, the compare page and the profile header and holds their numbers against the pool file, the league's game file and last season's lines. |
 | `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
 | `tools/keep_real_changes.py` | Puts back the data files a rebuild changed in time stamps only, before the nightly run commits. |
@@ -52,6 +52,10 @@ team or player stats page holds every Division I team, so it runs to about 10 MB
 portal board carries the staff's own columns when their file is there (see below), so it is for
 staff only.
 
+A copy carries the current season only, and its season switch is greyed out for the others: a
+second season about doubles the file. `--seasons 2026-27,2025-26` or `--seasons all` makes
+copies that carry more.
+
 ## Refreshing the data
 
 ```
@@ -63,6 +67,19 @@ This downloads the current season from hoopR's public copy of ESPN's feed and re
 in `site/data/`, in about a minute. hoopR refreshes its copy each morning, so a game shows up the
 day after it is played. See `pipeline/README.md` for what is built and how it is checked. GitHub
 does the same every morning: see "The nightly run" below.
+
+Last season is in the site too, built once by the same steps:
+
+```
+python -m pipeline.run_all --season 2026   # 2025-26, about two minutes
+python -m pipeline.run_all --earlier       # every earlier season the site already has
+```
+
+Its files (`site/data/*_2025-26.json` and `team_floor_2025-26/`) are what the 2025-26 switch on
+the in-season pages reads. They also feed `portal_careers_2026-27.json`, the file that lets the
+portal board, the player card and the compare page show a player's last season, and the school
+he played for, next to this one. Rebuild them after any change to how a number is made, so both
+seasons are still made the same way.
 
 Numbers the staff keep themselves (an in-house rating, a model's projection) can be laid over the
 portal board without going into this repository. Put the CSV and a short settings file in
@@ -80,7 +97,7 @@ under `pipeline/` lands on `main`, and by hand from the Actions tab ("Nightly da
 workflow"). Each run:
 
 1. downloads the season's files and rebuilds `site/data/`;
-2. runs `tools/check_data.py` and stops if a check fails;
+2. runs `tools/check_data.py --season all` and stops if a check fails;
 3. puts back the files that differ from the committed ones in time stamps only
    (`tools/keep_real_changes.py`), so a morning without new games commits nothing;
 4. commits the rest to `main` as `github-actions[bot]`.
@@ -99,6 +116,11 @@ What the run does not do:
 The run owns the current season's files in `site/data/`, so a pull request should leave them
 alone: change the pipeline, and the run rebuilds the data once the change is merged.
 
+An earlier season's files do not change with the feed, so a scheduled run does not touch them.
+A run started by a change to the pipeline, or by hand, rebuilds them first
+(`python -m pipeline.run_all --earlier`, about two minutes a season) and commits them only if a
+number moved.
+
 ## Pages
 
 | Page | Purpose |
@@ -110,10 +132,10 @@ alone: change the pipeline, and the run rebuilds the data once the change is mer
 | `shotcharts.html` | Team and player shot charts |
 | `team.html` | Scouting profile for any Division I team (`team.html?team=KU`) |
 | `playerstats.html` | Player stats for Iowa State or all of Division I, and a game and streak finder |
-| `portal.html` | Portal board: every other Division I team's players, mid-major or power conference, sorted and filtered by position, size, class and any stat. A name opens the player's card (`portal.html?card=<ESPN id>`): who he is, his percentiles at his position, his shot zones, his line against better teams and his last five games |
+| `portal.html` | Portal board: every other Division I team's players, mid-major or power conference, sorted and filtered by position, size, class and any stat. A name opens the player's card (`portal.html?card=<ESPN id>`): who he is, his percentiles at his position, his shot zones, his line against better teams and his last five games, with last season's numbers and school beside this season's |
 | `index.html` | Offseason board: rankings, mock roster builder, team trait comparison |
 | `player.html` | Player page: an Iowa State profile, or any Division I player's season with his portal header (`player.html?pid=<ESPN id>`) |
-| `compare.html` | Up to five players from the pool side by side, Iowa State's own among them (`compare.html?ids=<ESPN id>,<ESPN id>`) |
+| `compare.html` | Up to five players from the pool side by side, Iowa State's own among them, this season and last (`compare.html?ids=<ESPN id>,<ESPN id>`) |
 | `rankings.html` | Full rankings table |
 | `blindrank.html` | Blind ranking tool for staff |
 | `transactions.html` | Roster baseline and available-player pool |
@@ -142,8 +164,9 @@ node check_pages.mjs http://127.0.0.1:8000
 node check_zone_charts.mjs http://127.0.0.1:8000
 ```
 
-The first holds the data files against each other and against the box scores. The second loads
-every page and reports script errors. The third loads the four pages with a shot zone map at
+The first holds the data files against each other and against the box scores (`--season all`
+does the same for last season). The second loads every page, and the in-season pages once more
+on each earlier season, and reports script errors. The third loads the four pages with a shot zone map at
 several window sizes and reports any number that is clipped, sits on another or leaves its zone;
 add `--stress` to try the longest numbers a zone can show. The last two need Chrome installed.
 Set `CHROME_PATH` if Chrome is not in the usual place.

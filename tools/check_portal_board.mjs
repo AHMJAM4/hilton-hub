@@ -9,6 +9,9 @@
 //   - when the staff's own columns are there (site/data/staff_columns_<season>.json, which is
 //     optional and not in the repository), the board opens on their main rating, shows the
 //     file's numbers, and sorts, filters and exports them like any other column
+//   - when the careers file is there (site/data/portal_careers_<season>.json), last season's
+//     columns are in the menu and off, show that file's numbers once ticked, sort, filter
+//     and export like any other column, and a transfer's row names the school he came from
 //   - at phone width the page does not scroll sideways (the table scrolls inside its frame)
 //
 //   npm install puppeteer-core
@@ -94,6 +97,24 @@ const staffCols = staff ? staff.columns : [];
 players.forEach(p => {
   const values = staff ? staff.players[p.id] : null, ranks = staff ? staff.pct[p.id] : null;
   staffCols.forEach((c, at) => { p[c.id] = values ? values[at] : null; p.p[c.id] = ranks ? ranks[at] : null; });
+});
+// Last season, when the careers file is beside the pool: each player's line of the newest
+// earlier season, laid on him as the page does (ly_<stat>, blank for a season outside his
+// team's rotation, his share of the minutes always there).
+const careers = await fetch(`${base}/data/portal_careers_${season}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+const past = careers && careers.season === file.season && careers.meta && careers.meta.seasons.length ? careers : null;
+const lastSeason = past ? past.meta.seasons[0] : null;
+const LAST_COLS = [['bpm', 'BPM', 1, true], ['minPct', 'MIN%', 0], ['usg', 'USG%', 1], ['pts100', 'PTS/100', 1], ['tsPct', 'TS%', 1], ['fg3Pct', '3P%', 1]];
+players.forEach(p => {
+  const rows = past ? past.players[p.id] : null;
+  const n = rows ? rows.findIndex(row => past.meta.seasons[row[past.fields.indexOf('season')]] === lastSeason) : -1;
+  const line = n < 0 ? null : Object.fromEntries(past.fields.map((name, at) => [name, rows[n][at]]));
+  p.was = line ? { ...line, t: past.teams[line.team], p: Object.fromEntries(past.pctFields.map((name, at) => [name, past.pct[p.id][n][at]])) } : null;
+  LAST_COLS.forEach(([id]) => {
+    const shown = p.was && (p.was.q || id === 'minPct');
+    p['ly_' + id] = shown ? p.was[id] : null;
+    p.p['ly_' + id] = shown ? p.was.p[id] : null;
+  });
 });
 const main = staffCols.find(c => c.main);
 const openKey = main ? main.id : 'bpm';             // the column the board opens on
@@ -254,7 +275,65 @@ if (staff) {
   hold('after "Back to the first set" the main staff column is not first', !main || now.heads[7] === main.label);
 }
 
-// 9. Phone width: the page itself must not scroll sideways.
+// 9. Last season's columns, when the careers file is there.
+if (past) {
+  const short = lastSeason.slice(2);
+  const shownAs = (value, digits, signed) => (value == null ? '—' : (signed && value > 0 ? '+' : '') + Number(value).toFixed(digits));
+  await press('#pbColsBtn');
+  const menu = await page.evaluate(() => ({
+    groups: [...document.querySelectorAll('#pbColsBox h4')].map(h => h.textContent),
+    on: [...document.querySelectorAll('#pbColsBox [data-col^="ly_"]')].filter(box => box.checked).map(box => box.dataset.col),
+    there: [...document.querySelectorAll('#pbColsBox [data-col^="ly_"]')].map(box => box.dataset.col),
+  }));
+  hold(`the Columns menu has no group "Last season (${lastSeason})"`, menu.groups.includes(`Last season (${lastSeason})`));
+  expect("last season's columns in the menu", menu.there, LAST_COLS.map(([id]) => 'ly_' + id));
+  expect("last season's columns shown before anyone ticks one", menu.on, []);
+  for (const [id] of LAST_COLS) await press(`#pbColsBox [data-col="ly_${id}"]`);
+  now = await screen();
+  hold("a column of last season is missing from the table after ticking it", LAST_COLS.every(([, label]) => now.heads.includes(`${short} ${label}`)));
+  await press('#pbTable [data-sort="ly_bpm"]');
+  now = await screen();
+  const byLast = ordered(midRotation, 'ly_bpm', -1).slice(0, 100);
+  expect(`${short} BPM, high to low`, now.ids, ids(byLast));
+  const onScreen = await page.evaluate(labels => {
+    const heads = [...document.querySelectorAll('#pbTable thead th')].map(th => th.textContent.replace(/[▲▼]/g, '').trim());
+    const at = labels.map(label => heads.indexOf(label));
+    return [...document.querySelectorAll('#pbTable tbody tr')].map(tr => ({
+      values: at.map(i => tr.children[i].querySelector('.pb-val').textContent),
+      from: tr.querySelector('.pb-from') ? tr.querySelector('.pb-from').textContent : null,
+    }));
+  }, LAST_COLS.map(([, label]) => `${short} ${label}`));
+  expect("last season's numbers in the first 100 rows", onScreen.map(row => row.values),
+    byLast.map(p => LAST_COLS.map(([id, , digits, signed]) => shownAs(p['ly_' + id], digits, signed))));
+  expect('the school each of those players came from', onScreen.map(row => row.from),
+    byLast.map(p => (p.was && String(p.was.t.id) !== String(p.t.id) ? 'from ' + p.was.t.name : null)));
+  hold('nobody in the mid-major rotation changed schools, so the "from" tag is untested', midRotation.some(p => p.was && String(p.was.t.id) !== String(p.t.id)));
+  // A rule on a column of last season, by value.
+  const cutAt = byLast[Math.min(49, byLast.length - 1)].ly_bpm;
+  await press('#pbStatBtn');
+  await page.select('#pbStatBox [data-row="0"] [data-part="field"]', 'ly_bpm');
+  await page.select('#pbStatBox [data-row="0"] [data-part="mode"]', 'value');
+  await type('#pbStatBox [data-row="0"] [data-part="value"]', String(cutAt));
+  expect(`${short} BPM at least ${cutAt}`, (await screen()).count, midRotation.filter(p => p.ly_bpm != null && p.ly_bpm >= cutAt).length);
+  // The export carries the school he was at and those columns.
+  await press('#pbExport');
+  const sheet = (await page.evaluate(() => (window.__exported ? window.__exported.text() : ''))).replace(/^\ufeff/, '').split('\r\n');
+  const head = sheet[0].split(',');
+  hold(`the export has no team_${lastSeason} column`, head.includes(`team_${lastSeason}`) && head.includes(`conference_${lastSeason}`));
+  hold("the export leaves out a column of last season or its percentile",
+    LAST_COLS.every(([id]) => head.includes(`${id}_${lastSeason}`) && head.includes(`${id}_${lastSeason}_percentile`)));
+  const firstRow = sheet[1].match(/("([^"]|"")*"|[^,]*)(,|$)/g).slice(0, -1).map(cell => cell.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"'));
+  const top = ordered(midRotation.filter(p => p.ly_bpm != null && p.ly_bpm >= cutAt), 'ly_bpm', -1)[0];
+  expect('the first export row: his school last season and his box plus-minus there',
+    [firstRow[head.indexOf(`team_${lastSeason}`)], Number(firstRow[head.indexOf(`bpm_${lastSeason}`)])], [top.was.t.name, top.ly_bpm]);
+  await press('#pbClear');
+  await press('#pbTable [data-sort="' + openKey + '"]');
+  await press('#pbColsReset');
+  await press('#pbColsBtn');
+  hold('after "Back to the first set" a column of last season is still in the table', !(await screen()).heads.some(label => label.startsWith(short + ' ')));
+}
+
+// 10. Phone width: the page itself must not scroll sideways.
 await page.evaluate(() => { try { Object.keys(localStorage).filter(k => k.startsWith('hiltonhub_portal_')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing kept */ } });
 await page.setViewport({ width: 390, height: 844 });
 await open();
@@ -278,5 +357,6 @@ errors.forEach(e => problems.push('script error: ' + e));
 problems.forEach(p => console.log('FAIL  ' + p));
 console.log(problems.length ? `\n${problems.length} problem${problems.length === 1 ? '' : 's'} in ${checks} checks.`
   : `Portal board: ${checks} checks passed for ${season} (${groups.mid.rotation.toLocaleString()} mid-major and ${groups.power.rotation.toLocaleString()} power-conference players in a rotation; `
-    + (staff ? `${staffCols.length} staff column${staffCols.length === 1 ? '' : 's'}, opening on ${openName}` : 'no staff columns file, opening on box plus-minus') + ').');
+    + (staff ? `${staffCols.length} staff column${staffCols.length === 1 ? '' : 's'}, opening on ${openName}` : 'no staff columns file, opening on box plus-minus')
+    + (past ? `; last season ${lastSeason} for ${players.filter(p => p.was).length.toLocaleString()} players` : '; no careers file') + ').');
 process.exit(problems.length ? 1 : 0);

@@ -1,5 +1,7 @@
 // Page check: load every page from a local server and report script errors,
-// missing local files and the hosts each page reaches outside the site.
+// missing local files and the hosts each page reaches outside the site. The pages
+// that can show an earlier season are then loaded once more for each season the
+// site lists (SITE.seasons), and must say they are showing it.
 //
 //   npm install puppeteer-core
 //   python -m http.server 8000 --directory ../site
@@ -21,15 +23,31 @@ const CHROME = process.env.CHROME_PATH || [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(p => fs.existsSync(p));
-// Files a page asks for and does without: the staff's own columns are kept out of the repository.
-const OPTIONAL = [/^\/data\/staff_columns_[\w-]+\.json$/];
+// The pages with a season switch: how each is told the season (the hub reads the choice kept
+// in the browser, four take it in the address, two have a menu) and where it says which
+// season it is showing.
+const SEASON_PAGES = [
+  { page: 'inseason.html', how: 'kept', shows: '#seasonLabel' },
+  { page: 'boxscore.html', how: 'address', shows: '#seasonSelect' },
+  { page: 'report.html', how: 'address', shows: '#rptSzn' },
+  { page: 'lineupstudies.html', how: 'address', shows: '#lsSeasonLbl' },
+  { page: 'playerstats.html', how: 'address', shows: '#psSeasonLbl' },
+  { page: 'shotcharts.html', how: 'menu', shows: '#scSeason' },
+  { page: 'team.html?team=ISU', how: 'menu', shows: '#tmSeason' },
+];
+// Files a page asks for and does without: the staff's own columns are kept out of the repository,
+// and a site with one season built has no careers file.
+const OPTIONAL = [/^\/data\/staff_columns_[\w-]+\.json$/, /^\/data\/portal_careers_[\w-]+\.json$/];
 
 if (!CHROME) { console.error('Chrome not found. Set CHROME_PATH.'); process.exit(2); }
 fs.mkdirSync(outDir, { recursive: true });
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox'] });
-let failed = 0;
-for (const pg of PAGES) {
+let failed = 0, loaded = 0, seasons = [];
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+// Load one page and report on it. entry (optional) asks for a season other than the one the site opens on.
+async function load(pg, season, entry) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
   const errors = [], missing = [], external = new Set();
@@ -43,17 +61,38 @@ for (const pg of PAGES) {
     if (r.url().startsWith(base) && r.status() >= 400 && !OPTIONAL.some(rule => rule.test(path))) missing.push(r.status() + ' ' + path);
   });
   page.on('dialog', d => d.dismiss().catch(() => {}));
-  try { await page.goto(base + '/' + pg, { waitUntil: 'networkidle2', timeout: 45000 }); }
+  let address = pg;
+  if (entry) {
+    await page.evaluateOnNewDocument(kept => { try { localStorage.setItem('hiltonhub_season', kept); } catch (e) { /* no storage */ } }, season);
+    if (entry.how === 'address') address += (pg.includes('?') ? '&' : '?') + 'season=' + encodeURIComponent(season);
+  }
+  try { await page.goto(base + '/' + address, { waitUntil: 'networkidle2', timeout: 45000 }); }
   catch (e) { errors.push('navigation: ' + e.message.slice(0, 200)); }
-  await new Promise(r => setTimeout(r, 2000));
-  await page.screenshot({ path: `${outDir}/${pg.replace(/[^a-z0-9]+/gi, '_')}.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+  if (entry && entry.how === 'menu') {
+    await page.select(entry.shows, season).catch(e => errors.push(`no ${season} in the menu ${entry.shows}: ` + e.message.slice(0, 120)));
+    await page.waitForNetworkIdle({ idleTime: 500, timeout: 30000 }).catch(() => {});
+  }
+  await pause(2000);
+  if (entry) {
+    const says = await page.$eval(entry.shows, el => ('value' in el && el.tagName !== 'BUTTON' ? el.value : el.textContent.trim())).catch(() => null);
+    if (says !== season) errors.push(`asked for ${season}, and ${entry.shows} says ${JSON.stringify(says)}`);
+  } else if (!seasons.length) {
+    seasons = await page.evaluate(() => (typeof SITE !== 'undefined' && Array.isArray(SITE.seasons) ? SITE.seasons.filter(s => s !== SITE.currentSeason) : [])).catch(() => []);
+  }
+  const name = (entry ? season + '_' : '') + pg.replace(/[^a-z0-9]+/gi, '_');
+  await page.screenshot({ path: `${outDir}/${name}.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
   const bad = errors.length + missing.length;
   failed += bad ? 1 : 0;
-  console.log(`${bad ? 'FAIL' : 'ok  '}  ${pg}` + (external.size ? `   (reaches: ${[...external].join(', ')})` : ''));
+  loaded++;
+  console.log(`${bad ? 'FAIL' : 'ok  '}  ${pg}` + (entry ? `  on ${season}` : '') + (external.size ? `   (reaches: ${[...external].join(', ')})` : ''));
   [...new Set(missing)].forEach(m => console.log('        missing ' + m));
   [...new Set(errors)].forEach(m => console.log('        error   ' + m));
   await page.close();
 }
+
+for (const pg of PAGES) await load(pg);
+for (const season of seasons) for (const entry of SEASON_PAGES) await load(entry.page, season, entry);
 await browser.close();
-console.log(failed ? `\n${failed} of ${PAGES.length} pages have problems.` : `\nAll ${PAGES.length} pages loaded cleanly.`);
+const what = `${PAGES.length} pages` + (seasons.length ? ` and ${SEASON_PAGES.length} of them again on ${seasons.join(', ')}` : '');
+console.log(failed ? `\n${failed} of ${loaded} page loads have problems (${what}).` : `\nAll ${loaded} page loads were clean: ${what}.`);
 process.exit(failed ? 1 : 0);

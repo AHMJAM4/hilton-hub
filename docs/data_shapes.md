@@ -1,7 +1,8 @@
 # Data files the pages read
 
-Every page loads JSON from `site/data/`. The pipeline (`pipeline/README.md`) writes the 2026-27 files marked
-**Built** below. The rest are still empty placeholders with the right structure, and their shapes were read
+Every page loads JSON from `site/data/`. The pipeline (`pipeline/README.md`) writes the files marked
+**Built** below, for 2026-27 every morning and for 2025-26 once (`--season 2026`). The rest are still empty
+placeholders with the right structure, and their shapes were read
 from the Capitanesverse files the pages were built against (with team and file names already switched to
 this site). Field names mostly follow the NBA stats feed the Capitanes pipeline used, because the pages read
 those names.
@@ -14,8 +15,9 @@ points per 100 possessions everywhere. Player and team ids are ESPN's.
 |---|---|
 | `shot_charts_<season>.json`, `lineup_data_<season>.json`, `team_data_<season>.json`, `team_data.json` | Built, Iowa State, every game |
 | `league_lite_shots_<season>.json`, `team_floor_<season>/<team id>.json`, `team_stats_<season>.json`, `league_games_<season>.json`, `portal_pool_<season>.json` | Built, all 365 Division I teams, games between two Division I teams |
+| `portal_careers_<season>.json` | Built for the current season, from the earlier seasons' pools and game logs |
 | `schedule_<season>.json`, `status.json`, roster rows of `players_index.json` | Built |
-| Everything else, and every 2025-26 file | Placeholder |
+| Everything else, in either season | Placeholder |
 
 ## `team_data_<season>.json`
 Read by: inseason, boxscore, report, lineupstudies, compare. **Built** by `pipeline/build_team_data.py`
@@ -244,6 +246,28 @@ has played. `pipeline/README.md` ("The portal pool") has the method behind each 
   the number is blank or under its floor
 
 Percentages are out of 100, like the league file. A blank is `null`.
+
+## `portal_careers_<season>.json`
+
+Read by: portal (the board and the card), compare, player (the portal header), when it is there.
+**Built** by `pipeline/build_careers.py` whenever an earlier season's pool file is in the folder.
+`<season>` is the current season: the file holds the earlier seasons of the players in that
+season's pool, keyed by the same ESPN id.
+
+- `season`: the pool it belongs to. The pages ignore a file for another season.
+- `meta`: `updated`, `source`, `scope`, `seasons` (the earlier seasons in the file, newest first),
+  `players` (pool players with at least one line), `lines`, `poolPlayers`
+- `teams`: the teams of those seasons, one row per team and season: `season`, `id`, `abbrev`,
+  `name`, `conf`, `group`, `rank`, `adjNet`, `gp`, as that season's pool has them
+- `fields`: the names of the columns of a line, in order: `season` (a position in `meta.seasons`),
+  `team` (a position in `teams`), then the pool's player columns for that season without the ones
+  that describe the person (`id`, `name`, `listed`, `ht`, `wt`, `home`, `photo`), then a per-game
+  line from that season's game log: `ppg`, `rpg`, `apg`, `spg`, `bpg`, `topg`
+- `players`: pool player id -> his lines, newest season first
+- `pctFields`, `pct`: pool player id -> one row of percentiles per line, as that season's pool
+  ranked him (among that season's rotation players at the position he had then)
+
+A player with no entry has no line in any earlier season. Units are the pool's.
 
 ## `staff_columns_<season>.json`
 

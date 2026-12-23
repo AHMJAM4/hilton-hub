@@ -4496,51 +4496,12 @@ if (labMinsSlider) {
   });
 }
 
+// Every panel on the hub reads the season when it is drawn, and most are drawn once, so a
+// change of season loads the page again: one season on the whole page, never two mixed.
 function switchSeason(season) {
   if (season === SEASON) return;
-  SEASON = season;
   localStorage.setItem('hiltonhub_season', season);
-  // Clear all caches
-  mexData = null;
-  cachedTeamStats = null;
-  window._wowyLineupData = null;
-  window._labEverOpened = false;
-  // Update active button state
-  document.querySelectorAll('.season-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.season === season);
-  });
-  // Update season label and inseason tab
-  const lbl = document.getElementById('seasonLabel');
-  if (lbl) lbl.textContent = season;
-  const psTabInseason = document.getElementById('pstab-inseason');
-  if (psTabInseason) psTabInseason.textContent = season;
-  // Re-render all sections
-  loadStaffNotes();
-  loadRanks('all');
-  renderTrajectory();
-  document.getElementById('lineupFetchStatus').textContent = 'Loadingâ€¦';
-  document.getElementById('lineupContent').innerHTML = '';
-  // Re-fetch lineup data for new season
-  fetch(LINEUP_DATA_PATH() + '?v=' + Date.now())
-    .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-    .then(d => {
-      const data = { duos: d.duos||[], trios: d.trios||[], quads: d.quads||[], fiveman: d.fiveman||[] };
-      if (d.playerXref) playerXref = { ...playerXref, ...Object.fromEntries(
-        Object.entries(d.playerXref).filter(([,v]) => v).map(([k,v]) => [k,v])
-      )};
-      data._thresholds = {
-        duos: dynamicFloor(data.duos, 2), trios: dynamicFloor(data.trios, 3),
-        quads: dynamicFloor(data.quads, 4), fiveman: dynamicFloor(data.fiveman, 5),
-      };
-      document.getElementById('lineupFetchStatus').textContent =
-        `${data.duos.length} duos Â· ${data.trios.length} trios Â· ${data.quads.length} quads`;
-      renderLineupContent(data);
-    })
-    .catch(e => {
-      document.getElementById('lineupContent').innerHTML =
-        `<div style="color:var(--red);font-size:12px;">No ${SEASON} lineup data yet — run fetch_lineup_data.py ${SEASON}</div>`;
-      document.getElementById('lineupFetchStatus').textContent = '';
-    });
+  location.reload();
 }
 
 function populateLineupPlayerFilters(data) {
