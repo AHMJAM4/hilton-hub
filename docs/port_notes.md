@@ -80,6 +80,16 @@ Done since the port. `pipeline/README.md` has the method and the checks.
 - **Player page.** `player.html?pid=<ESPN id>` shows a season line and shot zones for any Division I
   player. `player.html?id=<roster id>` is the fuller Iowa State profile, still with Capitanes
   offseason fields (see below).
+- **Player card, compare and profile header.** `js/portal-card.js` is new: a panel that opens
+  from a board row (or `portal.html?card=<ESPN id>`) with the player's size and class, his
+  percentiles at his position, his zone map, his per-game line against the top 150 and top 50 and
+  his last five games. `compare.html` is rebuilt on the pool: the Capitanes page read
+  `players_index.json` and `players_detail.json` and compared college, pro and career scopes that
+  have no meaning here. It now sets up to five pool players side by side, Iowa State's among
+  them, with the best number in a row marked. `js/portal-header.js` puts the pool's status,
+  class, size, level and ratings on a profile opened by ESPN id. All three share
+  `js/portal-data.js` with the board, so a number is the same wherever it shows. The card's third
+  button from the plan, the mock roster, waits for the roster builder.
 - **Portal board.** `portal.html` is new, not a port: the Capitanes pool pages were built around
   G League transaction lists and hand-kept rankings. It lists every other Division I team's
   players from `data/portal_pool_<season>.json`, mid-major or power conference, and sorts and

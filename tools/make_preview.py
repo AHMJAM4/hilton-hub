@@ -14,9 +14,9 @@ as on the site, so the copy needs a connection to look right.
 
 Each copy embeds the files under ``site/data`` that its page names, so a copy
 of the team page carries every team's file and a copy of the shot chart page
-does not carry the league's game log. A copy of the portal board carries the
-staff's own columns when their file is there. Do not send a copy to anyone who
-should not see what those files hold.
+does not carry the league's game log. A copy of the portal board or the compare
+page carries the staff's own columns when their file is there. Do not send a copy
+to anyone who should not see what those files hold.
 """
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ OUTPUT_NAMES = {
     "inseason.html": "hilton-hub-inseason.html",
     "shotcharts.html": "hilton-hub-shot-charts.html",
     "portal.html": "hilton-hub-portal-board.html",
+    "compare.html": "hilton-hub-compare.html",
 }
 
 STYLESHEET = re.compile(r"<link\b[^>]*>", re.I)
@@ -45,9 +46,10 @@ ATTR = r"\b{name}=([\"'])(.*?)\1"
 REMOTE = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 
 # Runs before the page's own scripts. Requests for data/<name>.json and
-# data/<folder>/<name>.json are answered from the embedded copies, and links to
-# pages that are not part of the preview are stopped with a short notice in
-# place of a browser error.
+# data/<folder>/<name>.json are answered from the embedded copies. A link to a
+# page that has a copy in the same preview is pointed at that copy, and a link
+# to a page that has none is stopped with a short notice in place of a browser
+# error.
 SHIM = r"""
 (function () {
   var files = {};
@@ -55,6 +57,8 @@ SHIM = r"""
     files[el.getAttribute('data-preview-file')] = el;
   });
   var pages = __PAGES__;
+  var copies = {};
+  Object.keys(pages).forEach(function (page) { copies[pages[page].toLowerCase()] = true; });
   var realFetch = window.fetch ? window.fetch.bind(window) : null;
   function isLocal(url) {
     if (!/^[a-z][a-z0-9+.-]*:/i.test(url) && url.slice(0, 2) !== '//') return true;
@@ -98,10 +102,18 @@ SHIM = r"""
     if (!isLocal(href)) return;
     var m = /^(?:\.\/)?([^\/?#]+\.html)([?#].*)?$/i.exec(href);
     if (!m) return;
+    var name = m[1].toLowerCase();
+    if (copies[name]) return;                    // already points at a copy
+    var target = pages[name];
+    if (target) {
+      // Point the link at the copy and let the click go on. A page that handles a link
+      // itself (a board row that opens a card) still gets the click, and the browser
+      // follows every other one to the copy.
+      link.setAttribute('href', target + (m[2] || ''));
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
-    var target = pages[m[1].toLowerCase()];
-    if (target) { location.href = target + (m[2] || ''); return; }
     notice('That page is not part of this preview file. It opens on the full site.');
   }, true);
 })();

@@ -333,12 +333,20 @@ With the staff's columns there it also checks that the board opens on their main
 the file's numbers, and sorts, filters and exports them; without them, that it opens on box
 plus-minus. Both checks treat the staff file as optional.
 
+`node tools/check_portal_card.mjs` does the same for the pages that open from the board. It opens
+player cards (from a row, by the arrows and by address), the compare page and the header on the
+profile, and holds what they show against the pool file and a recount of the league's game file:
+the ratings and the ten bars, the per-game lines for the season, against the top 150 and the top
+50, the last five games, the best-number mark on the compare page, the compare list across
+pages, the five-player limit and the phone layout.
+
 ## Not built yet
 
 - The offseason pages still read their empty Capitanes-shaped files, not the portal pool: the
-  roster board, compare, rankings, blind rank, the portal tracker and the fuller player profile.
-  The pool and its own board (`portal.html`) are built; a player card and a compare page that read
-  the pool come next.
+  roster board, rankings, blind rank, the portal tracker and the fuller player profile. The pool,
+  its board (`portal.html`), the player card, the compare page and the profile's portal header
+  are built. Last season's line, career lines and previous schools on the card come with the
+  2025-26 build.
 - Portal statuses. There is no free official list of entrants, so the board shows everyone as on
   the watch list until the window opens.
 - Heights, weights and classes outside the pool file. The Iowa State roster rows and the pages
