@@ -69,24 +69,27 @@ in `site/data/`, in about a minute. hoopR refreshes its copy each morning, so a 
 day after it is played. See `pipeline/README.md` for what is built and how it is checked. GitHub
 does the same every morning: see "The nightly run" below.
 
-Last season is in the site too, built once by the same steps:
+The two seasons before it are in the site too, each built once by the same steps:
 
 ```
 python -m pipeline.run_all --season 2026   # 2025-26, about two minutes
+python -m pipeline.run_all --season 2025   # 2024-25, about three and a half minutes
 python -m pipeline.run_all --earlier       # every earlier season the site already has
 ```
 
-Its files (`site/data/*_2025-26.json` and `team_floor_2025-26/`) are what the 2025-26 switch on
-the in-season pages reads. They also feed `portal_careers_2026-27.json`, the file that lets the
-portal board, the player card and the compare page show a player's last season, and the school
-he played for, next to this one. Rebuild them after any change to how a number is made, so both
-seasons are still made the same way.
+Their files (`site/data/*_2025-26.json`, `*_2024-25.json` and the two `team_floor_<season>/`
+folders) are what the season switch on the in-season pages reads. They also feed
+`portal_careers_2026-27.json`, the file that lets the portal board, the player card and the
+compare page show a player's earlier seasons, and the schools he played for, next to this one.
+Rebuild them after any change to how a number is made, so every season is still made the same way.
 
-2024-25 cannot be built this way. In hoopR's play-by-play for that season about three games in four
-carry no shot locations and about one team-game in four has clean lineups, so
-`run_all --season 2025` stops in the shot chart step, and the zone maps, on/off numbers and lineup
-pages would be mostly empty if it did not. The league and pool steps do run on it, which is enough
-for a player's season line from two years back but not for the in-season pages.
+2024-25 takes its play-by-play from another place. ESPN's college play-by-play carried no
+substitutions and no shot locations before February 12, 2025, so more than three months of that
+season have no lineups and no shot maps in it. The NCAA's own play-by-play has both for the whole season, and
+hoopR publishes it on GitHub next to its ESPN files. The run downloads those two files and turns
+them into the same shape (`pipeline/ncaa_feed.py`), so every later step is the one the other
+seasons use. Box scores, the schedule, rosters, ids and photos are ESPN's in every season. See
+"2024-25: the NCAA's play-by-play" in `pipeline/README.md` for how it is checked.
 
 Numbers the staff keep themselves (an in-house rating, a model's projection) can be laid over the
 portal board without going into this repository. Put the CSV and a short settings file in

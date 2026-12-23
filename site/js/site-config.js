@@ -121,7 +121,7 @@ window.SITE = {
     return this.gamePercentile(norms, key, value, !lowIsGood);
   },
 
-  seasons: ['2026-27', '2025-26'],
+  seasons: ['2026-27', '2025-26', '2024-25'],
   currentSeason: '2026-27',
 
   // Mirrors css/theme.css for the few canvas drawings that need raw values.

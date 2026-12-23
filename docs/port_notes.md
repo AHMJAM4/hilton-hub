@@ -97,6 +97,13 @@ Done since the port. `pipeline/README.md` has the method and the checks.
   among rotation players at the same position. Needs are saved sets of filters whose rule is
   printed above the list. Staff tags, notes and rankings are not on it: they need somewhere to be
   saved, which waits on hosting.
+- **Seasons.** `SITE.seasons` in `js/site-config.js` lists the seasons the site has, newest
+  first. The hub's switch, the player stats page and the season menu on a player's page read it.
+  The box score, the game report, the shot charts, the lineup study and the team page still carry
+  their own list of options, so a new season is added there too (`tools/check_pages.mjs` loads
+  each of them on every season in `SITE.seasons` and fails when a menu lacks one). The hub's
+  lineup panel lists only groups of players still on the roster, which is a Capitanes habit that
+  makes sense for the season being played; on an earlier season it lists every group.
 - **One zone rule.** `SITE.shotZone` in `js/site-config.js` sorts a shot into its zone for every
   page, and `pipeline/zones.py` mirrors it. `SITE.zoneGroups` maps the two spellings of the zone
   names (shot chart page and league file) onto rim, paint, mid-range, corner three and above the

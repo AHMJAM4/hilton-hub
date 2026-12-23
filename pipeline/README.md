@@ -10,6 +10,11 @@ is never committed: play-by-play, player box scores, team box scores, the schedu
 (heights, weights, classes and hometowns). hoopR refreshes them each morning, about 7 AM Eastern,
 so a game shows up the morning after it is played.
 
+One season is different. 2024-25 takes its play-by-play from the NCAA's own, which hoopR
+publishes in the same place (two more files: the plays and the shot locations), because ESPN's
+had no substitutions and no shot locations before February 12, 2025. Everything else about that
+season is ESPN's. See "2024-25: the NCAA's play-by-play" below.
+
 ## Run it
 
 ```
@@ -17,6 +22,7 @@ pip install -r pipeline/requirements.txt
 python -m pipeline.run_all                # download what changed, then rebuild every file
 python -m pipeline.run_all --offline      # rebuild from the files already downloaded
 python -m pipeline.run_all --season 2026  # build an earlier season, here 2025-26
+python -m pipeline.run_all --season 2025  # 2024-25, from the NCAA's play-by-play
 python -m pipeline.run_all --earlier      # rebuild every earlier season the site has
 python tools/check_data.py                # check the files it wrote against each other
 python tools/check_data.py --season all   # the same for every season
@@ -57,6 +63,7 @@ left out until it does). Flags are also written to `site/data/status.json`.
 | Module | Writes |
 | --- | --- |
 | `hoopr_fetch.py` | `data_raw/hoopr/*.parquet` and a manifest of what was downloaded and when |
+| `ncaa_feed.py` | Only for a season whose plays are the NCAA's (2024-25): `data_raw/hoopr/play_by_play_ncaa_<year>.parquet`, the NCAA play-by-play in the columns of ESPN's, and a short report beside it |
 | `build_roster.py` | Roster rows with ESPN headshot links in `players_index.json`, the player lookup in `lineup_data_<season>.json`, and the name lookup in `team_data*.json` |
 | `season.py` | Nothing. Reads the season once for the steps below: the Division I teams, every game between two of them, both lineups of each game, each game's totals by half and leverage, and the ratings |
 | `build_schedule.py` | `schedule_<season>.json`, played and upcoming games, times in Central, each opponent's rank and tier |
@@ -193,11 +200,17 @@ of its own (`data_raw/past/2025-26/`), and copies the files that carry the seaso
 staff's columns are for the current season, so an earlier season gets them only from a settings
 file of its own (`data_raw/staff/columns_2025-26.json`).
 
-2025-26 as built: 365 teams, 5,752 games between two of them, 11,233 of 11,464 team-games with
+2025-26 as built: 365 teams, 5,752 games between two of them, 11,289 of 11,464 team-games with
 clean lineups, 4,982 player lines. Iowa State is 29-8 and rated 7th. Its record, its 3,033
 points and its leaders' season totals equal the ones the school published, which is a check from
 outside the feed. One Iowa State game is flagged (a player 3.3 minutes off the box score on
 2025-11-26).
+
+`python -m pipeline.run_all --season 2025` builds 2024-25 the same way, after turning the NCAA's
+play-by-play into ESPN's shape (see "2024-25: the NCAA's play-by-play" below). As built: 364 teams, 5,759 games,
+11,339 of 11,512 team-games with clean lineups, 5,063 player lines, 372 files. Iowa State is
+25-10 and rated 12th. One Iowa State game is flagged (a player 2.9 minutes off the box score on
+2025-03-21).
 
 **Careers.** ESPN's athlete id stays with a player when he changes schools, so last season's line
 is found by id, with no name matching. `build_careers.py` writes `portal_careers_<season>.json`
@@ -205,9 +218,10 @@ after the pool: for each player of this season's pool, his row from each earlier
 built (same fields, same percentiles among that season's rotation players at the position he had
 then), the team he was on, and a per-game line recounted from that season's game log. 2,952 of
 this season's 5,193 players have a 2025-26 line. 1,551 of them were on another team, 241 moved
-from a mid-major to a power conference or to Iowa State, and 212 went the other way. A player
-with no line played no game against a Division I team that season: a freshman, a transfer from
-a lower division or a junior college, or a player who sat out.
+from a mid-major to a power conference or to Iowa State, and 212 went the other way. With
+2024-25 in the file, 3,131 players have at least one earlier season and 1,618 have both. A
+player with no line played no game against a Division I team that season: a freshman, a transfer
+from a lower division or a junior college, or a player who sat out.
 
 On the portal board the newest earlier season becomes six columns (`25-26 BPM`, `MIN%`, `USG%`,
 `PTS/100`, `TS%`, `3P%`), off until someone ticks them. They are blank for a season a player
@@ -265,8 +279,11 @@ plus-minus, as it does for anyone who clones this repository.
 
 Starters come from the box score. Substitution rows are applied in order, and every substitution
 a team makes in one stoppage is applied together, so there are always five on the floor through a
-set of free throws. Free throws are credited to the lineup that was on the floor for the last
-live play.
+set of free throws. What is applied is the stoppage's net change: a player who is listed going
+out and coming back in the same stoppage stays where he was, and the rows of one stoppage can
+come in any order. (Scorers sometimes key a change and then undo it, and the NCAA's file does not
+keep the order of rows that share a clock reading.) Free throws are credited to the lineup that
+was on the floor for the last live play.
 
 Checked on Iowa State's 12 games through Dec 18, 2026: each team totals 200 minutes, no player is
 more than 1.3 minutes from the box score (ESPN rounds minutes to whole numbers), possession points
@@ -308,6 +325,70 @@ of these before any step counts from the feed. The run log says what it did.
   team's from the box score.
 - **Shots with no spot.** A few games carry no shot coordinates. Their shots count everywhere
   except the shot zones, so a team's zones can hold fewer shots than its box scores (never more).
+  In Iowa State's own game file such a shot would have no `x`, `y` or `dist`, and the pages draw
+  every shot they are given, so `tools/check_data.py` fails on one. None exists in any season
+  built so far.
+
+## 2024-25: the NCAA's play-by-play
+
+ESPN's play-by-play changed on February 12, 2025. Before that day it has no substitution rows and
+no shot coordinates: of Iowa State's 35 games in 2024-25, 11 have substitutions and 14 have shot
+locations. The NCAA's own play-by-play has both in every game, and hoopR publishes it as one
+file per season with a second file of shot locations (`ncaa_mbb_pbp` and `ncaa_mbb_shots` in the
+same GitHub releases as the ESPN files). `ncaa_feed.py` reads the two and writes one file with
+the columns the steps read from ESPN's, so nothing after it knows the difference. Each data file
+of that season says so in its `source` note.
+
+What it has to put right, because the file is not the feed the scorer keyed:
+
+- **Sides and scores.** The file's two score columns sit under the wrong team in 46 games, and
+  its home and away are the other way round from ESPN's in 7. A side is known by whose box score
+  carries its players' names, a score column by whose baskets raise it.
+- **Names.** Players are matched by name, per team, to ESPN's box scores. The name is read from
+  the play's own words, because the file's name columns drop hyphens and suffixes. 9,832 names
+  are matched; the 95 that are not all belong to opponents from outside Division I.
+- **Order.** Rows that share a clock reading are not in the order they happened: a rebound can
+  sit above the miss it follows, the second free throw above the first. The file has no sequence
+  number, but each row carries the score at its moment. Rows are sorted by that score, and among
+  the orders the score allows, the one that reads as basketball is kept (free throws by number, a
+  rebound after a miss, the team with the ball shooting or losing it), with the file's own order
+  winning every tie. 44,476 clock readings in the season are reordered.
+- **Period ends.** The file has no row for the end of a period, so one is added at 0:00; without
+  it the seconds after a period's last play would be nobody's minutes.
+- **Shot spots.** A shot takes its spot from the shot file by game, period, clock, result and
+  value, then by shooter in game order, then by clock without the value (the two files disagree
+  on whether about 900 shots were threes). The file's spots lie on a grid of hundredths of the
+  floor, coarser than a foot one way. Rounded straight to ESPN's whole feet, 31.4% of shots
+  would land at the rim where ESPN has 30.5% of the same shots, so each shot is first placed at
+  a fixed point inside its grid cell (the same in every run) and then rounded as ESPN rounds.
+  735,653 of 735,980 shots get a spot; 109 of the 327 without one are in one game against an
+  opponent from outside Division I.
+
+Possessions are numbered by the rule behind ESPN's own column (a field goal attempt, a free
+throw, a turnover or a rebound names the team with the ball; a possession ends when such a play
+is the other team's or the period ends). That rule gives ESPN's own numbers back on 99.998% of
+ESPN's rows.
+
+**Checked against ESPN.** From February 12, 2025 both feeds cover the same 1,586 games, so the
+converted file can be held against ESPN's own rows there:
+
+- lineups pass the box score minutes check in 98.5% of team-games (over the whole season 11,339
+  of 11,512, also 98.5%, which is the rate ESPN's rows give in 2025-26);
+- box score totals rebuilt from the plays equal ESPN's box score in 99.9% of player lines;
+- in the 2,900 team-games where both feeds hold the same plays, the possession count equals
+  ESPN's in 96.3% and is within one in 99.8% (76% before rows were put in order). In the other
+  272 ESPN's rows are short of plays (500 field goal attempts in all);
+- on shots found in both: the same zone for 96.2%, every zone's share of shots within 0.1 point,
+  how the possession started the same for 99.3%, transition for 99.7%.
+
+**Checked against the school.** Iowa State's 35 games add up to its published season statistics:
+25-10, 2,812 points, 982 of 2,034 from the field, 268 of 748 on threes, 580 of 770 at the line,
+and every rotation player's points, shots, rebounds, assists, steals and blocks. The plays hold
+the same 4,035 shots, 1,350 free throws and 953 turnovers as the two teams' totals there.
+
+Three Division I games have no usable play-by-play in either source and are left to the box
+score: Houston vs. Notre Dame (Nov 28, 2024), Murray State vs. Charlotte (Dec 24, 2024) and
+Longwood vs. McNeese (Nov 24, 2024). None is an Iowa State game.
 
 ## Schedule-adjusted ratings
 
@@ -402,9 +483,11 @@ that file.
   the watch list until the window opens.
 - Heights, weights and classes outside the pool file. The Iowa State roster rows and the pages
   above do not carry them yet.
-- Seasons before 2025-26. `--season 2025` would build 2024-25 the same way, and the careers file
-  and the card's season-by-season table take as many seasons as there are; the board's columns
-  show the newest one.
+- Seasons before 2024-25. The careers file and the card's season-by-season table take as many
+  seasons as there are; the board's columns show the newest one. hoopR's NCAA play-by-play
+  carries ESPN's game ids, substitutions and shot locations for nearly every game of 2022-23 and
+  2023-24 too, so those two could be built the way 2024-25 is: add them to `NCAA_SEASONS` in
+  `config.py`, then check each as 2024-25 was checked. Only 2024-25 has been tested.
 - The ratings are not yet tested on the players who moved up a level between the two seasons.
 - Files the pages still ask for and find empty: `league_game_extremes.json` (the report's and box
   score's "rare game" notes, which stay off), `lineup_league_<season>.json` (league lineup
