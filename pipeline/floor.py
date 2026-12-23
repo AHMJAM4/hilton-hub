@@ -67,9 +67,12 @@ def _amounts() -> defaultdict:
 
 
 # What a lineup's shooting, turnover and rebounding rates are counted from, for
-# the team and then for its opponents while that lineup was on the floor.
+# the team and then for its opponents while that lineup was on the floor. Made
+# field goals come last because they were added last: a file written from these
+# keeps its earlier columns where they were.
 UNIT_COUNTS = ["fga", "fta", "tov", "orb", "drb", "fg3a", "fg3m",
-               "opp_fga", "opp_fta", "opp_tov", "opp_orb", "opp_drb", "opp_fg3a", "opp_fg3m"]
+               "opp_fga", "opp_fta", "opp_tov", "opp_orb", "opp_drb", "opp_fg3a", "opp_fg3m",
+               "fgm", "opp_fgm"]
 
 
 def _counts() -> list:
@@ -209,10 +212,10 @@ def track_season(plays: pd.DataFrame, box: pd.DataFrame, keep_stints: dict | Non
             for p in kept:
                 if p.offense == team_id:
                     add = (1, 0, p.pts, 0)
-                    counts = (p.fga, p.fta, p.tov, p.oreb, 0, p.fg3a, p.fg3m, 0, 0, 0, 0, p.dreb, 0, 0)
+                    counts = (p.fga, p.fta, p.tov, p.oreb, 0, p.fg3a, p.fg3m, 0, 0, 0, 0, p.dreb, 0, 0, p.fgm, 0)
                 elif p.offense == opp_id:
                     add = (0, 1, 0, p.pts)
-                    counts = (0, 0, 0, 0, p.dreb, 0, 0, p.fga, p.fta, p.tov, p.oreb, 0, p.fg3a, p.fg3m)
+                    counts = (0, 0, 0, 0, p.dreb, 0, 0, p.fga, p.fta, p.tov, p.oreb, 0, p.fg3a, p.fg3m, 0, p.fgm)
                 else:
                     continue
                 five = live[p.last]

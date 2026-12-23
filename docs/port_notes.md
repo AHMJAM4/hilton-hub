@@ -80,6 +80,13 @@ Done since the port. `pipeline/README.md` has the method and the checks.
 - **Player page.** `player.html?pid=<ESPN id>` shows a season line and shot zones for any Division I
   player. `player.html?id=<roster id>` is the fuller Iowa State profile, still with Capitanes
   offseason fields (see below).
+- **Portal board.** `portal.html` is new, not a port: the Capitanes pool pages were built around
+  G League transaction lists and hand-kept rankings. It lists every other Division I team's
+  players from `data/portal_pool_<season>.json`, mid-major or power conference, and sorts and
+  filters them by estimated position, height, class, team and any stat, by value or by percentile
+  among rotation players at the same position. Needs are saved sets of filters whose rule is
+  printed above the list. Staff tags, notes and rankings are not on it: they need somewhere to be
+  saved, which waits on hosting.
 - **One zone rule.** `SITE.shotZone` in `js/site-config.js` sorts a shot into its zone for every
   page, and `pipeline/zones.py` mirrors it. `SITE.zoneGroups` maps the two spellings of the zone
   names (shot chart page and league file) onto rim, paint, mid-range, corner three and above the

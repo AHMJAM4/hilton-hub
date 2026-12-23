@@ -6,7 +6,8 @@ The page designs come from Capitanesverse, the site built for the Mexico City Ca
 (`nilehoops/capitanesverse`). This repo starts from those pages with the G League data and
 pipeline left behind, and its own pipeline fills them from ESPN's play-by-play: Iowa State's games
 possession by possession, and season tables for all 365 Division I teams. The in-season pages are
-live. The transfer portal pages are waiting for the portal pool.
+live. The transfer portal board is the first of the portal pages; the other offseason pages do
+not read the portal pool yet.
 
 ## Layout
 
@@ -23,6 +24,7 @@ live. The transfer portal pages are waiting for the portal pool.
 | `tools/check_pages.mjs` | Loads every page and reports script errors and missing files. |
 | `tools/check_zone_charts.mjs` | Checks that no number on a shot zone map is clipped, overlapping or outside its zone. |
 | `tools/check_data.py` | Holds the built data files against each other. |
+| `tools/check_portal_board.mjs` | Works the portal board in a browser and holds what it lists against the pool file. |
 | `tools/make_preview.py` | Makes single-file copies of pages that open with a double click. |
 | `tools/rating_check.py` | Tests the schedule-adjusted ratings on games they have not seen. |
 
@@ -42,7 +44,9 @@ python tools/make_preview.py inseason.html index.html shotcharts.html --out prev
 
 Each copy has its scripts and styles pasted in, carries the data files its page reads, and opens
 with a double click. Fonts, charts and player photos still load from the internet. A copy of the
-team or player stats page holds every Division I team, so it runs to about 10 MB.
+team or player stats page holds every Division I team, so it runs to about 10 MB. A copy of the
+portal board carries the staff's own columns when their file is there (see below), so it is for
+staff only.
 
 ## Refreshing the data
 
@@ -56,6 +60,13 @@ in `site/data/`, in about a minute. hoopR refreshes its copy each morning, so a 
 day after it is played. See `pipeline/README.md` for what is built and how it is checked. Nothing
 runs on a schedule yet.
 
+Numbers the staff keep themselves (an in-house rating, a model's projection) can be laid over the
+portal board without going into this repository. Put the CSV and a short settings file in
+`data_raw/staff/`, which git ignores, and the run above adds them to the board as extra columns;
+the one marked as the main rating becomes the board's first column and its opening sort. The file
+the board reads, `site/data/staff_columns_<season>.json`, is ignored by git as well. See "Staff
+columns" in `pipeline/README.md`.
+
 ## Pages
 
 | Page | Purpose |
@@ -67,6 +78,7 @@ runs on a schedule yet.
 | `shotcharts.html` | Team and player shot charts |
 | `team.html` | Scouting profile for any Division I team (`team.html?team=KU`) |
 | `playerstats.html` | Player stats for Iowa State or all of Division I, and a game and streak finder |
+| `portal.html` | Portal board: every other Division I team's players, mid-major or power conference, sorted and filtered by position, size, class and any stat |
 | `index.html` | Offseason board: rankings, mock roster builder, team trait comparison |
 | `player.html` | Player page: an Iowa State profile, or any Division I player's season (`player.html?pid=<ESPN id>`) |
 | `compare.html` | Player comparison |

@@ -14,8 +14,9 @@ as on the site, so the copy needs a connection to look right.
 
 Each copy embeds the files under ``site/data`` that its page names, so a copy
 of the team page carries every team's file and a copy of the shot chart page
-does not carry the league's game log. Do not send a copy to anyone who should
-not see what those files hold.
+does not carry the league's game log. A copy of the portal board carries the
+staff's own columns when their file is there. Do not send a copy to anyone who
+should not see what those files hold.
 """
 from __future__ import annotations
 
@@ -35,6 +36,7 @@ OUTPUT_NAMES = {
     "index.html": "hilton-hub-offseason-board.html",
     "inseason.html": "hilton-hub-inseason.html",
     "shotcharts.html": "hilton-hub-shot-charts.html",
+    "portal.html": "hilton-hub-portal-board.html",
 }
 
 STYLESHEET = re.compile(r"<link\b[^>]*>", re.I)

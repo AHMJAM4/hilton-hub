@@ -14,13 +14,15 @@ const outDir = process.argv[3] || 'shots';
 const PAGES = [
   'index.html', 'inseason.html', 'boxscore.html', 'report.html', 'lineupstudies.html',
   'shotcharts.html', 'team.html?team=ISU', 'playerstats.html', 'player.html', 'compare.html',
-  'blindrank.html', 'rankings.html', 'transactions.html'
+  'blindrank.html', 'rankings.html', 'transactions.html', 'portal.html'
 ];
 const CHROME = process.env.CHROME_PATH || [
   '/usr/bin/google-chrome',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ].find(p => fs.existsSync(p));
+// Files a page asks for and does without: the staff's own columns are kept out of the repository.
+const OPTIONAL = [/^\/data\/staff_columns_[\w-]+\.json$/];
 
 if (!CHROME) { console.error('Chrome not found. Set CHROME_PATH.'); process.exit(2); }
 fs.mkdirSync(outDir, { recursive: true });
@@ -36,7 +38,10 @@ for (const pg of PAGES) {
     if (m.type() === 'error' && !/Failed to load resource|net::/.test(m.text())) errors.push(m.text().slice(0, 300));
   });
   page.on('request', r => { if (!r.url().startsWith(base) && /^https?:/.test(r.url())) external.add(new URL(r.url()).host); });
-  page.on('response', r => { if (r.url().startsWith(base) && r.status() >= 400) missing.push(r.status() + ' ' + r.url().replace(base, '').split('?')[0]); });
+  page.on('response', r => {
+    const path = r.url().replace(base, '').split('?')[0];
+    if (r.url().startsWith(base) && r.status() >= 400 && !OPTIONAL.some(rule => rule.test(path))) missing.push(r.status() + ' ' + path);
+  });
   page.on('dialog', d => d.dismiss().catch(() => {}));
   try { await page.goto(base + '/' + pg, { waitUntil: 'networkidle2', timeout: 45000 }); }
   catch (e) { errors.push('navigation: ' + e.message.slice(0, 200)); }

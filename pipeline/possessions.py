@@ -70,6 +70,7 @@ class Possession:
     tov: int = 0
     fg3a: int = 0       # its three-point attempts and makes
     fg3m: int = 0
+    fgm: int = 0        # its made field goals, twos and threes
 
 
 def index_by_possession(rows: list) -> dict:
@@ -103,6 +104,7 @@ def from_rows(rows: list, by_possession: dict | None = None) -> tuple[list[Posse
             continue
         own = [rows[i] for i in idx if int(rows[i].team_id) == offense]
         shots = sum(1 for r in own if is_true(r.is_field_goal))
+        makes = sum(1 for r in own if is_true(r.is_field_goal) and is_true(r.scoring_play))
         threes = [r for r in own if is_true(r.is_field_goal) and as_int(r.points_attempted) == 3]
         free_throws = sum(1 for r in own if r.type_text == "MadeFreeThrow")
         turnovers = sum(1 for r in own if is_true(r.is_turnover))
@@ -129,6 +131,6 @@ def from_rows(rows: list, by_possession: dict | None = None) -> tuple[list[Posse
             first=idx[0],
             last=idx[-1],
             fga=shots, fta=free_throws, tov=turnovers,
-            fg3a=len(threes), fg3m=sum(1 for r in threes if is_true(r.scoring_play)),
+            fg3a=len(threes), fg3m=sum(1 for r in threes if is_true(r.scoring_play)), fgm=makes,
         ))
     return possessions, stray_points

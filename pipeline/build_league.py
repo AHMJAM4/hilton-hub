@@ -240,7 +240,8 @@ def _trim(number: float):
 # positions. Everything after ptsAgainst is floor.UNIT_COUNTS, in that order.
 UNIT_FIELDS = ["sec", "offPoss", "defPoss", "ptsFor", "ptsAgainst",
                "fga", "fta", "tov", "orb", "drb", "fg3a", "fg3m",
-               "oppFga", "oppFta", "oppTov", "oppOrb", "oppDrb", "oppFg3a", "oppFg3m"]
+               "oppFga", "oppFta", "oppTov", "oppOrb", "oppDrb", "oppFg3a", "oppFg3m",
+               "fgm", "oppFgm"]
 assert len(UNIT_FIELDS) == 5 + len(floor.UNIT_COUNTS)
 
 

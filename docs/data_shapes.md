@@ -13,7 +13,7 @@ points per 100 possessions everywhere. Player and team ids are ESPN's.
 | File | State |
 |---|---|
 | `shot_charts_<season>.json`, `lineup_data_<season>.json`, `team_data_<season>.json`, `team_data.json` | Built, Iowa State, every game |
-| `league_lite_shots_<season>.json`, `team_floor_<season>/<team id>.json`, `team_stats_<season>.json`, `league_games_<season>.json` | Built, all 365 Division I teams, games between two Division I teams |
+| `league_lite_shots_<season>.json`, `team_floor_<season>/<team id>.json`, `team_stats_<season>.json`, `league_games_<season>.json`, `portal_pool_<season>.json` | Built, all 365 Division I teams, games between two Division I teams |
 | `schedule_<season>.json`, `status.json`, roster rows of `players_index.json` | Built |
 | Everything else, and every 2025-26 file | Placeholder |
 
@@ -197,13 +197,71 @@ Read by: team (with-or-without tool, rotation cards), one file for the team on s
 - `season`, `id`, `abbrev`, `gp`, `floorGames`
 - `players`: `id`, `name` (short name). Units point at players by position in this list.
 - `unitFields`: the names of the counts in each unit row: `sec`, `offPoss`, `defPoss`, `ptsFor`,
-  `ptsAgainst`, `fga`, `fta`, `tov`, `orb`, `drb`, `fg3a`, `fg3m`, and the opponent's `oppFga`, `oppFta`,
-  `oppTov`, `oppOrb`, `oppDrb`, `oppFg3a`, `oppFg3m`
+  `ptsAgainst`, `fga`, `fta`, `tov`, `orb`, `drb`, `fg3a`, `fg3m`, the opponent's `oppFga`, `oppFta`,
+  `oppTov`, `oppOrb`, `oppDrb`, `oppFg3a`, `oppFg3m`, and made field goals at each end, `fgm` and
+  `oppFgm`. Read a count by its name in this list, not by its place: new counts are added at the end.
 - `units`: every five-man unit used in the team's clean games, most used first. A row is five player
   positions followed by the counts in `unitFields`. Adding up the rows that hold (or lack) any set of
   players gives that with-or-without split exactly.
 - `rotations`: the latest five clean games, newest first: `gid`, `date`, `matchup`, `wl`, and `players`,
   a list of `[short name, [minute in, minute out, plus-minus, ...]]` with three numbers per stint
+
+## `portal_pool_<season>.json`
+
+Read by: portal (the board). **Built** by `pipeline/build_pool.py`. One row per Division I player who
+has played. `pipeline/README.md` ("The portal pool") has the method behind each number.
+
+- `season`
+- `meta`: `updated`, `source`, `scope`, `rostersUpdated`, `per` (100), `qualifiedShare` (0.2),
+  `groups` (`mid`, `power`, `own`, each with `label`, `teams`, `players`, `rotation`),
+  `powerConferences`, `positions` (`labels`, `cuts`, and `pool`, the rotation players at each
+  position that percentiles are ranked among), `floors` (the attempts a percentage needs before it
+  gets a percentile: field -> `field`, `min`), `minRatedPoss`, `lowerIsBetter`, `teamGames`,
+  `cleanTeamGames`
+- `teams`: `id`, `abbrev`, `name`, `conf`, `group` (`mid`, `power` or `own`), `rank` and `adjNet`
+  (the site's schedule-adjusted ratings), `gp`, `bpmTotal` (what the team's box plus-minus adds up
+  to) and `bpmUnrated` (the part of it on players under `minRatedPoss`, whose ratings are blank)
+- `fields`: the names of the columns of a player row, in order
+- `players`: one array per player, lined up with `fields`:
+  - who: `id` (ESPN's), `name`, `team` (a position in `teams`), `pos` (PG to C, from `posNum`),
+    `posNum` (estimated position, 1.0 to 5.0), `role` (offensive role, 1 creator to 5 receiver),
+    `listed` (ESPN's G, F or C), `cls` (Fr, So, Jr, Sr), `ht` (inches), `wt` (pounds), `home`,
+    `photo` (1 when ESPN has a headshot)
+  - playing time: `gp`, `gs`, `min`, `mpg`, `minPct` (the share of his team's game time he has
+    played: 100 is every minute), `q` (1 for a rotation player, at least 20 on `minPct`), `poss`
+    (possessions on the floor), `usg`
+  - scoring: `pts100`, `tsPct`, `fg2m`, `fg2a`, `fg2Pct`, `fg3m`, `fg3a`, `fg3Pct`, `fg3a100`, `ftm`,
+    `fta`, `ftPct`, `ftr`
+  - the ball: `ast100`, `tov100`, `astTo`, `unastPts100`, `astdPct`
+  - glass and defence: `oreb100`, `dreb100`, `reb100`, `stl100`, `blk100`
+  - rates counted from who was on the floor: `astPct`, `orbPct`, `drbPct`, `trbPct`, `stlPct`,
+    `blkPct`, and `tovPct`
+  - the team with him on the floor: `ortg`, `drtg`, `netRtg`, `onOff`
+  - box plus-minus: `bpm`, `obpm`, `dbpm`, blank under `minRatedPoss` possessions
+- `pctFields`: the names of the numbers that carry a percentile
+- `pct`: one array per player, lined up with `players` and `pctFields`: 0 to 100 among Division I
+  rotation players at the same `pos`, 100 always the best (turnovers are turned over), blank where
+  the number is blank or under its floor
+
+Percentages are out of 100, like the league file. A blank is `null`.
+
+## `staff_columns_<season>.json`
+
+Read by: portal (the board), when it is there. **Built** by `pipeline/staff_columns.py` from a CSV the
+staff keep; optional, and listed in `.gitignore`, so a clone of the repository does not have it.
+The board lays its columns over the pool's players.
+
+- `season`: the pool it was matched to. The board ignores a file for another season.
+- `updated`, and `asOf`, the day the staff's numbers are from when the settings give one
+- `title`: the name of the group of columns; `footnote`: a note for the foot of the board
+- `columns`: one per column, in order: `id` (`staff_` and the label in lower case, the only form
+  the board accepts), `label`, `digits`, `main` (true on the one column the board opens on),
+  `signed`, `lowerIsBetter`, `tip`
+- `players`: pool player id -> one number per column, `null` where the CSV had none
+- `pct`: pool player id -> one percentile per column, ranked like the pool's own (among Division I
+  rotation players at the same position)
+- `match`: how the rows found their players: `rows`, `matched`, `byId`, `byName`, `byNearName`,
+  and `rotation` and `rotationWithValue`, the pool's rotation players and how many have a number
 
 ## `league_roster_<season>.json`
 
