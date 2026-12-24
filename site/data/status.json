@@ -1,8 +1,8 @@
 {
  "placeholder": false,
- "updated": "2026-12-23T17:51:49Z",
+ "updated": "2026-12-24T19:30:04Z",
  "source": "ESPN play-by-play and box scores via hoopR",
- "source_updated": "2026-12-23T13:07:43Z",
+ "source_updated": "2026-12-24T11:59:27Z",
  "through": "Dec 21 vs. Northern Arizona",
  "games": 13,
  "pending": [
@@ -27,6 +27,6 @@
  "warnings": [],
  "feed_repairs": [
   "1 game entered twice in the feed, 467 extra plays dropped",
-  "943 shots in 21 games given their value from score_value"
+  "945 shots in 23 games given their value from score_value"
  ]
 }

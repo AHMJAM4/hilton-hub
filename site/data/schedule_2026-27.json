@@ -24,7 +24,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Allen Fieldhouse",
-   "oppRank": 10,
+   "oppRank": 9,
    "oppTier": "vs_elite"
   },
   {
@@ -50,7 +50,7 @@
    "time": "8:00 pm CT",
    "future": true,
    "venue": "Foster Pavilion",
-   "oppRank": 37,
+   "oppRank": 38,
    "oppTier": "vs_elite"
   },
   {
@@ -63,7 +63,7 @@
    "time": "9:00 pm CT",
    "future": true,
    "venue": "Desert Financial Arena",
-   "oppRank": 61,
+   "oppRank": 65,
    "oppTier": "vs_mid"
   },
   {
@@ -89,7 +89,7 @@
    "time": "1:00 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 10,
+   "oppRank": 9,
    "oppTier": "vs_elite"
   },
   {
@@ -128,7 +128,7 @@
    "time": "8:30 pm CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 200,
+   "oppRank": 201,
    "oppTier": "vs_weak"
   },
   {
@@ -154,7 +154,7 @@
    "time": "1:00 pm CT",
    "future": true,
    "venue": "Addition Financial Arena",
-   "oppRank": 84,
+   "oppRank": 85,
    "oppTier": "vs_mid"
   },
   {
@@ -180,7 +180,7 @@
    "time": "7:00 pm CT",
    "future": true,
    "venue": "United Supermarkets Arena",
-   "oppRank": 21,
+   "oppRank": 22,
    "oppTier": "vs_elite"
   },
   {
@@ -232,7 +232,7 @@
    "time": "11:00 am CT",
    "future": true,
    "venue": "Hilton Coliseum",
-   "oppRank": 15,
+   "oppRank": 13,
    "oppTier": "vs_elite"
   },
   {
@@ -275,7 +275,7 @@
    "venue": "T-Mobile Center",
    "wl": "W",
    "score": "69-55",
-   "oppRank": 267,
+   "oppRank": 268,
    "oppTier": "vs_weak"
   },
   {
@@ -320,7 +320,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "69-43",
-   "oppRank": 58,
+   "oppRank": 57,
    "oppTier": "vs_mid"
   },
   {
@@ -350,7 +350,7 @@
    "venue": "Michelob ULTRA Arena",
    "wl": "L",
    "score": "75-80",
-   "oppRank": 20,
+   "oppRank": 19,
    "oppTier": "vs_elite"
   },
   {
@@ -365,7 +365,7 @@
    "venue": "Michelob ULTRA Arena",
    "wl": "L",
    "score": "64-75",
-   "oppRank": 39,
+   "oppRank": 40,
    "oppTier": "vs_elite"
   },
   {
@@ -410,7 +410,7 @@
    "venue": "Hilton Coliseum",
    "wl": "W",
    "score": "84-47",
-   "oppRank": 333,
+   "oppRank": 332,
    "oppTier": "vs_weak"
   },
   {
